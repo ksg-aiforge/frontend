@@ -3,6 +3,7 @@ import { Tooltip, VisuallyHidden } from '@mantine/core';
 import { DeadlineCell } from '@/components/DeadlineCell';
 import { NmcCell } from '@/components/NmcCell';
 import { formatRub } from '@/domain/format';
+import { scoreText } from '@/features/list/ScoreTag';
 import { priorityOf } from '@/domain/priority';
 import { isHttpUrl } from '@/domain/url';
 import { useNow } from '@/hooks/useNow';
@@ -135,7 +136,7 @@ export function AnalysisBlock({ tender: t }: { tender: TenderDetail }) {
             data-testid="score-digit"
             tabIndex={t.scoreExplanation ? 0 : undefined}
           >
-            {t.score === null ? ru.list.scoreNone : `${t.score}/5`}
+            {scoreText(t.score)}
           </span>
         </Tooltip>
       </div>

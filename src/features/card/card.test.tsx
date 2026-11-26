@@ -72,7 +72,7 @@ describe('AnalysisBlock', () => {
   it('shows the score digit beside the title, verdict marks with readable text, reasons and matched items', () => {
     renderUi(<AnalysisBlock tender={t} />);
     expect(screen.getByRole('heading', { name: 'Анализ' })).toBeInTheDocument();
-    expect(screen.getByTestId('score-digit')).toHaveTextContent('2/5');
+    expect(screen.getByTestId('score-digit')).toHaveTextContent(/^2$/);
     expect(screen.getAllByTestId('score-mark').map((m) => m.getAttribute('data-verdict'))).toEqual(['yes', 'no', 'unknown']);
     expect(screen.getAllByTestId('admission-mark').map((m) => m.getAttribute('data-verdict'))).toEqual(['yes', 'no']);
     expect(screen.getByText(/Нужна проверка предмета/)).toBeInTheDocument();
