@@ -1,0 +1,121 @@
+import { zodToJsonSchema } from 'zod-to-json-schema';
+import { TenderDetailSchema, TenderSchema } from './tender';
+
+export type FieldMeta = {
+  required: boolean;
+  /** raw: marketplace/document fact; computed: backend-owned derived value; ui: entered by a user. */
+  origin: 'raw' | 'computed' | 'ui';
+  /** Marketplace field or document the value comes from. */
+  sources: string;
+  note?: string;
+};
+
+type M = FieldMeta;
+const raw = (sources: string, note?: string, required = true): M => ({ required, origin: 'raw', sources, ...(note ? { note } : {}) });
+const computed = (sources: string, note?: string, required = true): M => ({ required, origin: 'computed', sources, ...(note ? { note } : {}) });
+const ui = (sources: string, note?: string, required = true): M => ({ required, origin: 'ui', sources, ...(note ? { note } : {}) });
+
+const BACKEND = 'Считает бэкенд (procurement-robot-spec.md, разделы 3–5)';
+
+/** Keyed by dotted path: `nmc.amountRub`, `items[].name`. */
+export const contractMeta: Record<string, FieldMeta> = {
+  id: raw('Внутренний идентификатор записи (бэкенд)', 'Стабильный, один на закупку или на лот; не номер площадки.'),
+  'listings[].source': raw('Площадка-источник', 'Одна из: tektorg, click, bidzaar, rts, mosreg, sber, roseltorg, fabrikant.'),
+  'listings[].number': raw('Исходный номер: TEKTORG `procedures` (номер процедуры), Mosreg номер торгов, Click номер запроса, Сбер Б2Б номер заявки, Bidzaar номер процедуры, РТС номер извещения', 'Вместе с `source` задаёт дубли: одна запись на площадку и номер.'),
+  'listings[].url': raw('Прямая ссылка на процедуру на площадке', 'Для РТС через B2B-Center хранится исходная ссылка РТС.'),
+  title: raw('Название процедуры: TEKTORG название процедуры, Click `name`, Bidzaar название, Mosreg `tradeName`'),
+  'customer.name': raw('Заказчик: наименование организатора процедуры'),
+  'customer.inn': raw('ИНН заказчика из карточки', 'Нет в публичной карточке — поле отсутствует.', false),
+  'customer.region': raw('Регион заказчика из карточки', undefined, false),
+  'nmc.amountRub': raw('НМЦ: TEKTORG `startPrice`, Click цена запроса, Сбер Б2Б начальная цена, Mosreg начальная цена', 'null, если `state` = absent. Ноль площадки превращается в null и absent. Известная НМЦ строго больше нуля.'),
+  'nmc.state': computed('TEKTORG `startPrice=0` без `startPriceUndefined`; Sber `without_start_price`; Mosreg `IsInitialPriceDefined`', 'known — площадка подтвердила цену; absent — цены нет (Sber `without_start_price`, Mosreg `IsInitialPriceDefined=false`, пустая); unverified — цена есть, но площадка не подтверждает значение (TEKTORG `startPrice=0` без `startPriceUndefined`). Лимит 1 млн ₽ автоматически не подтверждается для absent и unverified.'),
+  'nmc.vat': raw('Признак НДС в карточке или документах', 'incl — цена с НДС; excl — без НДС; unknown — не указано.'),
+  publishedAt: raw('Дата публикации: Bidzaar дата создания, TEKTORG `startDate`, Click дата публикации', 'ISO 8601 в UTC. Площадка не дала дату — поле заполняется временем обнаружения роботом.'),
+  deadlineAt: raw('Срок подачи: Bidzaar «Прием предложений до», Click «Срок приема предложений», TEKTORG «Дата окончания приема заявок», Mosreg дата окончания приёма', 'ISO 8601 в UTC. Часовой пояс площадки приводится к UTC; если пояс не определён, см. `deadlineTzVerified`.'),
+  deadlineTzVerified: computed('Часовой пояс срока определён по площадке или карточке', 'false — пояс угадан или не известен; тогда `time_to_submit` = unknown.'),
+  mayExtend: raw('Признак возможного продления приёма: Mosreg `LastModificationDate`, текст карточки', 'Срок может быть автоматически продлён; показывается риском.'),
+  status: ui('Статус работы менеджера с закупкой', 'Жизненный цикл: new, review, quote_ready, submitted, won, lost, declined, archived. Переходы — раздел «Решение и статус». quote_ready только при наличии черновика КП.'),
+  'decision.value': ui('Решение менеджера', 'go, no или later; null у всего объекта `decision`, пока решения нет.', false),
+  'decision.reason': ui('Причина решения от менеджера', 'Обязательна для go и no; для later может быть пустой строкой.', false),
+  'decision.at': ui('Время решения (ISO UTC, ставит сервер)', undefined, false),
+  'decision.by': ui('Пользователь из сессии', 'Сервер берёт автора из сессии, не из тела запроса.', false),
+  'admission.state': computed(BACKEND, 'admitted — все четыре условия подтверждены; excluded — хотя бы одно нарушено или процедура закрыта; review — нарушений нет, данных мало.'),
+  'admission.reason': computed(BACKEND, 'Причина итога допуска простым текстом.'),
+  'admission.conditions[].code': computed(BACKEND, 'software_subject, nmc_limit (≤ 1 000 000 ₽ включительно), simplified_submission, smb_open.'),
+  'admission.conditions[].verdict': computed(BACKEND, 'yes, no или unknown.'),
+  'admission.conditions[].note': computed(BACKEND, 'Пояснение вердикта со ссылкой на найденный факт.', false),
+  score: computed(BACKEND, 'Целое 0–5: число подтверждённых «да» из пяти условий; null, если допуск не `admitted`. Прежняя шкала 0–100 отменена.'),
+  'scoreConditions[].code': computed(BACKEND, 'prepayment, by_invoice, no_attached_spec, time_to_submit, time_to_deliver. Всегда пять элементов.'),
+  'scoreConditions[].verdict': computed(BACKEND, 'yes, no или unknown; неизвестное остаётся видимым.'),
+  'scoreConditions[].note': computed(BACKEND, 'Причина вердикта.', false),
+  scoreExplanation: computed(BACKEND, 'Готовая строка вида «4/5. Постоплата 14 дней. Подача завтра в 13:00 МСК, …». Для не допущенных — «Балл не считается. <причина>».'),
+  'payment.kind': raw('Условия оплаты из карточки и документов', 'prepay, postpay, mixed, unknown.'),
+  'payment.days': raw('Срок оплаты или отсрочка в днях', 'null, если не указан. Влияет на порядок очереди (≤ 7 дней или больше).'),
+  'payment.basis': raw('Основание срока оплаты (например «7 рабочих дней»)', undefined, false),
+  lotNumber: raw('Номер лота при отдельной подаче', 'null — закупка без лотов. Если площадка принимает ответы по лотам отдельно, каждый лот это отдельная запись со своим `id`, допуском и КП.'),
+  offerValidityDays: raw('Минимальный срок действия КП из документов', 'null, если не указан.'),
+  requiredDeliveryDays: raw('Требуемый срок поставки из документов', 'null, если не указан.'),
+  quotePrep: computed('Готовность черновика КП (подбор по store.softline.ru)', 'not_started, needs_data, draft, final_review. final_review — все позиции и условия подтверждены.'),
+  recommendation: computed(BACKEND, 'submit, check или skip. Подсказка менеджеру; решение принимает человек.'),
+  risks: computed(BACKEND, 'Список готовых фраз-рисков (сжатый срок, неподтверждённый пояс, НМЦ не указана, отсрочка > 7 дней, вложенное ТЗ и т. п.).'),
+  vendors: computed('Вендоры, распознанные в названии, позициях и документах', 'Массив значений из справочника; неизвестный вендор — `other`. Список ключевых вендоров открытый.'),
+  paymentTerms: raw('Дословные условия оплаты из карточки', 'null, если не найдены.'),
+  contractFormat: raw('Формат договора по документам', 'by_invoice, supplier_template, customer_template, unknown.'),
+  hasTechSpec: computed('Публичные вложения закупки', 'true — ТЗ приложено; false — подтверждено отсутствие; null — документы недоступны или не проверены (это не «нет ТЗ»).'),
+  smbOnly: raw('Ограничение по МСП: Mosreg `IsSmp`, Click `requirements.smallBusiness`', 'true — только МСП; false — открыто; null — выяснить не удалось.'),
+  simplifiedSubmission: computed('Состав заявки по карточке и документам', 'true — достаточно КП с ценой и сроком; false — аукцион, конкурс, доп. документы или обеспечение; null — не определено.'),
+  mock: raw('Только прототип: помечает демонстрационные записи', 'Бэкенд поле не отдаёт.', false),
+  'items[].name': raw('Название позиции из карточки, спецификации или вложений'),
+  'items[].qty': raw('Количество позиции'),
+  'items[].unit': raw('Единица измерения'),
+  'items[].catalogMatch.sku': computed('Подбор по публичному каталогу store.softline.ru (раздел 6 спеки)', 'Артикул подобранного товара.', false),
+  'items[].catalogMatch.name': computed('Каталог store.softline.ru', 'Название товара в каталоге.', false),
+  'items[].catalogMatch.priceRub': computed('Витрина store.softline.ru', 'Цена за единицу на момент проверки.', false),
+  'files[].name': raw('Название вложения в карточке'),
+  'files[].url': raw('Ссылка на документ на площадке'),
+  'files[].sizeBytes': raw('Размер вложения', undefined, false),
+  'files[].parsed': computed('Бэкенд после извлечения текста документа', 'true — текст извлечён и учтён в анализе. Ставит бэкенд.', false),
+  'comments[].id': ui('Идентификатор комментария (сервер)'),
+  'comments[].author': ui('Пользователь из сессии', 'Клиент сейчас жёстко передаёт «Менеджер»; сервер должен брать автора из сессии.'),
+  'comments[].at': ui('Время комментария (ISO UTC, сервер)'),
+  'comments[].text': ui('Текст комментария', 'Пустой после обрезки пробелов — ошибка 400.'),
+  'decisionHistory[].value': ui('История решений, элемент как в `decision`'),
+  'decisionHistory[].reason': ui('То же, причина'),
+  'decisionHistory[].at': ui('То же, время'),
+  'decisionHistory[].by': ui('То же, автор'),
+  'quoteDraft.lines[].name': computed('Черновик КП', 'Наименование строки КП.', false),
+  'quoteDraft.lines[].qty': computed('Черновик КП', 'Количество.', false),
+  'quoteDraft.lines[].priceRub': computed('Черновик КП', 'Цена за единицу, ₽.', false),
+  'quoteDraft.totalRub': computed('Черновик КП', 'Итог, ₽ (сумма строк).', false),
+  'quoteDraft.createdAt': computed('Черновик КП', 'Время создания черновика (ISO UTC).', false),
+};
+
+type JsonSchemaNode = {
+  type?: string | string[];
+  properties?: Record<string, JsonSchemaNode>;
+  items?: JsonSchemaNode;
+  anyOf?: JsonSchemaNode[];
+};
+
+const objectOf = (n: JsonSchemaNode): JsonSchemaNode | undefined =>
+  n.properties ? n : n.anyOf?.find((m) => m.properties);
+
+const arrayOf = (n: JsonSchemaNode): JsonSchemaNode | undefined =>
+  n.items ? n : n.anyOf?.find((m) => m.items);
+
+/** Leaf paths of a JSON Schema: objects and arrays of objects are expanded, the rest are leaves. */
+export function schemaPaths(node: JsonSchemaNode, prefix = ''): string[] {
+  const obj = objectOf(node);
+  if (obj?.properties) {
+    return Object.entries(obj.properties).flatMap(([k, v]) =>
+      schemaPaths(v, prefix ? `${prefix}.${k}` : k),
+    );
+  }
+  const arr = arrayOf(node);
+  if (arr?.items && objectOf(arr.items)) return schemaPaths(arr.items, `${prefix}[]`);
+  return [prefix];
+}
+
+const opts = { $refStrategy: 'none' as const, target: 'jsonSchema7' as const };
+export const buildListSchema = () => zodToJsonSchema(TenderSchema, opts) as JsonSchemaNode;
+export const buildDetailSchema = () => zodToJsonSchema(TenderDetailSchema, opts) as JsonSchemaNode;
