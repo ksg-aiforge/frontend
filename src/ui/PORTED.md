@@ -9,6 +9,7 @@ unless a deviation is listed below. Tests and stories were not ported.
   `data-density`, grip gutter, sticky totals footer, `deadline-priority-cells`, `InputCell`), logic re-implemented:
   `table.tsx` is a thin generic TanStack `Table<T>` (no `@dealmate/dto`, no catalog model, filters, sorting, context menu,
   keyboard control or column resize); `useRowDnD.tsx` is retyped to a generic `{id, index}` row, flat mode only.
+- **Inlined DTO constant.** `table/deadline-priority-cells.tsx` carries its own copy of `SELECTION_PRIORITIES` (Dealmate: `@dealmate/dto`, `libs/dto/src/interfaces/column.interface.ts`) instead of importing it. On merge, import it from `@dealmate/dto` and delete the copy.
 - **Theme.** `theme.ts` registers only the themes of ported atoms (no Switch, Radio, Menu, Autocomplete, Accordion, HoverCard,
   TagsInput). Font family is `'Onest Variable'` from `@fontsource-variable/onest`; the `@font-face` rules for Onest and
   JetBrains Mono are removed from `global.css`. No `mantine-contextmenu` or carousel CSS.
