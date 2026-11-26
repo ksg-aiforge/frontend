@@ -1,3 +1,4 @@
+// Reference rules for the backend (see docs/data-contract.md); the UI only displays results of these in mock mode.
 import type { Tender, TenderStatus } from '@/model/tender';
 
 const HOUR = 3_600_000;

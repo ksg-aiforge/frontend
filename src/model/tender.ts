@@ -146,7 +146,7 @@ export const TenderSchema = z.object({
 });
 export type Tender = z.infer<typeof TenderSchema>;
 
-// The list shows every list field, including scoreFactors for the priority tooltip.
+// The list row carries every list field, including scoreConditions for the priority tooltip.
 export type TenderSummary = Tender;
 
 export const ItemSchema = z.object({

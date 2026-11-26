@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { Alert, Button, Group, Pagination, Tabs, Text, Title } from '@mantine/core';
 import type { Filters } from '@/domain/filters';
 import type { SortKey } from '@/domain/queue';
+import { isMockApi } from '@/api';
 import { DemoNotice } from '@/components/DemoNotice';
 import { Counters } from '@/features/list/Counters';
 import { downloadCsv, fetchAllCsv } from '@/features/list/csv';
@@ -92,9 +93,11 @@ export default function TendersPage() {
           >
             {ru.list.exportCsv}
           </Button>
-          <Button variant="default" loading={reset.isLoading} onClick={() => reset.mutate()}>
-            {ru.list.resetDemo}
-          </Button>
+          {isMockApi && (
+            <Button variant="default" loading={reset.isLoading} onClick={() => reset.mutate()}>
+              {ru.list.resetDemo}
+            </Button>
+          )}
         </Group>
       </Group>
 

@@ -91,6 +91,11 @@ describe('tenders list page', () => {
     );
   });
 
+  it('offers the demo reset button while the mock API is active', () => {
+    renderUi(<TendersPage />);
+    expect(screen.getByRole('button', { name: 'Сбросить демо-данные' })).toBeInTheDocument();
+  });
+
   it('shows loading, not the empty message, before the first response', async () => {
     renderUi(<TendersPage />);
     expect(screen.getByText('Загрузка…')).toBeInTheDocument();

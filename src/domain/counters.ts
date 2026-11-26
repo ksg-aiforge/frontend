@@ -1,3 +1,4 @@
+// Reference rules for the backend (see docs/data-contract.md); the UI only displays results of these in mock mode.
 import type { TenderStatus, TenderSummary } from '@/model/tender';
 import { mskDateKey } from './format';
 import { urgencyOf } from './urgency';

@@ -11,6 +11,7 @@ describe('api switch', () => {
       const { api } = require('./index');
       const { mockApi } = require('./mock/adapter');
       expect(api).toBe(mockApi);
+      expect(require('./index').isMockApi).toBe(true);
     });
   });
 
@@ -23,6 +24,7 @@ describe('api switch', () => {
       stub = require('./http').httpApi;
     });
     expect(api).toBe(stub);
+    jest.isolateModules(() => expect(require('./index').isMockApi).toBe(false));
     await expect(api.listTenders({ filters: {}, sort: null, page: 1, pageSize: 1 })).rejects.toThrow(
       /not implemented/,
     );
