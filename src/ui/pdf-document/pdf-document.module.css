@@ -1,0 +1,19 @@
+.test {
+  height: calc(100% - 90px);
+  /* Pages are rendered lazily and change height on render: scroll anchoring
+     would make the viewport jump. */
+  overflow-anchor: none;
+}
+
+/* Highlight matched PDF text spans (react-pdf text layer) */
+.test :global(.pdf-text-search-highlight) {
+  background: rgba(255, 230, 0, 0.6);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(255, 200, 0, 0.35);
+  padding: 0 2px;
+}
+
+/* Слой текста не должен выходить за страницу: иначе он перекрывает панели вьюера. */
+.test :global(.react-pdf__Page) {
+  overflow: hidden;
+}

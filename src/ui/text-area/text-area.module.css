@@ -1,0 +1,89 @@
+.wrapper {
+  &[data-disabled='true'] > input {
+    opacity: 1;
+    background-color: var(--dealmate-color-disabled-bg);
+    color: var(--dealmate-color-placeholder);
+  }
+}
+
+.input {
+  min-height: 96px;
+  padding: 10px 12px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-surface-0);
+  border: 1px solid var(--mantine-color-line-3);
+  color: var(--mantine-color-ink-9);
+  font-size: var(--dealmate-field-font-size, 13.5px);
+  scroll-margin: 2px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+
+  &::placeholder {
+    color: var(--dealmate-color-placeholder);
+    opacity: 1;
+  }
+
+  &:hover {
+    border-color: var(--mantine-color-line-5);
+  }
+
+  &:focus,
+  &:focus-within {
+    border-color: var(--mantine-color-ink-9);
+    box-shadow: inset 0 0 0 0.5px var(--mantine-color-ink-9);
+    outline: none;
+  }
+
+  &[data-error] {
+    border-color: var(--mantine-color-danger-5);
+    color: var(--mantine-color-ink-9);
+  }
+
+  &:disabled,
+  &[data-disabled] {
+    background-color: var(--dealmate-color-disabled-bg);
+    color: var(--dealmate-color-placeholder);
+    opacity: 1;
+  }
+}
+
+/* Вариант «моно» (текст промпта, спека 2026-09-16 §8.2): подключается через
+   classNames={{ input: classes.mono }} у конкретного потребителя, не по умолчанию. */
+.mono {
+  margin-top: 12px;
+  border-radius: 12px;
+  background: var(--mantine-color-surface-1);
+  padding: 12px 14px;
+  font: 400 12px/1.65 var(--mantine-font-family-monospace);
+  color: var(--mantine-color-ink-4);
+}
+
+.label {
+  composes: label from '../input/field.module.css';
+}
+
+.required {
+  color: var(--mantine-color-accent-8);
+}
+
+.error {
+  color: var(--mantine-color-danger-5);
+  font-size: var(--mantine-font-size-s);
+  line-height: 16px;
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.description {
+  color: var(--mantine-color-ink-4);
+  font-size: var(--mantine-font-size-s);
+}
+
+.section {
+  display: flex;
+  align-items: baseline;
+}

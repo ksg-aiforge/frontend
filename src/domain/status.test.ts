@@ -1,4 +1,4 @@
-import { allowedNextStatuses, nextStatusOnDecision } from './status';
+import { allowedNextStatuses, isTerminalStatus, nextStatusOnDecision, statusOptions } from './status';
 
 describe('nextStatusOnDecision', () => {
   it('go without draft stays in review', () =>
@@ -27,4 +27,30 @@ describe('allowedNextStatuses', () => {
   it('submitted allows won and lost', () =>
     expect(allowedNextStatuses('submitted')).toEqual(expect.arrayContaining(['won', 'lost'])));
   it('never includes itself', () => expect(allowedNextStatuses('archived')).not.toContain('archived'));
+});
+
+describe('statusOptions', () => {
+  it('puts the current status first, then the allowed transitions', () => {
+    expect(statusOptions('new')).toEqual(['new', ...allowedNextStatuses('new')]);
+    expect(statusOptions('submitted').slice(0, 3)).toEqual(['submitted', 'won', 'lost']);
+  });
+  it('lists only itself plus declined/archived for terminal statuses that have no forward step', () => {
+    expect(statusOptions('won')).toEqual(['won', 'declined', 'archived']);
+    expect(statusOptions('archived')).toEqual(['archived', 'declined']);
+  });
+  it('never repeats the current status', () => {
+    for (const s of ['new', 'review', 'quote_ready', 'submitted', 'won', 'lost', 'declined', 'archived'] as const) {
+      expect(statusOptions(s).filter((x) => x === s)).toHaveLength(1);
+    }
+  });
+});
+
+describe('isTerminalStatus', () => {
+  it('is true for won, lost and archived only', () => {
+    expect(
+      ['new', 'review', 'quote_ready', 'submitted', 'won', 'lost', 'declined', 'archived'].filter((s) =>
+        isTerminalStatus(s as never),
+      ),
+    ).toEqual(['won', 'lost', 'archived']);
+  });
 });

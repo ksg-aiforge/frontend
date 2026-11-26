@@ -1,0 +1,9 @@
+.overflowEllipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap !important;
+}
+
+.noWrap {
+  white-space: nowrap !important;
+}

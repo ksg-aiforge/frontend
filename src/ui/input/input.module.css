@@ -1,0 +1,51 @@
+.root {
+  composes: root from './field.module.css';
+}
+
+.wrapper {
+  &[data-disabled='true'] > input {
+    opacity: 1;
+    background-color: var(--dealmate-color-disabled-bg);
+    color: var(--dealmate-color-placeholder);
+  }
+}
+
+.input {
+  composes: input from './field.module.css';
+}
+
+.label {
+  composes: label from './field.module.css';
+}
+
+.required {
+  color: var(--mantine-color-accent-8);
+}
+
+.error {
+  color: var(--mantine-color-danger-5);
+  font-size: var(--mantine-font-size-s);
+  line-height: 16px;
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.description {
+  color: var(--mantine-color-ink-4);
+  font-size: var(--mantine-font-size-s);
+}
+
+.section {
+  composes: section from './field.module.css';
+}
+
+/* Реальный `<input>` внутри `PasswordInput` (сам `.input` красит внешний бокс, не его) —
+   review A 2.10: плейсхолдер должен применяться и тут. */
+.innerInput {
+  &::placeholder {
+    color: var(--dealmate-color-placeholder);
+    opacity: 1;
+  }
+}

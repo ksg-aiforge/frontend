@@ -390,6 +390,16 @@
         "null"
       ]
     },
+    "commentsCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offerRub": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
     "mock": {
       "type": "boolean"
     }
@@ -422,7 +432,9 @@
     "contractFormat",
     "hasTechSpec",
     "smbOnly",
-    "simplifiedSubmission"
+    "simplifiedSubmission",
+    "commentsCount",
+    "offerRub"
   ],
   "additionalProperties": false
 }

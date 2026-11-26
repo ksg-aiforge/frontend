@@ -1,0 +1,120 @@
+/**
+ * Общий модуль полей (спека 2026-09-16-dealmate-ui-conformance §4.3, §8.1). Каждый
+ * полевой компонент (`input`, `select`, `number-input`, `date-picker-input`,
+ * `password-input`, `autocomplete`, `tags-input`, `multi-select-checkbox`) наследует
+ * `.input`/`.label` через `composes:`, а размер задаёт `field-size.ts` через CSS-переменные
+ * `--input-height`/`--dealmate-field-font-size`/`--input-radius` в `vars` темы.
+ */
+.input {
+  height: var(--input-height);
+  min-height: var(--input-height);
+  border-radius: var(--input-radius, var(--mantine-radius-sm));
+  background: var(--mantine-color-surface-0);
+  border: 1px solid var(--mantine-color-line-3);
+  color: var(--mantine-color-ink-9);
+  font-size: var(--dealmate-field-font-size, 13.5px);
+  /* Длинное значение обрезается многоточием, а не жёстко по границе поля
+     (найдено на полном прогоне скриншотов задачи 17 — «Форма» в спецификации
+     и подобные узкие select/input с длинным текстом). `!important` — у
+     `<input>`/`<select>` браузер сам ставит `overflow:clip` в UA-стилях
+     (не `visible`), с ним `text-overflow` не применяется независимо от
+     цены нашего правила. */
+  overflow: hidden !important;
+  text-overflow: ellipsis;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+
+  &::placeholder {
+    color: var(--dealmate-color-placeholder);
+    opacity: 1;
+  }
+
+  &:hover {
+    border-color: var(--mantine-color-line-5);
+  }
+
+  &:focus,
+  &:focus-within {
+    border-color: var(--mantine-color-ink-9);
+    box-shadow: inset 0 0 0 0.5px var(--mantine-color-ink-9);
+    outline: none;
+  }
+
+  &[data-error] {
+    border-color: var(--mantine-color-danger-5);
+    color: var(--mantine-color-ink-9);
+  }
+
+  &:disabled,
+  &[data-disabled] {
+    background-color: var(--dealmate-color-disabled-bg);
+    color: var(--dealmate-color-placeholder);
+    opacity: 1;
+  }
+}
+
+/*
+ * Правый отступ по умолчанию — как раньше, без секции. `[data-with-right-section]`
+ * Mantine ставит на ОБЁРТКУ поля (`Input`, `rootSelector: 'wrapper'`), а не на сам
+ * `<input>`/`<select>` — `.input:not([data-with-right-section])` этот атрибут на себе
+ * никогда не находит и потому срабатывает всегда, перебивая отступ под секцию, которую
+ * Mantine рисует сам (шеврон Select, ± NumberInput, крестик DatePickerInput/TagsInput):
+ * значение наезжало на иконку (План 3, финальное ревью, К1). Второе правило смотрит
+ * атрибут у родителя и переигрывает первое отступ обратно на посчитанный Mantine
+ * (`--input-padding-inline-end` = `--input-right-section-size` при наличии секции,
+ * styles.css). Оба правила модуля неслоёные, поэтому побеждают слоёный `@layer mantine`
+ * независимо от специфичности — см. `fieldWrapperVars` (field-size.ts).
+ */
+.input {
+  padding-inline-end: var(--dealmate-field-padding-x, 12px);
+}
+
+[data-with-right-section] .input {
+  padding-inline-end: var(--input-padding-inline-end);
+}
+
+/* Хук для `wrapperProps={{ 'data-filled': … }}` (C6) — сам класс пуст, компонуется в
+   `classNames.root` каждого поля. */
+.root {
+}
+
+/*
+ * Заполненный фильтр (спека concept-reference §2.2): рамка гуще, фон FAF9FD.
+ * Специфичность .root[data-filled] .input — (0,3,0) — выше, чем у
+ * :focus/[data-error]/:disabled на самом .input (0,2,0), поэтому без :not()
+ * заполненное состояние перебивало их: рамка фокуса, красная рамка ошибки и
+ * фон выключенного поля пропадали у заполненного фильтра (P2-1 ревью волны 1).
+ */
+.root[data-filled]
+  .input:not(:focus):not(:focus-within):not([data-error]):not(:disabled):not(
+    [data-disabled]
+  ) {
+  border-color: var(--mantine-color-line-5);
+  background: var(--mantine-color-surface-1);
+}
+
+.label {
+  display: flex;
+  font-size: var(--dealmate-field-label-size, 12px);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--mantine-color-ink-4);
+  margin-bottom: var(--dealmate-field-label-gap, 6px);
+  padding: 0;
+}
+
+/* Мелкая приглушённая подпись (было `CAPTION_LABEL_PROPS`: 11px/16px/dark-2). */
+.label[data-label-variant='caption'] {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--mantine-color-dark-2);
+}
+
+/* Цвет секции общий (спека §4.3); размер и stroke своей иконки (шеврон 12/1.8,
+   лупа 13/1.7, календарь 13/1.6) задаёт компонент-потребитель явно, у ролей разные числа. */
+.section {
+  color: var(--mantine-color-ink-3);
+}

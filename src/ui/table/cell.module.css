@@ -1,0 +1,261 @@
+.cell {
+  position: relative;
+  outline: none;
+  padding: 0 8px;
+  height: 56px;
+  vertical-align: middle;
+
+  color: var(--mantine-color-ink-9);
+  font-size: 13.5px;
+}
+
+table[data-density='compact'] .cell {
+  height: 46px;
+}
+
+/* Первая/последняя колонка данных — 22px вместо общих 8px (спека §8.5). */
+.cell.firstDataCell {
+  padding-left: 22px;
+}
+
+/* DnD-таблицы: жёлоб (row.tsx, data-dnd-grip) уже занимает свои 22px слева,
+   первая ячейка данных не должна добавлять инсет ещё раз — иначе левый
+   отступ строки удваивается до 44px (P2-8 ревью волны 1). */
+[data-dnd-grip] + .cell.firstDataCell {
+  padding-left: 8px;
+}
+
+.cell.lastDataCell {
+  padding-right: 22px;
+}
+
+/* Режим ресайза (детали спецификаций) отмечен на самой таблице (table.tsx,
+   data-resize). Содержимое там часто многострочное — одна высота 56px без
+   вертикального отступа прижимала перенесённый текст к границам строки
+   (P2-9 ревью волны 1); так было устроено до задачи 5. */
+table[data-resize] .cell {
+  padding-block: 12px;
+  vertical-align: top;
+}
+
+.textareaCell {
+  padding-right: 8px;
+}
+
+.editingCell {
+  background: var(--mantine-color-surface-0);
+  box-shadow: var(--dealmate-shadow-popover);
+}
+
+.standardCell:hover {
+  box-shadow: 0px 0px 0px 1px var(--mantine-color-line-3) inset;
+  background: var(--mantine-color-surface-1);
+}
+
+.errorCell {
+  box-shadow: 0px 0px 0px 1px var(--mantine-color-danger-5) inset;
+  background: var(--mantine-color-danger-0) !important;
+}
+
+.selectedCell {
+  box-shadow: 0px 0px 0px 1.5px var(--mantine-color-ink-9) inset;
+}
+
+/*
+ * Редактируемая ячейка всегда ещё и выбранная (table.tsx: editingCell входит
+ * в selectedCells), а .editingCell объявлена выше .selectedCell — та же
+ * специфичность отдавала бы box-shadow последней (рамке выбора), и тень
+ * поповера пропадала. Более специфичный селектор всегда побеждает порядок.
+ */
+.selectedCell.editingCell {
+  box-shadow: var(--dealmate-shadow-popover);
+}
+
+.cellEditInput {
+  width: 100%;
+  max-width: calc(100% - 20px);
+  border: none;
+  outline: none;
+  padding: 0;
+  background-color: transparent;
+  max-height: 20px;
+}
+
+.autocompleteCellInput:hover,
+.autocompleteCellInput:focus {
+  background-color: transparent;
+}
+
+.checkboxCell {
+  cursor: default;
+}
+
+.selectCell {
+  padding: 0;
+  height: 1px;
+}
+
+.multiselectCell {
+  padding: 16px;
+  padding-top: 8px;
+}
+
+.cellEditCross {
+  position: absolute;
+  right: 0;
+  top: calc(50% - 12px);
+  color: var(--mantine-color-grey-9);
+}
+
+.cellEditCross:hover {
+  color: var(--mantine-color-grey-5);
+}
+
+.cellEditCross:active {
+  color: var(--mantine-color-grey-7);
+}
+
+.cellBlocked {
+  color: var(--mantine-color-grey-5) !important;
+  cursor: default;
+  &:hover {
+    box-shadow: unset;
+    background-color: unset;
+  }
+}
+
+.cellBlockedLock {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--mantine-color-grey-4);
+}
+
+.pin {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  background: var(--mantine-color-white);
+}
+
+.emptyCell {
+  color: var(--mantine-color-grey-5);
+}
+
+.editedCell {
+  background-color: var(--mantine-color-accent-0);
+}
+
+.borderedCell {
+  border-left: 1px solid var(--table-border-color);
+  border-right: 1px solid var(--table-border-color);
+}
+
+/* Вид ячейки списковых таблиц — спека 2026-09-16 §8.5. */
+.cell[data-variant='number'] {
+  /* Один шрифт во всех таблицах: номер отличается лишь насыщенностью (ссылка). */
+  font: 600 13.5px/1.2 var(--mantine-font-family);
+  color: var(--mantine-color-ink-9);
+}
+
+/* Текст ячейки рендерится через общий <Text> (cell.tsx), а он сам ставит
+   font-size инлайново (--text-fz) и font-weight: normal собственным классом —
+   оба объявления живут в свойствах font-size/font-weight с обычной
+   специфичностью, поэтому наш вид на td до текста не доходил (P1-3 ревью
+   волны 1). :where() держит специфичность самого потомкового селектора
+   низкой (без веса аргумента), но выигрывает у одиночного класса Mantine —
+   font: inherit подтягивает начертание с .cell. */
+.cell[data-variant='number'] :where(p, div, span) {
+  font: inherit;
+}
+
+.cell[data-variant='number']:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--mantine-color-accent-5);
+  text-decoration-thickness: var(--dealmate-link-underline-thickness);
+  text-underline-offset: var(--dealmate-underline-offset);
+}
+
+.cell[data-variant='mono'] {
+  font: 400 13.5px var(--mantine-font-family);
+  color: var(--mantine-color-ink-4);
+}
+.cell[data-variant='mono'] :where(p, div, span) {
+  font: inherit;
+}
+
+.cell[data-variant='secondary'] {
+  color: var(--mantine-color-ink-4);
+}
+
+.dateCell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dateTime {
+  font: 400 13px/1.3 var(--mantine-font-family);
+  color: var(--mantine-color-ink-4);
+}
+
+.dateDay {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--dealmate-color-placeholder);
+}
+
+/* Срок: цвета различимы, но негромкие. */
+.dateDay[data-tone='late'] {
+  color: #d03b3b;
+}
+.dateDay[data-tone='soon'] {
+  color: #d5832a;
+}
+.dateDay[data-tone='ok'] {
+  color: #3f9a5f;
+}
+
+/* Приоритет: светлая плашка без обводки, тонкая подпись (SELECTION_PRIORITIES). */
+.priority {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--mantine-color-surface-2);
+  color: var(--mantine-color-ink-5);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.priority[data-priority='high'] {
+  color: var(--dealmate-color-danger-tag-text);
+  background: var(--dealmate-color-danger-tag-bg);
+}
+
+.priority[data-priority='medium'] {
+  color: var(--dealmate-color-warn-text);
+  background: var(--dealmate-color-warn-bg);
+}
+
+.priority[data-priority='low'] {
+  color: var(--dealmate-color-ok-tag-text);
+  background: var(--dealmate-color-ok-tag-bg);
+}
+
+/* Клиент: название (обрезается многоточием) + номер клиента второй строкой. */
+.clientName {
+  font: 400 13px/1.3 var(--mantine-font-family);
+  color: var(--mantine-color-ink-9);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Срок: дата — основной текст, «N дн.» под ней (.dateDay). */
+.deadlineDate {
+  font: 400 13px/1.3 var(--mantine-font-family);
+  color: var(--mantine-color-ink-9);
+}

@@ -1,0 +1,81 @@
+/* Ported from apps/dealmate/components/table-filter/table-filter.module.css. */
+.row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 12px 22px 10px;
+}
+
+.field {
+  flex: 1 1 0;
+  min-width: 104px;
+}
+
+.fieldNarrow {
+  flex: 0.8 1 0;
+  min-width: 84px;
+}
+
+.fieldDate {
+  flex: 1.3 1 0;
+  min-width: 140px;
+}
+
+/* Сторона = высота селектов (size="xs" → 36px). */
+.searchButton {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--mantine-color-line-3);
+  border-radius: 10px;
+  background: var(--mantine-color-surface-0);
+  color: var(--mantine-color-ink-9);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.searchButton:hover {
+  border-color: var(--mantine-color-line-5);
+}
+
+.searchButton:focus-visible {
+  outline: var(--dealmate-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Индикатор: поиск свёрнут, но значение задано. */
+.searchButton[data-filled]::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mantine-color-accent-8);
+  box-shadow: 0 0 0 1.5px var(--mantine-color-surface-0);
+}
+
+/* Поле поиска поверх остальных фильтров, на всю ширину строки. */
+.searchOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 12px 22px 10px;
+  background: var(--mantine-color-surface-0);
+}
+
+.searchInput {
+  flex: 1 1 auto;
+  min-width: 0;
+}

@@ -1,0 +1,20 @@
+.shell { display: flex; height: 100vh; width: 100vw; overflow: hidden; background: var(--mantine-color-surface-0); }
+.content { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; background: var(--mantine-color-surface-0); }
+/* min-height/min-width: 0 — классический флекс-гоча: без них дочерний скролл
+   страницы не сжимается внутри .content и просто раздувает родителя вместо
+   собственной прокрутки. (До C3 сюда же добавляли отказ от overflow: hidden,
+   чтобы не резать ушко DnD, нависавшее левее края таблицы — после C3 ушко
+   переехало внутрь первой колонки, и этой причины больше нет; P3-3 ревью
+   волны 1.) */
+.page { display: flex; flex-direction: column; flex-grow: 1; min-height: 0; min-width: 0; width: 100%; padding: 16px 24px 8px; }
+/*
+ * C9/C10 (ревью 16.09): общий max-width/margin:auto сняты — контент во всю ширину (концепция).
+ * `fluid` больше не no-op из спеки §8.6: детали спецификации/шаблона (их DnD-таблицы) получают
+ * свой отступ 16/20 через этот атрибут, без правки их JSX (список — горячие файлы).
+ * `bleed` снимает отступ страницы целиком — экраны, пересобранные по концепции, кладут свои
+ * отступы сами; тем же атрибутом на `.page` таблица снимает рамку/радиус (table.module.css).
+ */
+/* max-width: none был здесь избыточен: общий max-width у .page сняли ещё C9/C10,
+   задавать его отсутствие у [data-fluid] было нечему противостоять (P3-3 ревью волны 1). */
+.page[data-fluid] { padding: 16px 20px; }
+.page[data-bleed] { padding: 0; }

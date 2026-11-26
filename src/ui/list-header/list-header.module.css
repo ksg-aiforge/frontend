@@ -1,0 +1,35 @@
+/* Ported from apps/dealmate/components/layout/layout.module.css (listHeader, titleGroup, titleCount, listTitle, spacer). */
+.listHeader {
+  display: flex;
+  /* Заголовок (со счётчиком) и кнопка — по центру высоты шапки (владелец, 18.11). */
+  align-items: center;
+  gap: 12px;
+  height: var(--dealmate-topbar-height);
+  padding: 0 22px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--mantine-color-line-3);
+}
+
+/* Заголовок и ссылка «Сбросить фильтры» — на одной базовой линии; группа центрирована в шапке. */
+.titleGroup {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+/* Число в заголовке («Заявок 6») — того же размера и начертания, светлее текста. */
+.titleCount {
+  margin-left: 0.4em;
+  color: var(--mantine-color-ink-3);
+}
+
+.listTitle {
+  font: 600 24px/1.1 var(--mantine-font-family);
+  letter-spacing: -0.01em;
+  color: var(--mantine-color-ink-9);
+  margin: 0;
+}
+
+.spacer {
+  flex: 1;
+}

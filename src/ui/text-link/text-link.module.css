@@ -1,0 +1,35 @@
+.link {
+  width: fit-content;
+  color: var(--mantine-color-ink-9);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--mantine-color-accent-5);
+  text-decoration-thickness: var(--dealmate-link-underline-thickness);
+  text-underline-offset: var(--dealmate-underline-offset);
+
+  &:hover {
+    color: var(--mantine-color-ink-4);
+  }
+}
+
+/*
+ * `component="button"` (отладчики) рендерит нативный <button> — ни Mantine
+ * (глобально только font: inherit), ни `.link` не сбрасывали его оформление:
+ * серая плашка с рамкой вокруг ссылки (P2-7 ревью волны 1). Селектор с тегом
+ * — сознательно не общий `.link`: `font: inherit` затёр бы инлайновый fz у
+ * Text для остальных TextLink (span/div/обёрнутых next/link), у которых
+ * <button> нет и проблемы не было.
+ */
+button.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+}
+
+.disabled {
+  color: var(--mantine-color-ink-4);
+  text-decoration-color: var(--mantine-color-line-5);
+  pointer-events: none;
+}

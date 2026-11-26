@@ -390,6 +390,16 @@
         "null"
       ]
     },
+    "commentsCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offerRub": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
     "mock": {
       "type": "boolean"
     },
@@ -520,43 +530,179 @@
         "additionalProperties": false
       }
     },
-    "quoteDraft": {
+    "proposal": {
       "type": "object",
       "properties": {
-        "lines": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string"
-              },
-              "qty": {
-                "type": "number"
-              },
-              "priceRub": {
-                "type": "number"
+        "system": {
+          "type": "object",
+          "properties": {
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "sku": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "qty": {
+                    "type": "number"
+                  },
+                  "priceRub": {
+                    "type": "number"
+                  },
+                  "vatRate": {
+                    "type": "number",
+                    "enum": [
+                      0,
+                      22
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "sku",
+                  "name",
+                  "qty",
+                  "priceRub",
+                  "vatRate"
+                ],
+                "additionalProperties": false
               }
             },
-            "required": [
-              "name",
-              "qty",
-              "priceRub"
-            ],
-            "additionalProperties": false
-          }
+            "payment": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "prepay",
+                    "postpay"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "deliveryDate": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "validUntil": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "rows",
+            "payment",
+            "deliveryDate",
+            "validUntil"
+          ],
+          "additionalProperties": false
         },
-        "totalRub": {
-          "type": "number"
-        },
-        "createdAt": {
-          "type": "string"
+        "saved": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "sku": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "qty": {
+                        "type": "number"
+                      },
+                      "priceRub": {
+                        "type": "number"
+                      },
+                      "vatRate": {
+                        "type": "number",
+                        "enum": [
+                          0,
+                          22
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sku",
+                      "name",
+                      "qty",
+                      "priceRub",
+                      "vatRate"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "payment": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "prepay",
+                        "postpay"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "deliveryDate": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "validUntil": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "savedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "rows",
+                "payment",
+                "deliveryDate",
+                "validUntil",
+                "savedAt"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
-        "lines",
-        "totalRub",
-        "createdAt"
+        "system",
+        "saved"
       ],
       "additionalProperties": false
     }
@@ -590,10 +736,13 @@
     "hasTechSpec",
     "smbOnly",
     "simplifiedSubmission",
+    "commentsCount",
+    "offerRub",
     "items",
     "files",
     "comments",
-    "decisionHistory"
+    "decisionHistory",
+    "proposal"
   ],
   "additionalProperties": false
 }

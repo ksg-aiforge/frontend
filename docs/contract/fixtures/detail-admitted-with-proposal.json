@@ -1,0 +1,181 @@
+{
+  "id": "tnd-07",
+  "listings": [
+    {
+      "source": "tektorg",
+      "number": "964101",
+      "url": "https://example.test/tektorg/964101"
+    }
+  ],
+  "title": "Поставка лицензий Kaspersky Endpoint Security для бизнеса",
+  "customer": {
+    "name": "ГБУЗ «Городская поликлиника №4»",
+    "region": "Новосибирская область"
+  },
+  "nmc": {
+    "amountRub": 186000,
+    "state": "known",
+    "vat": "incl"
+  },
+  "publishedAt": "2026-12-02T07:15:00+03:00",
+  "deadlineAt": "2026-12-02T14:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "decision": null,
+  "admission": {
+    "state": "admitted",
+    "reason": "Все четыре условия допуска подтверждены",
+    "conditions": [
+      {
+        "code": "software_subject",
+        "verdict": "yes",
+        "note": "Предмет — программное обеспечение"
+      },
+      {
+        "code": "nmc_limit",
+        "verdict": "yes",
+        "note": "НМЦ 186 000 ₽, в пределах лимита 1 000 000 ₽"
+      },
+      {
+        "code": "simplified_submission",
+        "verdict": "yes",
+        "note": "Достаточно КП с ценой и сроком поставки"
+      },
+      {
+        "code": "smb_open",
+        "verdict": "yes",
+        "note": "Участие открыто без ограничения по МСП"
+      }
+    ]
+  },
+  "score": 5,
+  "scoreConditions": [
+    {
+      "code": "prepayment",
+      "verdict": "yes",
+      "note": "Предоплата, срок 5 дн."
+    },
+    {
+      "code": "by_invoice",
+      "verdict": "yes",
+      "note": "Можно работать по счёту"
+    },
+    {
+      "code": "no_attached_spec",
+      "verdict": "yes",
+      "note": "Вложенного ТЗ нет"
+    },
+    {
+      "code": "time_to_submit",
+      "verdict": "yes",
+      "note": "На подготовку хватает времени"
+    },
+    {
+      "code": "time_to_deliver",
+      "verdict": "yes",
+      "note": "Поставим за 2 дн., требуется до 5"
+    }
+  ],
+  "scoreExplanation": "5/5. Предоплата, срок 5 дней. Подача сегодня в 14:00 МСК, на подготовку хватает времени. По счёту, без вложенного ТЗ, срок поставки подтверждён.",
+  "payment": {
+    "kind": "prepay",
+    "days": 5
+  },
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "quotePrep": "draft",
+  "recommendation": "submit",
+  "risks": [],
+  "vendors": [
+    "kaspersky"
+  ],
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "commentsCount": 4,
+  "offerRub": 197400,
+  "mock": true,
+  "items": [
+    {
+      "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+      "qty": 60,
+      "unit": "шт.",
+      "catalogMatch": {
+        "sku": "KL4863RAPFS",
+        "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+        "priceRub": 3290
+      }
+    }
+  ],
+  "files": [
+    {
+      "name": "Извещение.pdf",
+      "url": "https://example.test/files/7/notice.pdf",
+      "sizeBytes": 187000
+    }
+  ],
+  "comments": [
+    {
+      "id": "tnd-07-c1",
+      "author": "Юлиана Смирнова",
+      "at": "2026-11-30T12:20:00+03:00",
+      "text": "Поликлиника просит продление на 12 месяцев и установку силами поставщика. Установку считаем отдельной строкой."
+    },
+    {
+      "id": "tnd-07-c2",
+      "author": "Мария Лебедева",
+      "at": "2026-11-30T15:02:00+03:00",
+      "text": "Предоплаты нет, оплата 15 рабочих дней. Для нас приемлемо."
+    },
+    {
+      "id": "tnd-07-c3",
+      "author": "Алексей Громов",
+      "at": "2026-12-02T08:10:00+03:00",
+      "text": "Подаём сегодня до обеда: до срока подачи осталось несколько часов."
+    },
+    {
+      "id": "tnd-07-c4",
+      "author": "Юлиана Смирнова",
+      "at": "2026-12-02T08:48:00+03:00",
+      "text": "КП загрузила, жду подтверждения цены от Kaspersky по спецпредложению."
+    }
+  ],
+  "decisionHistory": [],
+  "proposal": {
+    "system": {
+      "rows": [
+        {
+          "id": "tnd-07-0",
+          "sku": "KL4863RAPFS",
+          "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+          "qty": 60,
+          "priceRub": 3290,
+          "vatRate": 0
+        }
+      ],
+      "payment": "prepay",
+      "deliveryDate": null,
+      "validUntil": null
+    },
+    "saved": {
+      "rows": [
+        {
+          "id": "tnd-07-0",
+          "sku": "KL4863RAPFS",
+          "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+          "qty": 60,
+          "priceRub": 3290,
+          "vatRate": 0
+        }
+      ],
+      "payment": "postpay",
+      "deliveryDate": "2026-12-20",
+      "validUntil": "2026-12-31",
+      "savedAt": "2026-12-02T06:00:00.000Z"
+    }
+  }
+}

@@ -17,6 +17,25 @@ const ui = (sources: string, note?: string, required = true): M => ({ required, 
 
 const BACKEND = 'Считает бэкенд (procurement-robot-spec.md, разделы 3–5)';
 
+/** Fields of one КП (`proposal.system` is built by the backend, `proposal.saved` is stored from the manager's form). */
+function proposalMeta(part: 'system' | 'saved'): Record<string, FieldMeta> {
+  const make = part === 'system' ? computed : ui;
+  const src = part === 'system' ? 'Система: позиции закупки, подобранные по каталогу' : 'Форма КП менеджера';
+  const req = part === 'system';
+  const k = (f: string) => `proposal.${part}.${f}`;
+  return {
+    [k('rows[].id')]: make(src, 'Идентификатор строки, уникален внутри КП.', req),
+    [k('rows[].sku')]: make(src, 'Артикул каталога; пустая строка у строки, введённой вручную.', req),
+    [k('rows[].name')]: make(src, 'Наименование строки КП.', req),
+    [k('rows[].qty')]: make(src, 'Количество, больше нуля для сохранения.', req),
+    [k('rows[].priceRub')]: make(src, 'Цена за единицу, ₽, **с НДС**; больше нуля для сохранения.', req),
+    [k('rows[].vatRate')]: make(src, 'Ставка НДС строки, %: 0 или 22. Для реестрового ПО по умолчанию 0 (из каталога), иначе 22. НДС строки = сумма × ставка / (100 + ставка), округление до копеек по строке; при 0 печатается «Без НДС».', req),
+    [k('payment')]: make(src, 'prepay, postpay или null; для сохранения обязательна.', req),
+    [k('deliveryDate')]: make(src, 'Дата поставки (YYYY-MM-DD) или null; для сохранения обязательна.', req),
+    [k('validUntil')]: make(src, 'Срок действия предложения до (YYYY-MM-DD) или null; для сохранения обязателен.', req),
+  };
+}
+
 /** Keyed by dotted path: `nmc.amountRub`, `items[].name`. */
 export const contractMeta: Record<string, FieldMeta> = {
   id: raw('Внутренний идентификатор записи (бэкенд)', 'Стабильный, один на закупку или на лот; не номер площадки.'),
@@ -64,6 +83,8 @@ export const contractMeta: Record<string, FieldMeta> = {
   hasTechSpec: computed('Публичные вложения закупки', 'true — ТЗ приложено; false — подтверждено отсутствие; null — документы недоступны или не проверены (это не «нет ТЗ»).'),
   smbOnly: raw('Ограничение по МСП: Mosreg `IsSmp`, Click `requirements.smallBusiness`', 'true — только МСП; false — открыто; null — выяснить не удалось.'),
   simplifiedSubmission: computed('Состав заявки по карточке и документам', 'true — достаточно КП с ценой и сроком; false — аукцион, конкурс, доп. документы или обеспечение; null — не определено.'),
+  commentsCount: computed('Число комментариев карточки (бэкенд)', 'Целое ≥ 0; равно длине `comments` в карточке. Показывается в колонке списка.'),
+  offerRub: computed('Сумма сохранённого КП (`proposal.saved`) с НДС, ₽', 'null, пока КП не сохранено. Колонка «Предложение» в списке.'),
   mock: raw('Только прототип: помечает демонстрационные записи', 'Бэкенд поле не отдаёт.', false),
   'items[].name': raw('Название позиции из карточки, спецификации или вложений'),
   'items[].qty': raw('Количество позиции'),
@@ -83,11 +104,9 @@ export const contractMeta: Record<string, FieldMeta> = {
   'decisionHistory[].reason': ui('То же, причина'),
   'decisionHistory[].at': ui('То же, время'),
   'decisionHistory[].by': ui('То же, автор'),
-  'quoteDraft.lines[].name': computed('Черновик КП', 'Наименование строки КП.', false),
-  'quoteDraft.lines[].qty': computed('Черновик КП', 'Количество.', false),
-  'quoteDraft.lines[].priceRub': computed('Черновик КП', 'Цена за единицу, ₽.', false),
-  'quoteDraft.totalRub': computed('Черновик КП', 'Итог, ₽ (сумма строк).', false),
-  'quoteDraft.createdAt': computed('Черновик КП', 'Время создания черновика (ISO 8601 со смещением, UTC `Z` предпочтителен).', false),
+  ...proposalMeta('system'),
+  ...proposalMeta('saved'),
+  'proposal.saved.savedAt': ui('Время сохранения КП (ISO 8601 со смещением, UTC `Z` предпочтителен; ставит сервер)', 'Присутствует только внутри `proposal.saved`; сам `saved` = null, пока менеджер не сохранял КП.', false),
 };
 
 type JsonSchemaNode = {

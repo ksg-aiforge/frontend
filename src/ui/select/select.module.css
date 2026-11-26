@@ -1,0 +1,83 @@
+.description {
+  font-size: var(--mantine-font-size-s);
+  line-height: 16px;
+  white-space: pre-line;
+  color: var(--mantine-color-ink-4);
+}
+
+.root {
+  composes: root from '../input/field.module.css';
+}
+
+.label {
+  composes: label from '../input/field.module.css';
+}
+
+.wrapper {
+  &[data-disabled='true'] > input {
+    opacity: 1;
+    background-color: var(--dealmate-color-disabled-bg);
+    color: var(--dealmate-color-placeholder);
+  }
+}
+
+.input {
+  composes: input from '../input/field.module.css';
+}
+
+.dropdown {
+  background-color: var(--mantine-color-surface-0);
+  border: 1px solid var(--mantine-color-line-3);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: var(--dealmate-shadow-popover);
+}
+
+.options {
+  background-color: var(--mantine-color-surface-0);
+}
+
+.inputActive {
+}
+
+.option {
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--mantine-color-ink-9);
+  font-size: 13.5px;
+
+  &:hover,
+  &[data-combobox-active] {
+    background-color: var(--mantine-color-surface-2);
+  }
+
+  &[data-combobox-selected] {
+    background-color: var(--mantine-color-surface-1);
+    font-weight: 500;
+  }
+
+  path {
+    color: var(--mantine-color-ink-9);
+    fill: var(--mantine-color-ink-9);
+  }
+}
+
+.required {
+  color: var(--mantine-color-accent-8);
+}
+
+.section {
+  composes: section from '../input/field.module.css';
+}
+
+.iconRotate {
+  /* TODO: Temporary fix */
+  &[data-position='right'] {
+    > div > svg,
+    > svg {
+      transition: all 0.2s ease;
+      transform: rotate(180deg);
+    }
+  }
+}

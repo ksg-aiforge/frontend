@@ -1,0 +1,129 @@
+.root {
+  composes: root from '../input/field.module.css';
+}
+.body {
+  &:has(input:disabled) label {
+    color: var(--mantine-color-grey-5);
+    pointer-events: none;
+  }
+}
+.label {
+  composes: label from '../input/field.module.css';
+}
+.required {
+  color: var(--mantine-color-accent-8);
+}
+.error {
+  color: var(--mantine-color-danger-5);
+  font-size: var(--mantine-font-size-s);
+  line-height: 16px;
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.description {
+  color: var(--mantine-color-ink-4);
+  font-size: var(--mantine-font-size-s);
+}
+.radio {
+  background-color: transparent;
+  border-color: transparent;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--mantine-color-surface-2);
+    border-color: var(--mantine-color-surface-2);
+  }
+
+  &:checked {
+    background-color: var(--mantine-color-ink-9);
+    border-color: var(--mantine-color-ink-9);
+  }
+
+  &:disabled {
+    background-color: var(--mantine-color-surface-2);
+    border-color: var(--mantine-color-surface-2);
+    pointer-events: none;
+  }
+}
+.icon {
+  input:disabled + & {
+    color: var(--mantine-color-grey-6) !important;
+  }
+}
+/* TODO: add custom iconX  for clear */
+.section {
+  composes: section from '../input/field.module.css';
+
+  /* Календарь — 13/1.6 (спека §2.2); свой размер, не общий с шевроном/лупой. */
+  svg {
+    width: 13px !important;
+    height: 13px !important;
+    stroke-width: 1.6;
+  }
+}
+
+.input {
+  composes: input from '../input/field.module.css';
+  /* Заполненный период («01.09.2026 – 17.09.2026») не помещается в узкую
+     колонку FilterGrid без переноса/обрезки (P2-13 ревью волны 2) — у поля
+     дат, в отличие от обычного текстового инпута, своего text-overflow нет. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Кнопки календаря — круг/пилюля, как все кнопки (владелец 21.09). */
+.calendarHeaderControl,
+.calendarHeaderLevel {
+  border-radius: 999px;
+}
+
+/* Ячейка дня календаря (Day, реальный styles-name DatePickerInput'а — не .radio выше).
+   Одиночный день — круг; внутри выбранного периода — сплошная полоса, у концов
+   периода скруглена внешняя сторона (владелец 21.09). */
+.day {
+  &:not([data-in-range]) {
+    border-radius: 50%;
+  }
+
+  &[data-first-in-range] {
+    border-start-start-radius: 999px;
+    border-end-start-radius: 999px;
+  }
+
+  &[data-last-in-range] {
+    border-start-end-radius: 999px;
+    border-end-end-radius: 999px;
+  }
+
+  &:hover {
+    background-color: var(--mantine-color-surface-2);
+  }
+
+  &[data-today]:not([data-selected], [data-in-range]) {
+    border: 1px solid var(--mantine-color-line-5);
+  }
+
+  &[data-in-range] {
+    background-color: var(--mantine-color-surface-1);
+  }
+
+  &[data-selected] {
+    background-color: var(--mantine-color-ink-9);
+    color: var(--mantine-color-surface-0);
+  }
+
+  /* Выходные — ink-4, не бренд-красный Mantine по умолчанию (M-4 задачи 5). */
+  &[data-weekend] {
+    color: var(--mantine-color-ink-4);
+  }
+
+  &[data-weekend][data-selected] {
+    color: var(--mantine-color-surface-0);
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "_mock": true,
+  "items": [
+    {
+      "sku": "KL4863RAPFS",
+      "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+      "priceRub": 3290,
+      "vatRate": 0
+    },
+    {
+      "sku": "KL4867RAPFS",
+      "name": "Kaspersky Endpoint Security для бизнеса Расширенный",
+      "priceRub": 4390,
+      "vatRate": 0
+    },
+    {
+      "sku": "KL1171RAPFS",
+      "name": "Kaspersky Standard, 5 устройств, 1 год",
+      "priceRub": 3990,
+      "vatRate": 0
+    },
+    {
+      "sku": "LBW-BC-12M",
+      "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+      "priceRub": 1150,
+      "vatRate": 0
+    },
+    {
+      "sku": "LBS-BC-12M",
+      "name": "Dr.Web Server Security Suite, 1 сервер на 12 мес.",
+      "priceRub": 3400,
+      "vatRate": 0
+    },
+    {
+      "sku": "P32-DWSS",
+      "name": "Pro32 Dr.Web Security Space, лицензия",
+      "priceRub": 1800,
+      "vatRate": 0
+    },
+    {
+      "sku": "AL-SE-174",
+      "name": "Astra Linux Special Edition, лицензия",
+      "priceRub": 14500,
+      "vatRate": 0
+    },
+    {
+      "sku": "AL-CE-21",
+      "name": "Astra Linux Common Edition, лицензия",
+      "priceRub": 6200,
+      "vatRate": 0
+    },
+    {
+      "sku": "CP-CSP-50",
+      "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+      "priceRub": 2700,
+      "vatRate": 0
+    },
+    {
+      "sku": "CP-JCP-20",
+      "name": "КриптоПро JCP, лицензия",
+      "priceRub": 9800,
+      "vatRate": 0
+    },
+    {
+      "sku": "CP-TLS-30",
+      "name": "КриптоПро TLS, лицензия",
+      "priceRub": 7900,
+      "vatRate": 0
+    },
+    {
+      "sku": "REDOS-WS",
+      "name": "РЕД ОС Рабочая станция, лицензия",
+      "priceRub": 6900,
+      "vatRate": 0
+    },
+    {
+      "sku": "REDOS-SRV",
+      "name": "РЕД ОС Сервер, лицензия",
+      "priceRub": 21500,
+      "vatRate": 0
+    },
+    {
+      "sku": "REDDB-1",
+      "name": "РЕД База Данных, лицензия",
+      "priceRub": 58000,
+      "vatRate": 0
+    },
+    {
+      "sku": "ALT-WS-10",
+      "name": "ALT Рабочая станция, лицензия",
+      "priceRub": 7400,
+      "vatRate": 0
+    },
+    {
+      "sku": "PT-MPVM",
+      "name": "MaxPatrol VM, подписка",
+      "priceRub": 450000,
+      "vatRate": 0
+    },
+    {
+      "sku": "CAI-INSP",
+      "name": "ContentAI Inspector, лицензия",
+      "priceRub": 95000,
+      "vatRate": 0
+    },
+    {
+      "sku": "Y360-BIZ-12",
+      "name": "Яндекс 360 для бизнеса, подписка на 12 мес.",
+      "priceRub": 3600,
+      "vatRate": 22
+    },
+    {
+      "sku": "CP-CLD-12",
+      "name": "Cyber Protect Cloud, подписка",
+      "priceRub": 5200,
+      "vatRate": 22
+    },
+    {
+      "sku": "OTH-CAD-1",
+      "name": "Лицензия на специализированное ПО (САПР)",
+      "priceRub": 48000,
+      "vatRate": 22
+    },
+    {
+      "sku": "HW-USB-TKN",
+      "name": "USB-токен для электронной подписи",
+      "priceRub": 1900,
+      "vatRate": 22
+    },
+    {
+      "sku": "HW-SCAN-1",
+      "name": "Сканер документов A4, сетевой",
+      "priceRub": 32500,
+      "vatRate": 22
+    },
+    {
+      "sku": "HW-MON-24",
+      "name": "Монитор 24 дюйма, IPS",
+      "priceRub": 12900,
+      "vatRate": 22
+    },
+    {
+      "sku": "HW-UPS-1K",
+      "name": "Источник бесперебойного питания 1 кВА",
+      "priceRub": 14800,
+      "vatRate": 22
+    },
+    {
+      "sku": "HW-NAS-2B",
+      "name": "Сетевое хранилище, 2 отсека",
+      "priceRub": 38900,
+      "vatRate": 22
+    }
+  ]
+}

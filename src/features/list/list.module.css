@@ -1,97 +1,186 @@
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-  font-size: var(--mantine-font-size-sm);
+/* Cells of the list table. Dealmate cell classes (dateCell, dateDay, priority, deadlineDate) come from ui/table/cell.module.css. */
+.titleCell {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
-.table th {
-  height: var(--header-height);
-  padding: 0 8px;
-  text-align: left;
-  font-weight: 600;
-  font-size: var(--mantine-font-size-xs);
-  color: var(--color-ink-muted);
-  border-bottom: 1px solid var(--color-line);
-  white-space: nowrap;
+.number {
+  font: 600 13px/1.3 var(--mantine-font-family);
+  color: var(--mantine-color-ink-9);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.table td {
-  height: var(--row-height);
-  padding: 0 8px;
-  border-bottom: 1px solid var(--color-line);
-  vertical-align: middle;
+.titleLink {
+  display: block;
+  font: 400 12px/1.3 var(--mantine-font-family);
+  color: var(--mantine-color-ink-4);
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: none;
 }
-.row {
-  cursor: pointer;
-}
-.row:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: -2px;
-}
-.sortButton {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-.row:hover {
-  background: rgba(19, 20, 15, 0.04);
+.titleLink:hover {
+  color: var(--mantine-color-ink-9);
+  text-decoration: underline;
 }
 .truncate {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.number {
-  font-size: var(--mantine-font-size-xs);
-  color: var(--color-ink-muted);
-}
 .vendors {
-  min-width: 0;
-  overflow: hidden;
   display: flex;
+  min-width: 0;
   gap: 4px;
   align-items: center;
+  overflow: hidden;
   white-space: nowrap;
 }
-.empty {
+.tag {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--mantine-color-surface-2);
+  color: var(--mantine-color-ink-5);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.tag[data-more] {
+  flex: none;
+}
+.muted {
+  color: var(--dealmate-color-placeholder);
+}
+.statusCell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.statusSelect {
+  flex: 0 0 134px;
+  min-width: 0;
+}
+.statusText {
+  flex: 0 0 134px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--mantine-color-ink-5);
+}
+.scoreMarks {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+}
+.scoreMark[data-verdict='yes'] { color: #3f9a5f; }
+.scoreMark[data-verdict='no'] { color: #d03b3b; }
+.scoreMark[data-verdict='unknown'] { color: #d5832a; }
+.scoreExplanation {
+  margin-top: 6px;
+  max-width: 280px;
+  font-size: 12px;
+  white-space: normal;
+}
+.stateBox {
   padding: 48px 0;
   text-align: center;
-  color: var(--color-ink-muted);
+  color: var(--mantine-color-ink-4);
+}
+.pagination {
+  display: flex;
+  justify-content: center;
+  padding: 12px 22px;
+}
+.alert {
+  margin: 8px 22px 0;
+}
+.modalGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px 16px;
+  margin-bottom: 4px;
+}
+.modalGrid > * {
+  position: relative;
+  width: 100% !important;
+}
+.modalFull {
+  grid-column: 1 / -1;
+}
+/* Validation errors sit under the field over the grid gap, so the layout does not jump (selection-add-modal). */
+.modalGrid :global(.mantine-InputWrapper-error),
+.modalGrid :global(.mantine-Select-error),
+.modalGrid p[class*='error'] {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin: 2px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.modalFooter {
+  padding: 4px;
+  margin: -4px;
+}
+/* Date field: calendar size is regular (sm), field height and font match the lg neighbours. */
+.dateInput.dateInput {
+  height: 42px;
+  min-height: 42px;
+  font-size: 14px;
+  border-radius: 11px;
 }
 
-.counters {
+.page {
   display: flex;
-  gap: 12px;
-}
-.counter {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 8px 14px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--mantine-radius-sm);
-  background: #fff;
-  font: inherit;
-  cursor: pointer;
-}
-.counter[data-active] {
-  border-color: var(--color-ink);
-  background: var(--color-accent);
-}
-.counterValue {
-  font-size: var(--mantine-font-size-xl);
-  font-weight: 700;
-}
-
-.filterBar {
-  display: flex;
-  flex-wrap: nowrap;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
   min-width: 0;
-  gap: 8px;
-  align-items: flex-end;
+}
+.tableWrap {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.tableWrap > div {
+  height: 100%;
+}
+.updated {
+  font-size: 13px;
+  color: var(--mantine-color-ink-3);
+  white-space: nowrap;
+}
+
+.nmc {
+  white-space: nowrap;
+}
+.noNmc {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--dealmate-color-warn-bg);
+  color: var(--dealmate-color-warn-text);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.unverified {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--dealmate-color-warn-bg);
+  color: var(--dealmate-color-warn-text);
+  font-size: 12px;
+  cursor: help;
 }

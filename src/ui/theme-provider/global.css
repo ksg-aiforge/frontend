@@ -1,0 +1,56 @@
+/* Deviation from Dealmate: the Onest and JetBrains Mono @font-face rules are removed (font files
+   are not shipped here); Onest is imported from @fontsource-variable/onest in theme-provider.tsx. */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  overflow: hidden;
+  background: var(--mantine-color-surface-0);
+  color: var(--mantine-color-ink-9);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Кольцо фокуса — одно на продукт (решение владельца 16.09: тёмное, зазор 2 px).
+   `.mantine-focus-always` у Mantine означает кольцо на любом :focus (в т.ч. от
+   клика мышью), а не только на :focus-visible (клавиатура) — P3-5 финального
+   ревью архитектора 17.09. */
+:focus-visible,
+.mantine-focus-auto:focus-visible,
+.mantine-focus-always:focus {
+  outline: var(--dealmate-focus-ring);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--mantine-color-accent-1);
+  color: var(--mantine-color-ink-9);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background-color: transparent;
+  cursor: pointer;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid rgba(0, 0, 0, 0);
+  background-clip: padding-box;
+  border-radius: 9999px;
+  background-color: var(--mantine-color-line-5);
+}
+
+::-webkit-scrollbar-track {
+  background-color: transparent;
+  border-radius: 3px;
+}
+
+/* Иконочные кнопки Mantine внутри полей (очистка, показать пароль) — круг, как
+   все иконочные кнопки (концепция «кнопка — пилюля, иконочная — круг», 21.09). */
+.mantine-InputClearButton-root,
+.mantine-PasswordInput-visibilityToggle,
+.mantine-CloseButton-root,
+.mantine-ActionIcon-root {
+  border-radius: 50%;
+}

@@ -1,0 +1,76 @@
+.body {
+  align-items: center;
+  /* Подпись невыбранного чекбокса — ink-4, выбранного/промежуточного — ink-9
+     (спека §9.3, добор задачи 17). */
+  &:has(input:checked:not(:disabled)) label,
+  &:has(input:indeterminate:not(:disabled)) label {
+    color: var(--mantine-color-ink-9);
+  }
+  &:has(input:disabled) label {
+    color: var(--mantine-color-grey-5);
+    pointer-events: none;
+  }
+}
+.label {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mantine-color-ink-4);
+  padding-left: 8px;
+}
+.input {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--mantine-radius-xs);
+  border-color: var(--mantine-color-line-5);
+  background: var(--mantine-color-surface-0);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--mantine-color-ink-4);
+  }
+
+  /* Выбран/промежуточный (спека §9.3, Р11): белый фон, рамка ink-3, галка ink-9 — не заливка. */
+  &:checked,
+  &:indeterminate {
+    background-color: var(--mantine-color-surface-0);
+    border-color: var(--mantine-color-ink-3);
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease;
+
+    &:hover {
+      border-color: var(--mantine-color-ink-4);
+    }
+  }
+
+  &:disabled {
+    background-color: var(--dealmate-color-disabled-bg);
+    border-color: var(--mantine-color-line-3);
+    pointer-events: none;
+  }
+}
+.icon {
+  width: 80%;
+  /* по центру рамки по обеим осям */
+  inset: 0;
+  margin: auto;
+  color: var(--checkbox-icon-color);
+
+  input:disabled + & {
+    color: var(--dealmate-color-disabled-icon) !important;
+  }
+}
+
+.root {
+  min-width: 0;
+  /* Галка — цвета контура выбранного чекбокса (ink-3), не темнее его (владелец 18.11). */
+  --checkbox-icon-color: var(--mantine-color-ink-3);
+}
+
+.labelWrapper {
+  min-width: 0;
+}

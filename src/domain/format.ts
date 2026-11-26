@@ -39,3 +39,9 @@ export function formatMsk(iso: string, verified: boolean): string {
   const base = `${pad(p.day)}.${pad(p.month)}.${p.year}, ${pad(p.hour)}:${pad(p.minute)} ${MSK}`;
   return verified ? base : `${base} ${TZ_UNVERIFIED}`;
 }
+
+/** «ДД.ММ.ГГГГ ЧЧ:ММ» in Moscow time (the column header says МСК). */
+export function formatMskShort(iso: string): string {
+  const p = mskParts(iso);
+  return `${pad(p.day)}.${pad(p.month)}.${p.year} ${pad(p.hour)}:${pad(p.minute)}`;
+}

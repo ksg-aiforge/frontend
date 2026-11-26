@@ -1,8 +1,7 @@
 import { TenderDetailSchema, type TenderDetail } from '@/model/tender';
-import { counters, isBurning } from '@/domain/counters';
 import { DEFAULT_NOW } from '../clock';
 import type { TenderApi } from '../types';
-import { STORAGE_KEY } from './store';
+import { STORAGE_KEY, upgradeLegacyRecord } from './store';
 
 type Mod = { mockApi: TenderApi };
 function freshApi(): TenderApi {
@@ -23,7 +22,7 @@ async function pick(api: TenderApi, pred: (t: TenderDetail) => boolean) {
 }
 
 describe('mock adapter', () => {
-  it('lists fixtures with paging, total and counters', async () => {
+  it('lists fixtures with paging and total', async () => {
     const api = freshApi();
     const full = await api.listTenders(all);
     expect(full.total).toBe(full.items.length);
@@ -31,22 +30,6 @@ describe('mock adapter', () => {
     const page = await api.listTenders({ ...all, page: 2, pageSize: 2 });
     expect(page.items).toHaveLength(Math.min(2, Math.max(0, full.total - 2)));
     expect(page.total).toBe(full.total);
-    expect(full.counters).toEqual(
-      expect.objectContaining({ newToday: expect.any(Number), burning: expect.any(Number) }),
-    );
-  });
-
-  it('computes counters over the same admission tab as the request, ignoring other filters', async () => {
-    const api = freshApi();
-    const everything = await api.listTenders(all);
-    for (const state of ['admitted', 'review', 'excluded'] as const) {
-      const tab = everything.items.filter((t) => t.admission.state === state);
-      const res = await api.listTenders({ ...all, filters: { admission: [state], quick: 'burning', text: 'zzz-no-match' } });
-      expect(res.counters).toEqual(counters(tab, DEFAULT_NOW));
-    }
-    const review = await api.listTenders({ ...all, filters: { admission: ['review'] } });
-    expect(review.counters).not.toEqual(everything.counters);
-    expect(everything.counters).toEqual(counters(everything.items, DEFAULT_NOW));
   });
 
   it('reports updatedAt at the effective clock and every source as ok', async () => {
@@ -63,17 +46,10 @@ describe('mock adapter', () => {
     expect(items[0]).not.toHaveProperty('items');
   });
 
-  it('burning quick filter returns only burning tenders', async () => {
-    const api = freshApi();
-    const { items } = await api.listTenders({ ...all, filters: { quick: 'burning' } });
-    expect(items.length).toBeGreaterThan(0);
-    for (const t of items) expect(isBurning(t, DEFAULT_NOW)).toBe(true);
-  });
-
   it('honours a custom clock', async () => {
     const api = freshApi();
     const later = new Date(DEFAULT_NOW.getTime() + 400 * 86_400_000);
-    const { items } = await api.listTenders({ ...all, filters: { quick: 'burning' }, now: later });
+    const { items } = await api.listTenders({ ...all, filters: { admission: ['admitted'], status: ['new', 'review', 'quote_ready'] }, now: later });
     expect(items).toHaveLength(0);
   });
 
@@ -166,6 +142,48 @@ describe('mock adapter', () => {
     expect((await freshApi().getTender(t.id))?.status).toBe('new');
   });
 
+  it('migrates a round-1 record on read: keeps status, decision and comments, adds the new fields', async () => {
+    const t = await pick(freshApi(), (x) => x.status === 'new');
+    const full = (await freshApi().getTender(t.id))!;
+    const {
+      proposal: _p,
+      commentsCount: _c,
+      offerRub: _o,
+      ...legacy
+    } = {
+      ...full,
+      status: 'review' as const,
+      decision: { value: 'later' as const, reason: 'позже', at: '2026-11-01T10:00:00+03:00', by: 'Юлиана' },
+      decisionHistory: [{ value: 'later' as const, reason: 'позже', at: '2026-11-01T10:00:00+03:00', by: 'Юлиана' }],
+      comments: [{ id: 'old-1', author: 'Юлиана', at: '2026-11-01T10:00:00+03:00', text: 'старый комментарий' }],
+    };
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        [t.id]: {
+          ...legacy,
+          quoteDraft: { lines: [{ name: 'Старая строка', qty: 2, priceRub: 100 }], totalRub: 200, createdAt: '2026-11-01T10:00:00+03:00' },
+        },
+      }),
+    );
+    const api = freshApi();
+    const d = (await api.getTender(t.id))!;
+    expect(d.status).toBe('review');
+    expect(d.decision?.value).toBe('later');
+    expect(d.comments.map((c) => c.text)).toEqual(['старый комментарий']);
+    expect(d.commentsCount).toBe(1);
+    expect(d.offerRub).toBeNull();
+    expect(d.proposal.saved).toBeNull();
+    expect(upgradeLegacyRecord({ ...legacy, quoteDraft: { lines: [{ name: 'Старая строка', qty: 2, priceRub: 100 }], totalRub: 200, createdAt: 'x' } })).toMatchObject({
+      proposal: { system: { rows: [{ name: 'Старая строка', qty: 2, priceRub: 100 }] } },
+    });
+    // The next write keeps the migrated data.
+    await api.addComment(t.id, 'новый', 'a');
+    const again = (await freshApi().getTender(t.id))!;
+    expect(again.status).toBe('review');
+    expect(again.comments).toHaveLength(2);
+  });
+
   it('re-enriches with the effective clock, also for stored records', async () => {
     const api = freshApi();
     const id = 'tnd-07';
@@ -184,5 +202,122 @@ describe('mock adapter', () => {
     expect(stored.decision?.value).toBe('later');
     expect(cond(stored)).toBe('no');
     expect(stored.scoreExplanation).toBe(atLater.scoreExplanation);
+  });
+
+  describe('comments, proposal and catalogue', () => {
+    const draftOf = (d: TenderDetail) => ({
+      rows: [{ id: 'r1', sku: 'KL4863RAPFS', name: 'Kaspersky', qty: 2, priceRub: 3290, vatRate: 0 as const }],
+      payment: 'prepay' as const,
+      deliveryDate: '2026-12-20',
+      validUntil: d.deadlineAt.slice(0, 10),
+    });
+
+    it('lists summaries with commentsCount and offerRub', async () => {
+      const { items } = await freshApi().listTenders(all);
+      for (const t of items) {
+        expect(typeof t.commentsCount).toBe('number');
+        expect(t).toHaveProperty('offerRub', null);
+      }
+      expect(items[0]).not.toHaveProperty('proposal');
+    });
+
+    it('listComments follows addComment and the summary count', async () => {
+      const api = freshApi();
+      const t = await pick(api, () => true);
+      const before = await api.listComments(t.id);
+      expect(before).toHaveLength(t.commentsCount);
+      await api.addComment(t.id, 'hello', 'Юлиана');
+      const after = await api.listComments(t.id);
+      expect(after.at(-1)).toMatchObject({ text: 'hello' });
+      const listed = (await api.listTenders(all)).items.find((x) => x.id === t.id)!;
+      expect(listed.commentsCount).toBe(before.length + 1);
+      expect((await api.getTender(t.id))!.commentsCount).toBe(before.length + 1);
+    });
+
+    it('getProposal returns the system proposal with nothing saved', async () => {
+      const api = freshApi();
+      const p = await api.getProposal('tnd-07');
+      expect(p.saved).toBeNull();
+      expect(p.system.rows[0]).toMatchObject({ sku: 'KL4863RAPFS', vatRate: 0 });
+      expect(p.system.rows.length).toBeGreaterThan(0);
+    });
+
+    it('maps the fixture quoteDraft into the system proposal', async () => {
+      const p = await freshApi().getProposal('tnd-11');
+      expect(p.saved).toBeNull();
+      expect(p.system.rows).toEqual([
+        expect.objectContaining({ sku: 'KL4863RAPFS', name: 'Kaspersky Endpoint Security для бизнеса Стандартный', qty: 50, priceRub: 3290, vatRate: 0 }),
+      ]);
+    });
+
+    it('saveProposal stores the draft, sets savedAt, offerRub and survives a reload from localStorage', async () => {
+      const api = freshApi();
+      const t = (await api.getTender('tnd-07'))!;
+      const p = await api.saveProposal(t.id, draftOf(t));
+      expect(p.saved).toMatchObject({ payment: 'prepay', rows: [expect.objectContaining({ qty: 2 })] });
+      expect(p.saved?.savedAt).toBe(DEFAULT_NOW.toISOString());
+      expect(p.system).toEqual(t.proposal.system);
+
+      const listed = (await api.listTenders(all)).items.find((x) => x.id === t.id)!;
+      expect(listed.offerRub).toBe(6580);
+
+      const raw = JSON.parse(window.localStorage.getItem(STORAGE_KEY)!) as Record<string, unknown>;
+      expect(TenderDetailSchema.safeParse(raw[t.id]).success).toBe(true);
+      const again = freshApi();
+      const reloaded = (await again.getTender(t.id))!;
+      expect(reloaded.proposal.saved).toEqual(p.saved);
+      expect(reloaded.proposal.system).toEqual(t.proposal.system);
+      expect(reloaded.offerRub).toBe(6580);
+      expect((await again.listTenders(all)).items.find((x) => x.id === t.id)?.offerRub).toBe(6580);
+    });
+
+    it('keeps the saved proposal through decisions and comments', async () => {
+      const api = freshApi();
+      const t = (await api.getTender('tnd-07'))!;
+      await api.saveProposal(t.id, draftOf(t));
+      await api.addComment(t.id, 'x', 'a');
+      const d = await api.setDecision(t.id, 'go', 'ok');
+      expect(d.proposal.saved).not.toBeNull();
+      expect(d.status).toBe('quote_ready');
+    });
+
+    it('rejects an incomplete or malformed draft and unknown ids', async () => {
+      const api = freshApi();
+      const t = (await api.getTender('tnd-07'))!;
+      await expect(api.saveProposal(t.id, { ...draftOf(t), payment: null })).rejects.toThrow();
+      await expect(api.saveProposal(t.id, { ...draftOf(t), rows: [] })).rejects.toThrow();
+      await expect(api.saveProposal(t.id, { ...draftOf(t), rows: [{ id: 'r', sku: '', name: 'x', qty: 1, priceRub: 1, vatRate: 5 as never }] })).rejects.toThrow();
+      await expect(api.saveProposal('nope', draftOf(t))).rejects.toThrow();
+      await expect(api.getProposal('nope')).rejects.toThrow();
+      await expect(api.listComments('nope')).rejects.toThrow();
+      expect((await api.getProposal(t.id)).saved).toBeNull();
+    });
+
+    it('resetDemo drops the saved proposal', async () => {
+      const api = freshApi();
+      const t = (await api.getTender('tnd-07'))!;
+      await api.saveProposal(t.id, draftOf(t));
+      await api.resetDemo();
+      expect((await api.getProposal(t.id)).saved).toBeNull();
+    });
+
+    it('listCatalog returns the mock catalogue with a VAT rate per item', async () => {
+      const cat = await freshApi().listCatalog();
+      expect(cat.length).toBeGreaterThanOrEqual(20);
+      expect(new Set(cat.map((c) => c.sku)).size).toBe(cat.length);
+      expect(cat.find((c) => c.sku === 'KL4863RAPFS')?.vatRate).toBe(0);
+      expect(cat.some((c) => c.vatRate === 22)).toBe(true);
+    });
+
+    it('every fixture catalogue match exists in the catalogue at the same price', async () => {
+      const api = freshApi();
+      const cat = new Map((await api.listCatalog()).map((c) => [c.sku, c]));
+      const { items } = await api.listTenders(all);
+      for (const s of items) {
+        for (const it of (await api.getTender(s.id))!.items) {
+          if (it.catalogMatch) expect(cat.get(it.catalogMatch.sku)?.priceRub).toBe(it.catalogMatch.priceRub);
+        }
+      }
+    });
   });
 });

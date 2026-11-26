@@ -1,5 +1,6 @@
+import { offerRubOf } from '@/domain/proposal';
 import { TenderDetailSchema, type TenderDetail } from '@/model/tender';
-import { enrichDetail, type RawTender } from './enrich';
+import { enrichDetail, proposalFromQuoteDraft, type RawQuoteDraft, type RawTender } from './enrich';
 import rawFixtures from '@/fixtures/tenders.json';
 
 export const STORAGE_KEY = 'aiforge.demo.v1';
@@ -8,9 +9,12 @@ const raws: RawTender[] = rawFixtures as unknown as RawTender[];
 const rawById = new Map(raws.map((r) => [r.id, r]));
 
 /** Fields a user can change; everything else is derived from the raw fixture and the clock. */
-type Saved = Pick<TenderDetail, 'id' | 'status' | 'decision' | 'decisionHistory' | 'comments'> & {
-  quoteDraft?: TenderDetail['quoteDraft'];
-};
+type Saved = Pick<TenderDetail, 'id' | 'status' | 'decision' | 'decisionHistory' | 'comments' | 'proposal'>;
+
+/** Values derived from user-changed fields: the comment count and the saved КП total. */
+export function withDerived(d: TenderDetail): TenderDetail {
+  return { ...d, commentsCount: d.comments.length, offerRub: offerRubOf(d.proposal) };
+}
 
 const storage = (): Storage | null => {
   try {
@@ -19,6 +23,32 @@ const storage = (): Storage | null => {
     return null;
   }
 };
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * Upgrades a round-1 record (no `proposal`, `commentsCount`, `offerRub`; optional `quoteDraft`)
+ * to the current shape. Status, decision, history and comments are kept as they were.
+ */
+export function upgradeLegacyRecord(value: unknown): unknown {
+  if (!isObject(value) || 'proposal' in value) return value;
+  const { quoteDraft, ...rest } = value;
+  const comments = Array.isArray(rest.comments) ? rest.comments : [];
+  const items = Array.isArray(rest.items) ? (rest.items as never[]) : [];
+  const payment = (isObject(rest.payment) ? rest.payment : { kind: 'unknown', days: null }) as never;
+  return {
+    ...rest,
+    commentsCount: typeof rest.commentsCount === 'number' ? rest.commentsCount : comments.length,
+    offerRub: null,
+    proposal: proposalFromQuoteDraft(
+      String(rest.id),
+      items,
+      payment,
+      isObject(quoteDraft) ? (quoteDraft as unknown as RawQuoteDraft) : undefined,
+    ),
+  };
+}
 
 /** Persisted overrides only; anything invalid or unknown is dropped so fixtures win. */
 function readOverrides(): Record<string, TenderDetail> {
@@ -29,7 +59,7 @@ function readOverrides(): Record<string, TenderDetail> {
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
     const out: Record<string, TenderDetail> = {};
     for (const [id, value] of Object.entries(parsed)) {
-      const r = TenderDetailSchema.safeParse(value);
+      const r = TenderDetailSchema.safeParse(upgradeLegacyRecord(value));
       if (r.success && r.data.id === id && rawById.has(id)) out[id] = r.data;
     }
     return out;
@@ -45,7 +75,7 @@ function pickSaved(d: TenderDetail): Saved {
     decision: d.decision,
     decisionHistory: d.decisionHistory,
     comments: d.comments,
-    ...(d.quoteDraft ? { quoteDraft: d.quoteDraft } : {}),
+    proposal: d.proposal,
   };
 }
 
@@ -57,7 +87,10 @@ const ensure = () => (persisted ??= readOverrides());
 function compose(raw: RawTender, now: Date): TenderDetail {
   const base = enrichDetail(raw, now);
   const stored = ensure()[raw.id];
-  return stored ? { ...base, ...pickSaved(stored) } : base;
+  if (!stored) return base;
+  const saved = pickSaved(stored);
+  // The system proposal always follows the fixture; only the manager's saved КП is persisted.
+  return withDerived({ ...base, ...saved, proposal: { system: base.proposal.system, saved: saved.proposal.saved } });
 }
 
 export function allDetails(now: Date): TenderDetail[] {

@@ -3,6 +3,22 @@ const nextConfig = {
   reactStrictMode: true,
   // Self-contained server bundle for the Docker image.
   output: 'standalone',
+  // One build worker keeps a local build inside the memory budget; CI builds use all cores.
+  ...(process.env.CI ? {} : { experimental: { cpus: 1 } }),
+  // Import tabler icons one by one instead of the whole barrel. Every named import from the package
+  // becomes a file path, so a type must come through `import type { ... }` (it has no file).
+  modularizeImports: {
+    '@tabler/icons-react': {
+      transform: '@tabler/icons-react/dist/esm/icons/{{member}}',
+    },
+  },
+  webpack: (config) => {
+    // pdfjs-dist optionally requires the native `canvas`; the browser build does not need it.
+    config.resolve.alias.canvas = false;
+    // Static Onest fonts for the КП pdf: imported as URLs, fetched on click.
+    config.module.rules.push({ test: /\.ttf$/, type: 'asset/resource' });
+    return config;
+  },
   async redirects() {
     return [{ source: '/', destination: '/tenders', permanent: false }];
   },

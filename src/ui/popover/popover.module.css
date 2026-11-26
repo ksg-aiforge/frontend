@@ -1,0 +1,70 @@
+.dropdown {
+  background-color: var(--mantine-color-white);
+  color: var(--mantine-color-black);
+  font-size: var(--mantine-font-size-sm);
+  padding: 16px 20px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--mantine-color-line-3);
+  box-shadow: var(--dealmate-shadow-popover);
+}
+/* .arrow {
+  width: 20px !important;
+  height: 12px !important;
+  border: none;
+  clip-path: polygon(
+    50% 0%,
+    45.85% 0%,
+    45.85% 23.603%,
+    45.85% 23.603%,
+    45.249% 35.997%,
+    43.509% 47.754%,
+    40.724% 58.716%,
+    36.988% 68.726%,
+    32.394% 77.627%,
+    27.036% 85.262%,
+    21.009% 91.474%,
+    14.407% 96.106%,
+    7.322% 99%,
+    -0.15% 100%,
+    50% 100%,
+    100% 100%,
+    100% 100%,
+    92.526% 99.009%,
+    85.438% 96.173%,
+    78.83% 91.7%,
+    72.796% 85.796%,
+    67.431% 78.67%,
+    62.83% 70.527%,
+    59.087% 61.576%,
+    56.296% 52.024%,
+    54.552% 42.077%,
+    53.95% 31.943%,
+    53.95% 0%,
+    50% 0%
+  );
+} */
+
+/* .arrowTop {
+  transform: rotate(180deg) !important;
+}
+
+.arrowRight {
+  transform: rotate(-90deg) !important;
+}
+
+.arrowBottom {
+  transform: rotate(0deg) !important;
+}
+
+.arrowLeft {
+  transform: rotate(90deg) !important;
+} */
+
+.closeButton {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  color: var(--mantine-color-dark-2);
+  width: 12px;
+  height: 12px;
+}

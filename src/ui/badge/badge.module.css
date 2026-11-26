@@ -1,0 +1,7 @@
+.badge { padding: 2px 8px; gap: 6px; border-radius: 8px; width: fit-content; min-width: 0; justify-content: center; }
+.neutral { color: var(--mantine-color-ink-9); background-color: var(--mantine-color-surface-3); }
+.ok { color: var(--mantine-color-ok-7); background-color: var(--mantine-color-accent-1); }
+.danger { color: var(--mantine-color-danger-5); background-color: var(--mantine-color-danger-0); }
+.accent { color: var(--mantine-color-ink-9); background-color: var(--mantine-color-accent-5); }
+.dark { color: var(--mantine-color-surface-0); background-color: var(--mantine-color-ink-9); }
+.text { white-space: nowrap; }

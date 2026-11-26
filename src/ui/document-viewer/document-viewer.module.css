@@ -1,0 +1,137 @@
+/*
+ * Колонка документа (концепция 2026-09-16 §4.3). Инструментальная панель и подвал —
+ * простые кнопки 28×28/32×32 в стиле общей системы (border line-3, radius 8/9,
+ * цвет ink-4) вместо `IconButton`, шкала которого не даёт этих размеров — тот же
+ * приём, что уже применён к тумблеру сайдбара (`sidebar.module.css`).
+ */
+/* Режим `scrollInside`: колонка занимает всю высоту родителя и сама не скроллится — прокручивается
+   только область документа (`.viewerArea`), тулбар сверху и подвал снизу остаются на месте,
+   полоса прокрутки их не перекрывает (концепция сжатия 16.11, п. 4). */
+.rootScrollInside {
+  flex: 1 1 0;
+  min-height: 0 !important; /* перебивает инлайновый mih=100% корня Flex */
+  overflow: hidden;
+}
+
+.iconBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--dealmate-action-size, 36px);
+  height: var(--dealmate-action-size, 36px);
+  flex: none;
+  border: 1px solid var(--mantine-color-line-3);
+  /* Иконочная кнопка — круг (концепция, владелец 21.09). */
+  border-radius: 50%;
+  background: var(--mantine-color-surface-0);
+  color: var(--mantine-color-ink-4);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: var(--mantine-color-surface-2);
+  }
+
+  &:disabled {
+    cursor: default;
+    color: var(--dealmate-color-disabled-icon);
+  }
+}
+
+.zoomGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.zoomValue {
+  min-width: 38px;
+  text-align: center;
+  font: 500 12px/1 var(--mantine-font-family-monospace);
+  color: var(--mantine-color-ink-9);
+}
+
+.viewerArea {
+  flex: 1;
+  min-height: 0;
+  /* Разрешаем прокрутку по X внутри области просмотра при зуме > 100% (P1-2):
+     страница шире контейнера не обрезается, а скроллится локально. */
+  overflow: auto;
+  padding: 16px;
+  display: flex;
+  justify-content: safe center;
+  /* Слой текста PDF (react-pdf) лежит выше страницы и вылезает за неё — без
+     собственного контекста наложения он перекрывал кнопки sticky-подвала
+     (демо ВИ 16.11, «Заменить файл»/«Скачать» не кликались). */
+  position: relative;
+  isolation: isolate;
+}
+
+.pageCard {
+  width: max-content;
+  min-width: 100%;
+  margin-inline: auto;
+  background: var(--mantine-color-surface-0);
+  border: 1px solid var(--mantine-color-line-3);
+  border-radius: 8px;
+  box-shadow: var(--dealmate-shadow-card);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  /* Нет переноса (F2 финального ревью 17.09): при нехватке ширины должен
+     сжиматься селект файла, а не переноситься весь подвал на вторую строку —
+     иначе «Заменить файл» уезжает под колонку и обрезается. */
+  flex-wrap: nowrap;
+  gap: 8px;
+  /* Полоса 56 — зеркало тулбара сверху; кнопки и селект 36. */
+  box-sizing: border-box;
+  height: 56px;
+  padding: 0 16px;
+  border-top: 1px solid var(--mantine-color-line-3);
+  background: var(--mantine-color-surface-0);
+  flex: none;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
+
+.footerSelectWrap {
+  /* Селект — единственный «резиновый» элемент подвала (П3.2): растягивается,
+     чтобы вся строка занимала всю доступную ширину, и первым сжимается на
+     узкой колонке (свёрнутый сайдбар). Остальные элементы — фиксированной
+     ширины по содержимому (кнопки, иконки). `min-width: 120px` (F2 от 17.09)
+     на 1280–1439 с развёрнутым сайдбаром оставлял подвалу впритык 24px запаса —
+     последняя иконка уходила за край (`nowrap` строки, П3 финального ревью,
+     К8). Многоточие в значении уже есть (`field.module.css` `.input`), поэтому
+     дальше сжимать можно почти до нуля — 80px оставляет читаемым хотя бы
+     обрезанное начало имени файла. */
+  flex: 1 1 auto;
+  min-width: 48px;
+}
+
+/* Растягивающийся элемент подвала, когда селекта файла нет (`!showSelect`,
+   П3 финального ревью Плана 3): без него кнопки подвала сбивались к левому
+   краю вместо правого. */
+.footerSpacer {
+  flex: 1 1 auto;
+}
+
+.footerActions {
+  /* min-width: 0 позволяет содержимому (напр. кнопке «Сделать приоритетным»)
+     сжиматься наравне с селектом файла вместо того, чтобы гнать подвал за
+     край (F2). Сама кнопка не переносится — flex: none у неё уже есть на
+     уровне потребителя. */
+  flex: none;
+  min-width: 0;
+}
+
+/* Круглые кнопки подвала («скачать исходник», «скачать PDF») — тот же размер, что у кнопок
+   тулбара и шапки (--dealmate-action-size); у IconButton такого размера в шкале нет. */
+.footerIcon {
+  width: var(--dealmate-action-size, 36px) !important;
+  height: var(--dealmate-action-size, 36px) !important;
+  min-width: var(--dealmate-action-size, 36px) !important;
+}

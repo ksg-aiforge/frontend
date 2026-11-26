@@ -1,0 +1,18 @@
+.root { background: var(--mantine-color-surface-2); border-radius: 10px; padding: 3px; }
+.indicator {
+  background: var(--mantine-color-surface-0);
+  border: 1px solid var(--mantine-color-line-3);
+  border-radius: 8px;
+  box-shadow: none;
+}
+/* Размер шрифта задан литералом, а не через Mantine-ключ size (root не получает size="md"/"sm"
+   от потребителей единообразно, а внутренний --sc-font-size ссылается на несуществующий в теме
+   ключ --mantine-font-size-sm). */
+.label {
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 500;
+  padding: 8px 13px;
+  color: var(--mantine-color-ink-4);
+  &[data-active] { font-weight: 600; color: var(--mantine-color-ink-9); }
+}

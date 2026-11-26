@@ -1,6 +1,5 @@
 // Reference rules for the backend (see docs/data-contract.md); the UI only displays results of these in mock mode.
 import type { Source, Tender, TenderStatus, TenderSummary, Vendor } from '@/model/tender';
-import { isBurning, isFinalReview, isNewToday } from './counters';
 
 export type Filters = {
   text?: string;
@@ -13,7 +12,8 @@ export type Filters = {
   nmcMax?: number;
   vendor?: Vendor[];
   onlyEligible?: boolean;
-  quick?: 'newToday' | 'burning' | 'finalReview';
+  /** Scores to keep; `'none'` keeps tenders without a score (not admitted). */
+  score?: (0 | 1 | 2 | 3 | 4 | 5 | 'none')[];
 };
 
 export function isEligible(t: Tender): boolean {
@@ -33,7 +33,7 @@ function boundMs(v: string, edge: 'from' | 'to'): number {
 const time = (iso: string) => new Date(iso).getTime();
 const hasItems = <T>(a?: T[]): a is T[] => !!a && a.length > 0;
 
-export function applyFilters(ts: TenderSummary[], f: Filters, now: Date): TenderSummary[] {
+export function applyFilters(ts: TenderSummary[], f: Filters): TenderSummary[] {
   const text = f.text?.trim().toLowerCase();
   return ts.filter((t) => {
     if (text) {
@@ -55,9 +55,7 @@ export function applyFilters(ts: TenderSummary[], f: Filters, now: Date): Tender
     }
     if (hasItems(f.vendor) && !t.vendors.some((v) => f.vendor!.includes(v))) return false;
     if (f.onlyEligible && !isEligible(t)) return false;
-    if (f.quick === 'newToday' && !isNewToday(t, now)) return false;
-    if (f.quick === 'burning' && !isBurning(t, now)) return false;
-    if (f.quick === 'finalReview' && !isFinalReview(t)) return false;
+    if (hasItems(f.score) && !f.score.includes(t.score ?? 'none')) return false;
     return true;
   });
 }
