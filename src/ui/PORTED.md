@@ -29,6 +29,7 @@ unless a deviation is listed below. Tests and stories were not ported.
 - **Table fixes after review.** `DndProvider` is always mounted (the row hook always runs); a click on the grip does not open the row; Enter/Space on a focused row calls `onRowClick`.
 - **Comments drawer (new, Task 4).** Dealmate has no right sliding drawer; `comments-drawer` is built from ported atoms (`IconButton`, `TextArea`, `icon-close`, `icon-comment`, `icon-comment-filled`), tokens, `--dealmate-shadow-modal`, a 56px header and the sidebar's 160ms transition. It imports `features/comments/CommentThread` (ui to features, deliberate: the thread is shared with the card tab).
 - **Document viewer (Task 6).** `document-viewer` and `pdf-document` are verbatim except: the top toolbar is removed (pin, banner `topBannerSlot`, rotate button and rotate memory; those props stay in the interface but are not rendered), the zoom group (− NN% +) moved into the footer after the file select, and `@dealmate/utilities` imports are replaced by `utils/search.ts` (`normalizeSearchText`, `stripParenthesesContent`, `MatchOccurrence`) and `utils/useZoomMemory.ts`. The worker is `public/pdf.worker.min.js` (pdfjs-dist 3.11.174).
+- **List header and filters (Task 3).** `list-header` (ListHeader, CountTitle, plural and the header CSS blocks) is verbatim except the CSS moved into `list-header.module.css`. `reset-filters-button` takes `visible` + `onReset` instead of a filter object (our filters are not arrays). The `TableFilter` pattern (search icon button expanding into an input, one row of filters, empty multi-select reads «Все») is re-implemented in `src/features/list/ListFilters.tsx` with `list-filters.module.css` copied from `table-filter.module.css`; it works on our URL-backed `Filters`, not on Dealmate's `useFilter`. The add-request modal (`src/features/list/AddRequestModal.tsx`) keeps the shell, 2-column grid, footer and validation-error placement of `selection-add-modal`, with our fields. `Table` gained optional `sort`/`onSort` and `meta.sortable` (header click, arrow, `aria-sort`); Dealmate sorts through its own header component.
 
 ## Files
 
@@ -177,3 +178,8 @@ unless a deviation is listed below. Tests and stories were not ported.
 | `src/ui/pdf-document/pdf-document.tsx`, `.module.css`, `index.ts` | `libs/shared-components/src/lib/pdf-document/*` |
 | `src/ui/utils/useZoomMemory.ts` | `libs/utilities/src/hooks/useZoomMemory.ts` |
 | `src/ui/utils/search.ts` | `libs/utilities/src/common/rule-match-search.ts` (three helpers) |
+| `src/ui/list-header/list-header.tsx`, `count-title.tsx`, `plural.ts` | `apps/dealmate/components/layout/{list-header,count-title,plural}.ts(x)` |
+| `src/ui/list-header/list-header.module.css` | `apps/dealmate/components/layout/layout.module.css` (listHeader, titleGroup, titleCount, listTitle, spacer) |
+| `src/ui/reset-filters-button/reset-filters-button.tsx` | `libs/shared-components/src/lib/reset-filters-button/reset-filters-button.tsx` (props changed) |
+| `src/features/list/ListFilters.tsx`, `list-filters.module.css` | `apps/dealmate/components/table-filter/table-filter.{tsx,module.css}` (pattern; adapted) |
+| `src/features/list/AddRequestModal.tsx` | `libs/shared-components/src/lib/selection-add-modal/selection-add-modal.{tsx,module.css}` (shell and grid; adapted) |

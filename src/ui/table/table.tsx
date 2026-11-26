@@ -9,7 +9,7 @@ import {
 import { Box, ScrollArea, Table as MantineTable } from '@mantine/core';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
-import { IconGripVertical } from '@tabler/icons-react';
+import { IconArrowDown, IconArrowUp, IconGripVertical } from '@tabler/icons-react';
 import { Text } from '../text';
 import { Skeleton } from '../skeleton';
 import { useRowDnD, DropPosition } from './useRowDnD';
@@ -27,6 +27,8 @@ export interface TableColumnMeta {
   alignRight?: boolean;
   /** Fixed width in px; columns without it share the rest (layout="fixed"). */
   width?: number;
+  /** The header toggles sorting through `onSort(column.id)`. */
+  sortable?: boolean;
 }
 
 export interface TableProps<T> {
@@ -44,6 +46,9 @@ export interface TableProps<T> {
   };
   emptyText: string;
   loading?: boolean;
+  /** Controlled server-side sort: the column id and direction shown in the header. */
+  sort?: { id: string; dir: 'asc' | 'desc' } | null;
+  onSort?: (columnId: string) => void;
 }
 
 /** Index the dragged row ends up at when dropped before/after `target`. */
@@ -126,6 +131,8 @@ export function Table<T>({
   totalsRow,
   emptyText,
   loading,
+  sort,
+  onSort,
 }: TableProps<T>) {
   const table = useReactTable({ columns, data, getRowId, getCoreRowModel: getCoreRowModel() });
   const rows = table.getRowModel().rows;
@@ -149,6 +156,8 @@ export function Table<T>({
               )}
               {headers.map((header, index) => {
                 const meta = metaOf(header.column.columnDef);
+                const active = sort?.id === header.column.id ? sort.dir : null;
+                const sortable = !!meta.sortable && !!onSort;
                 return (
                   <MantineTable.Th
                     key={header.id}
@@ -157,10 +166,19 @@ export function Table<T>({
                       [headerClasses.lastDataColumn]: index === headers.length - 1,
                     })}
                     style={{ width: meta.width ? `${meta.width}px` : undefined }}
+                    aria-sort={active ? (active === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
                     <Box
+                      component={sortable ? 'button' : 'div'}
+                      type={sortable ? 'button' : undefined}
+                      onClick={sortable ? () => onSort(header.column.id) : undefined}
                       className={headerClasses.titleContainer}
-                      style={{ marginLeft: meta.alignRight ? 'auto' : 'unset' }}
+                      style={{
+                        marginLeft: meta.alignRight ? 'auto' : 'unset',
+                        ...(sortable
+                          ? { cursor: 'pointer', background: 'none', border: 0, padding: 0, font: 'inherit' }
+                          : null),
+                      }}
                     >
                       <Box
                         className={headerClasses.titleLabel}
@@ -182,6 +200,19 @@ export function Table<T>({
                             : flexRender(header.column.columnDef.header, header.getContext())}
                         </Text>
                       </Box>
+                      {sortable && (
+                        <span className={headerClasses.sortIconContainer}>
+                          {active === 'desc' ? (
+                            <IconArrowDown size={12} stroke={2} className={cx(headerClasses.sortIcon, headerClasses.visible)} />
+                          ) : (
+                            <IconArrowUp
+                              size={12}
+                              stroke={2}
+                              className={cx(headerClasses.sortIcon, active && headerClasses.visible)}
+                            />
+                          )}
+                        </span>
+                      )}
                     </Box>
                   </MantineTable.Th>
                 );
