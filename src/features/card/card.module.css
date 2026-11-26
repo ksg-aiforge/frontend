@@ -1,0 +1,125 @@
+.layout {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+.main {
+  flex: 1;
+  min-width: 0;
+}
+.side {
+  position: sticky;
+  top: 16px;
+  width: 320px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+}
+.label {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--color-ink-muted);
+  margin-bottom: 4px;
+}
+.title {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+.dl {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+.dl dt {
+  color: var(--color-ink-muted);
+}
+.dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.section {
+  margin-top: 24px;
+}
+.verdicts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--mantine-font-size-sm);
+}
+.mark {
+  display: inline-block;
+  width: 20px;
+  font-weight: 700;
+}
+.mark[data-verdict='yes'] {
+  color: var(--tag-low-text);
+}
+.mark[data-verdict='no'] {
+  color: var(--tag-high-text);
+}
+.mark[data-verdict='unknown'] {
+  color: var(--tag-pending-text);
+}
+.note {
+  color: var(--color-ink-muted);
+}
+.itemsScroll {
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+}
+.items {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--mantine-font-size-sm);
+}
+.items th,
+.items td {
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-line);
+  vertical-align: top;
+}
+.items th {
+  position: sticky;
+  top: 0;
+  background: #fff;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: var(--mantine-font-size-sm);
+}
+.entry {
+  padding: 8px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.entryMeta {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--color-ink-muted);
+}
+.commentText {
+  white-space: pre-wrap;
+}

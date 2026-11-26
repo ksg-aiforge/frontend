@@ -1,0 +1,599 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TenderDetail",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "listings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "tektorg",
+              "click",
+              "bidzaar",
+              "rts",
+              "mosreg",
+              "sber",
+              "roseltorg",
+              "fabrikant"
+            ]
+          },
+          "number": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "number",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "customer": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "inn": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "nmc": {
+      "type": "object",
+      "properties": {
+        "amountRub": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "known",
+            "absent",
+            "unverified"
+          ]
+        },
+        "vat": {
+          "type": "string",
+          "enum": [
+            "incl",
+            "excl",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "amountRub",
+        "state",
+        "vat"
+      ],
+      "additionalProperties": false
+    },
+    "publishedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "deadlineAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "deadlineTzVerified": {
+      "type": "boolean"
+    },
+    "mayExtend": {
+      "type": "boolean"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "new",
+        "review",
+        "quote_ready",
+        "submitted",
+        "won",
+        "lost",
+        "declined",
+        "archived"
+      ]
+    },
+    "decision": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "go",
+                "no",
+                "later"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string"
+            },
+            "by": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value",
+            "reason",
+            "at",
+            "by"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "admission": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "admitted",
+            "excluded",
+            "review"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "software_subject",
+                  "nmc_limit",
+                  "simplified_submission",
+                  "smb_open"
+                ]
+              },
+              "verdict": {
+                "type": "string",
+                "enum": [
+                  "yes",
+                  "no",
+                  "unknown"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "verdict"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "state",
+        "reason",
+        "conditions"
+      ],
+      "additionalProperties": false
+    },
+    "score": {
+      "anyOf": [
+        {
+          "type": "number",
+          "enum": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "scoreConditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "prepayment",
+              "by_invoice",
+              "no_attached_spec",
+              "time_to_submit",
+              "time_to_deliver"
+            ]
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "verdict"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "scoreExplanation": {
+      "type": "string"
+    },
+    "payment": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "prepay",
+            "postpay",
+            "mixed",
+            "unknown"
+          ]
+        },
+        "days": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "basis": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "days"
+      ],
+      "additionalProperties": false
+    },
+    "lotNumber": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "offerValidityDays": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "requiredDeliveryDays": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "quotePrep": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "needs_data",
+        "draft",
+        "final_review"
+      ]
+    },
+    "recommendation": {
+      "type": "string",
+      "enum": [
+        "submit",
+        "check",
+        "skip"
+      ]
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "vendors": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "astra_rusbitech",
+          "contentai",
+          "cryptopro",
+          "cyberprotect",
+          "drweb",
+          "kaspersky",
+          "pro32",
+          "usergate",
+          "yandex",
+          "basalt_spo",
+          "positive_technologies",
+          "redsoft",
+          "other"
+        ]
+      }
+    },
+    "paymentTerms": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "contractFormat": {
+      "type": "string",
+      "enum": [
+        "by_invoice",
+        "supplier_template",
+        "customer_template",
+        "unknown"
+      ]
+    },
+    "hasTechSpec": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "smbOnly": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "simplifiedSubmission": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "mock": {
+      "type": "boolean"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "catalogMatch": {
+            "type": "object",
+            "properties": {
+              "sku": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "priceRub": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "sku",
+              "name",
+              "priceRub"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "name",
+          "qty",
+          "unit"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "parsed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "comments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "at",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "decisionHistory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": [
+              "go",
+              "no",
+              "later"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "reason",
+          "at",
+          "by"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "quoteDraft": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "qty": {
+                "type": "number"
+              },
+              "priceRub": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "name",
+              "qty",
+              "priceRub"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "totalRub": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "lines",
+        "totalRub",
+        "createdAt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "listings",
+    "title",
+    "customer",
+    "nmc",
+    "publishedAt",
+    "deadlineAt",
+    "deadlineTzVerified",
+    "mayExtend",
+    "status",
+    "decision",
+    "admission",
+    "score",
+    "scoreConditions",
+    "scoreExplanation",
+    "payment",
+    "lotNumber",
+    "offerValidityDays",
+    "requiredDeliveryDays",
+    "quotePrep",
+    "recommendation",
+    "risks",
+    "vendors",
+    "paymentTerms",
+    "contractFormat",
+    "hasTechSpec",
+    "smbOnly",
+    "simplifiedSubmission",
+    "items",
+    "files",
+    "comments",
+    "decisionHistory"
+  ],
+  "additionalProperties": false
+}

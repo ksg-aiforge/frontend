@@ -16,7 +16,7 @@
 - Deadlines rendered in Moscow time with "МСК"; stored as ISO UTC; if `deadlineTzVerified` is false the label reads "МСК (пояс не подтверждён)".
 - НМЦ is `{ amountRub: number | null; state: 'known'|'absent'|'unverified'; vat: 'incl'|'excl'|'unknown' }`. A marketplace `0` is normalised to `state:'absent'` by the adapter; never render null/0-unknown as "0".
 - Urgency: ≤ 24 h to deadline = `burning` (red), ≤ 4 days = `warning` (amber), past = `expired` (shown "−N дн.", N = ceil of days overdue).
-- Priority (computed by the backend, mocked here): high ≥ 70, medium 40–69, low < 40, `pending` when score is null.
+- **Amendment A (robot spec, AID `knowledge/docs/procurement-robot-spec.md`, binding for scoring):** admission has four conditions (software subject, НМЦ ≤ 1 000 000 ₽ inclusive, simplified КП submission, open to non-SMB) with result `admitted | excluded | review`; the score is 0–5 = the number of `yes` among five conditions (prepayment, by invoice, no attached tech spec, time to submit, time to deliver), each `yes | no | unknown` with a reason; the manager queue is sorted by score descending (rules in Task 3b). The old 0–100 score, `scoreFactors` and the 70/40 thresholds are void. UI-only priority tag: score 4–5 high, 3 medium, 0–2 low, `pending` when score is null.
 - Mock clock: `2026-12-02T09:00:00+03:00`; `?now=<ISO>` applied only after mount (server and first client render use the default, avoids hydration mismatch).
 - "New today" = `publishedAt` on the same calendar date in Moscow time as the mock clock.
 - Table rows 46 px, header 36 px, filter bar in one row at 1440 px.
@@ -80,6 +80,22 @@
 - [ ] **Step 2:** run `pnpm test` — FAIL. **Step 3:** implement. **Step 4:** run `pnpm test && pnpm tsc --noEmit` — PASS.
 - [ ] **Step 5: Commit** `feat: tender model and pure domain rules`.
 
+### Task 3b: Align the model with the robot spec (Amendment A) and close Task 3 review findings
+
+**Files:** Modify `src/model/tender.ts`, `src/domain/{filters,counters,status,format}.ts`, `src/test/factory.ts` and their tests; Create `src/domain/{queue,priority}.ts` + tests.
+
+**Interfaces:** Produces:
+- In `Tender`, replace `score` (0–100), `scoreFactors`, `priority` with: `admission: { state: 'admitted'|'excluded'|'review'; reason: string; conditions: { code: 'software_subject'|'nmc_limit'|'simplified_submission'|'smb_open'; verdict: 'yes'|'no'|'unknown'; note?: string }[] }`; `score: 0|1|2|3|4|5|null` (null unless admitted); `scoreConditions: { code: 'prepayment'|'by_invoice'|'no_attached_spec'|'time_to_submit'|'time_to_deliver'; verdict: 'yes'|'no'|'unknown'; note?: string }[]`; `scoreExplanation: string`; `payment: { kind: 'prepay'|'postpay'|'mixed'|'unknown'; days: number|null; basis?: string }`; `contractFormat: 'by_invoice'|'supplier_template'|'customer_template'|'unknown'`; `lotNumber: string|null`; `offerValidityDays: number|null`; `requiredDeliveryDays: number|null`; `quotePrep: 'not_started'|'needs_data'|'draft'|'final_review'`; keep `recommendation`, `risks`, `vendors`, `paymentTerms`, `hasTechSpec`, `smbOnly`, `simplifiedSubmission`, `mock?`.
+- `priorityOf(score: number|null): 'high'|'medium'|'low'|'pending'` in `src/domain/priority.ts` (≥4 high, 3 medium, ≤2 low, null pending).
+- `isEligible(t): boolean` = `t.admission.state === 'admitted'`.
+- `compareQueue(a: Tender, b: Tender, now: Date): number`; `sortTenders` default order, exactly: score descending; within a score: (1) deadline within 24 h and `time_to_submit` yes, (2) other tenders with `time_to_submit` yes, (3) tight or unknown; then payment risk order prepay, postpay ≤ 7 days, postpay > 7 days, mixed/unknown; then all vendors key (non-`other`) first; then larger НМЦ first; then earlier deadline; final stable tie-break by first listing source, number, lot number. Sorting never filters; the list view filters by `admission`.
+- `Filters` gains `admission?: ('admitted'|'excluded'|'review')[]`, loses `priority`; `quick` becomes `'newToday'|'burning'|'finalReview'`; `counters` returns `{ newToday; burning; quotesFinalReview }` (`quotePrep === 'final_review'`); `deadlineFrom`/`deadlineTo` accept either a full ISO instant or a date-only `YYYY-MM-DD`, read as a Moscow-time calendar date, with `deadlineTo` inclusive to the end of that day.
+- Review fixes from Task 3: `NmcSchema` rejects inconsistent pairs (`known` needs `amountRub > 0`; `absent` needs `amountRub === null`; a marketplace 0 must go through `normalizeNmc`, which also forces `absent` + null for an inconsistent input); `publishedAt`/`deadlineAt` use `z.string().datetime({ offset: true })`; `TenderDetail` is `z.infer<typeof TenderDetailSchema>`; non-breaking-space characters in `format.ts` use `\u00a0`/`\u202f` escapes; `nextStatusOnDecision('won'|'lost'|'archived', 'no', ...)` keeps the status; `mskParts` is not exported.
+
+- [ ] **Step 1: Write failing tests:** `priorityOf(5)==='high'`, `(4)==='high'`, `(3)==='medium'`, `(2)==='low'`, `(null)==='pending'`; `isEligible` true only for `admitted`; `compareQueue`: score 5 before 4; at equal score a tender due in 12 h with `time_to_submit` yes sorts before one due in 3 days with yes, which sorts before one with `unknown`; prepay before postpay 5 days before postpay 14 days before mixed; all-key-vendor before mixed vendors; bigger НМЦ first; earlier deadline first; fully equal tenders ordered by source, number, lot; `applyFilters` by `admission`, and with `deadlineTo: '2026-12-03'` a deadline at 2026-12-03T20:00:00Z (23:00 МСК) is included while 2026-12-03T21:30:00Z (00:30 МСК on the 4th) is excluded; `counters(...).quotesFinalReview` counts `final_review`; `TenderSchema` rejects `score: 6`, accepts `score: null`, rejects `{amountRub: 0, state: 'known'}` and `{amountRub: 500, state: 'absent'}`, rejects an invalid `deadlineAt`; `nextStatusOnDecision('won','no',false)==='won'`.
+- [ ] **Step 2:** run — FAIL. **Step 3:** implement; update `factory.ts` and the existing tests that referenced removed fields. **Step 4:** `pnpm test -- --maxWorkers=2 && pnpm tsc --noEmit` — PASS.
+- [ ] **Step 5: Commit** `refactor: align tender model with the robot spec scoring`.
+
 ### Task 4: Mock API, fixtures, switch for a real API
 
 **Files:** Create `src/api/{types,index,clock}.ts`, `src/api/mock/{store,enrich,adapter}.ts`, `src/api/http/index.ts` (stub that throws "not implemented"), `src/fixtures/tenders.json`, tests.
@@ -89,10 +105,10 @@
 - `interface TenderApi { listTenders(q: ListQuery): Promise<{ items: TenderSummary[]; total: number; counters: Counters }>; getTender(id: string): Promise<TenderDetail | null>; setDecision(id: string, value: 'go'|'no'|'later', reason: string): Promise<TenderDetail>; setStatus(id: string, s: TenderStatus): Promise<TenderDetail>; addComment(id: string, text: string, author: string): Promise<TenderDetail>; resetDemo(): Promise<void> }`
 - `export const api: TenderApi` — mock unless `NEXT_PUBLIC_API_URL` is set, then the http stub.
 - `getNow(search: string): Date`; `DEFAULT_NOW = new Date('2026-12-02T09:00:00+03:00')`.
-- `enrichMock(raw): Tender` computes `score`, `scoreFactors`, `priority`, `recommendation`, `risks` for fixtures (mock only): `skip` when any hard factor is false or the deadline is expired, `check` when any is null or `nmc.state!=='known'`, else `submit`.
+- **Amendment A:** `enrichMock(raw): Tender` computes `admission` (four conditions → admitted/excluded/review with reason), `scoreConditions` (five conditions), `score`, `scoreExplanation` (format "4/5. Постоплата 14 дней. Подача завтра в 13:00 МСК, …"), `recommendation`, `risks` for fixtures (mock only): admitted with score ≥ 4 → `submit`; admitted with score < 4, or `review` → `check`; `excluded` → `skip`. The older sentence that follows is superseded: `skip` when any hard factor is false or the deadline is expired, `check` when any is null or `nmc.state!=='known'`, else `submit`.
 
 - [ ] **Step 1: Write failing tests:** `getNow('?now=garbage')` equals `DEFAULT_NOW`, `getNow('?now=2026-12-03T00:00:00Z')` is that date; after `setDecision` a fresh module load (`jest.isolateModules`) returns the stored decision with its reason and a history entry; corrupt `localStorage` JSON falls back to fixtures; with `window` undefined (`/** @jest-environment node */` file) `listTenders` returns fixtures; `resetDemo` restores fixtures; `listTenders` with a `burning` quick filter returns only burning ones; fixture sanity: every record passes `TenderSchema`, and the set has ≥ 3 burning, ≥ 3 expired, ≥ 4 with `nmc.state==='absent'`, ≥ 2 titles over 500 chars, one with 25 items, ≥ 1 `deadlineTzVerified:false`, ≥ 1 `mayExtend`, and every source of the eight appears at least once; `api` equals the http stub when `NEXT_PUBLIC_API_URL` is set.
-- [ ] **Step 2:** run — FAIL. **Step 3 (Haiku):** write `tenders.json`, about 30 raw entries; real ones kept (TEKTORG 963863 UserGate, TEKTORG 956493 CryptoPro, Click 3724 Dr.Web, Bidzaar 401-604 Kaspersky, RTS 10914444 CryptoPro, Sber 56351262 CryptoPro without НМЦ), the rest plausible with `mock: true`; deadlines relative to `DEFAULT_NOW`. **Step 4:** implement store (key `aiforge.demo.v1`, `try/catch`, SSR-safe), adapter, enrich, http stub.
+- [ ] **Step 2:** run — FAIL. **Step 3 (Haiku):** write `tenders.json`, about 30 raw entries; real ones kept (TEKTORG 963863 UserGate, TEKTORG 956493 CryptoPro, Click 3724 Dr.Web, Bidzaar 401-604 Kaspersky, RTS 10914444 CryptoPro, Sber 56351262 CryptoPro without НМЦ), the rest plausible with `mock: true`; deadlines relative to `DEFAULT_NOW`; fixtures cover all three admission states (≥ 18 admitted with scores spread 1–5, ≥ 6 `review`, ≥ 4 `excluded` with reasons such as НМЦ over limit, SMB-only, competition/auction, closed), all `quotePrep` values, all payment kinds, one tender with a `lotNumber`. **Step 4:** implement store (key `aiforge.demo.v1`, `try/catch`, SSR-safe), adapter, enrich, http stub.
 - [ ] **Step 5:** run `pnpm test && pnpm tsc --noEmit` — PASS. **Step 6: Commit** in two commits: `feat: mock API with persistence and clock` and `feat: mock fixtures from real marketplace examples`.
 
 ### Task 5: Query hooks
@@ -106,6 +122,8 @@
 
 ### Task 6: Tender list page
 
+**Amendment A applies:** the main view tabs are "Допущены" (default, sorted by `sortTenders`), "На проверке" (`admission` review) and "Исключены"; the priority tag shows the score as "4/5" colored by `priorityOf`; its tooltip lists the five `scoreConditions` with yes/no/unknown marks and the `scoreExplanation`; the Recommendation column is displayed, not computed; counters are newToday, burning, quotesFinalReview; CSV includes score, admission state and reason. Read `scoreFactors`/`priority` in the text below as `scoreConditions`/`priorityOf(score)`.
+
 **Files:** Create `src/features/list/{TenderTable,FilterBar,Counters,csv}.tsx`, `src/components/{PriorityTag,DeadlineCell,NmcCell,SourceBadge,StatusTag}.tsx`, tests; modify `src/pages/tenders/index.tsx`.
 
 **Interfaces:** Consumes Tasks 3–5. Produces `toCsv(ts: TenderSummary[]): string`; list URL state is held in component state (no router sync).
@@ -116,6 +134,8 @@
 
 ### Task 7: Tender card page
 
+**Amendment A applies:** the Analysis tab shows the admission verdict with its four conditions and reason, then the five score conditions (yes / no / unknown with note), the `scoreExplanation`, payment (`kind`, `days`, `basis`), contract format, `quotePrep` state, required delivery and КП validity; wherever this task says `scoreFactors` read `scoreConditions` and admission conditions.
+
 **Files:** Create `src/pages/tenders/[id].tsx`, `src/features/card/{CardHeader,SidePanel,OverviewTab,AnalysisTab,FilesTab,CommentsTab,DecisionModal}.tsx`, tests.
 
 **Interfaces:** Consumes Tasks 3–6. Produces route `/tenders/[id]`; unknown id renders `ru.card.notFound` ("Заявка не найдена") with a link back.
@@ -124,6 +144,8 @@
 - [ ] **Step 2:** FAIL. **Step 3:** implement per spec "Card". **Step 4:** PASS. **Step 5: Commit** `feat: tender card with overview, analysis, files and comments`.
 
 ### Task 8: Data contract
+
+**Amendment A applies:** the contract must reference `procurement-robot-spec.md` sections 3–5 as the source of the admission conditions, the 5-point scale and the report fields, and state that the backend owns admission, score, queue order, recommendation and risks; the queue-order rule from Task 3b is documented there.
 
 **Files:** Create `src/model/contractMeta.ts`, `scripts/gen-contract.ts`, `docs/data-contract.md`, `docs/contract/tender.schema.json`, `docs/contract/fixtures/*.json`, `src/model/contractMeta.test.ts`.
 

@@ -1,0 +1,97 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--mantine-font-size-sm);
+}
+.table th {
+  height: var(--header-height);
+  padding: 0 8px;
+  text-align: left;
+  font-weight: 600;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--color-ink-muted);
+  border-bottom: 1px solid var(--color-line);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.table td {
+  height: var(--row-height);
+  padding: 0 8px;
+  border-bottom: 1px solid var(--color-line);
+  vertical-align: middle;
+  overflow: hidden;
+}
+.row {
+  cursor: pointer;
+}
+.row:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+.sortButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.row:hover {
+  background: rgba(19, 20, 15, 0.04);
+}
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.number {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--color-ink-muted);
+}
+.vendors {
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+.empty {
+  padding: 48px 0;
+  text-align: center;
+  color: var(--color-ink-muted);
+}
+
+.counters {
+  display: flex;
+  gap: 12px;
+}
+.counter {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--mantine-radius-sm);
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.counter[data-active] {
+  border-color: var(--color-ink);
+  background: var(--color-accent);
+}
+.counterValue {
+  font-size: var(--mantine-font-size-xl);
+  font-weight: 700;
+}
+
+.filterBar {
+  display: flex;
+  flex-wrap: nowrap;
+  min-width: 0;
+  gap: 8px;
+  align-items: flex-end;
+}
