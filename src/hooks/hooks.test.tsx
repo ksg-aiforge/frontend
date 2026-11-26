@@ -36,12 +36,6 @@ describe('useNow', () => {
       expect(seen[seen.length - 1].getTime()).toBe(new Date('2026-12-05T10:00:00+03:00').getTime()),
     );
   });
-
-  it('stays DEFAULT_NOW without ?now=', async () => {
-    const { result } = renderHook(() => useNow());
-    await act(async () => {});
-    expect(result.current.getTime()).toBe(DEFAULT_NOW.getTime());
-  });
 });
 
 describe('query hooks', () => {
@@ -54,16 +48,6 @@ describe('query hooks', () => {
     expect(result.current.data!.total).toBeGreaterThan(0);
   });
 
-  it('useTenders refetches when ?now= changes the clock', async () => {
-    window.history.pushState({}, '', '/?now=2026-12-20T09:00:00%2B03:00');
-    const { wrapper, client } = setup();
-    const { result } = renderHook(() => useTenders(q), { wrapper });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    await waitFor(() => {
-      const keys = client.getQueryCache().getAll().map((x) => JSON.stringify(x.queryKey));
-      expect(keys.some((k) => k.includes(new Date('2026-12-20T09:00:00+03:00').getTime().toString()))).toBe(true);
-    });
-  });
 
   it('after useDecision the card query shows the new decision', async () => {
     const { wrapper } = setup();
@@ -116,5 +100,77 @@ describe('query hooks', () => {
       await result.current.reset.mutateAsync();
     });
     await waitFor(() => expect(result.current.card.data!.decision).toBeNull());
+  });
+});
+
+describe('effective clock reaches the API', () => {
+  const OVERRIDE = new Date('2026-12-20T09:00:00+03:00');
+  const OVERRIDE_URL = '/?now=2026-12-20T09:00:00%2B03:00';
+  afterEach(() => jest.restoreAllMocks());
+
+  it('useTenders passes now to listTenders (default, then override after mount)', async () => {
+    const spy = jest.spyOn(api, 'listTenders');
+    window.history.pushState({}, '', OVERRIDE_URL);
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useTenders(q), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitFor(() =>
+      expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ now: OVERRIDE })),
+    );
+    expect(spy.mock.calls[0][0].now).toEqual(DEFAULT_NOW);
+  });
+
+  it('useTender passes now to getTender and keys the query by the clock', async () => {
+    const spy = jest.spyOn(api, 'getTender');
+    const { items } = await api.listTenders(q);
+    const id = items[0].id;
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    // First mount: default clock.
+    const first = renderHook(() => useTender(id), { wrapper });
+    await waitFor(() => expect(first.result.current.data).toBeTruthy());
+    expect(spy).toHaveBeenCalledWith(id, DEFAULT_NOW);
+    first.unmount();
+    const before = spy.mock.calls.length;
+    // Second mount with another ?now=: same id, so only the clock can make it refetch.
+    window.history.pushState({}, '', OVERRIDE_URL);
+    const second = renderHook(() => useTender(id), { wrapper });
+    await waitFor(() => expect(spy).toHaveBeenLastCalledWith(id, OVERRIDE));
+    expect(spy.mock.calls.length).toBeGreaterThan(before);
+    await waitFor(() => expect(second.result.current.data).toBeTruthy());
+  });
+
+  it('mutations pass the effective clock as the trailing argument', async () => {
+    window.history.pushState({}, '', OVERRIDE_URL);
+    const dec = jest.spyOn(api, 'setDecision');
+    const st = jest.spyOn(api, 'setStatus');
+    const cm = jest.spyOn(api, 'addComment');
+    const { wrapper } = setup();
+    const { items } = await api.listTenders(q);
+    const id = items.find((t) => t.decision === null)!.id;
+    const { result } = renderHook(
+      () => ({ card: useTender(id), d: useDecision(), s: useStatus(), c: useAddComment(), now: useNow() }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.now).toEqual(OVERRIDE));
+    await waitFor(() => expect(result.current.card.data).toBeTruthy());
+    await act(async () => {
+      await result.current.d.mutateAsync({ id, value: 'go', reason: 'r' });
+    });
+    expect(dec).toHaveBeenCalledWith(id, 'go', 'r', OVERRIDE);
+    await act(async () => {
+      await result.current.c.mutateAsync({ id, text: 't', author: 'a' });
+    });
+    expect(cm).toHaveBeenCalledWith(id, 't', 'a', OVERRIDE);
+    // Read fresh: the decision may move the status, and the cached card can lag behind.
+    const next = allowedNextStatuses((await api.getTender(id, OVERRIDE))!.status)[0];
+    await act(async () => {
+      await result.current.s.mutateAsync({ id, status: next });
+    });
+    expect(st).toHaveBeenCalledWith(id, next, OVERRIDE);
   });
 });
