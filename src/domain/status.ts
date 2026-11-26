@@ -29,3 +29,8 @@ export function nextStatusOnDecision(
   if (s === 'new' || s === 'review') return hasQuoteDraft ? 'quote_ready' : 'review';
   return s;
 }
+
+/** Options of the status dropdown: the current status first, then the allowed transitions. */
+export function statusOptions(current: TenderStatus): TenderStatus[] {
+  return [current, ...allowedNextStatuses(current)];
+}
