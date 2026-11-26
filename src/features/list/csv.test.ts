@@ -1,7 +1,7 @@
 import { normalizeNmc } from '@/model/tender';
 import { makeTender } from '@/test/factory';
 import { api, DEFAULT_NOW } from '@/api';
-import { fetchAllCsv, toCsv } from './csv';
+import { cell, fetchAllCsv, toCsv } from './csv';
 
 describe('toCsv', () => {
   it('writes a header and escapes quotes, commas and newlines', () => {
@@ -16,6 +16,21 @@ describe('toCsv', () => {
     const csv = toCsv([makeTender({ nmc: normalizeNmc({ amountRub: 0 }) })]);
     expect(csv).toContain('нет НМЦ');
     expect(csv).not.toMatch(/(^|,)0(,|\r|$)/m);
+  });
+
+  it('neutralises spreadsheet formulas in text cells', () => {
+    const csv = toCsv([
+      makeTender({ title: '=HYPERLINK("http://x","y")', customer: { name: '@SUM(A1)' } }),
+    ]);
+    expect(csv).toContain(`"'=HYPERLINK(""http://x"",""y"")"`);
+    expect(csv).toContain(",'@SUM(A1),");
+    expect(toCsv([makeTender({ title: '+1' }), makeTender({ title: '-1' })])).toContain("'+1");
+    expect(toCsv([makeTender({ title: '\tx' })])).toContain("'\tx");
+  });
+
+  it('leaves numbers, including negative ones, untouched', () => {
+    expect(cell(-5)).toBe('-5');
+    expect(cell(3)).toBe('3');
   });
 
   it('includes score, admission state and reason', () => {

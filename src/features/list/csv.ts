@@ -3,8 +3,13 @@ import { formatMsk, formatRub } from '@/domain/format';
 import { ADMISSION_LABEL, RECOMMENDATION_LABEL, ru, SOURCE_LABEL, STATUS_LABEL } from '@/i18n/ru';
 import type { TenderSummary } from '@/model/tender';
 
-function cell(v: string | number | null): string {
-  const s = v === null ? '' : String(v);
+/** Spreadsheet apps evaluate cells starting with these characters as formulas. */
+const FORMULA_START = /^[=+\-@\t\r]/;
+
+/** One CSV cell: formulas in text are neutralised with a leading ', numbers are written as is. */
+export function cell(v: string | number | null): string {
+  let s = v === null ? '' : String(v);
+  if (typeof v === 'string' && FORMULA_START.test(s)) s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
