@@ -4,7 +4,7 @@ import { Button, Group, Pagination, Tabs, Text, Title } from '@mantine/core';
 import type { Filters } from '@/domain/filters';
 import type { SortKey } from '@/domain/queue';
 import { Counters } from '@/features/list/Counters';
-import { downloadCsv } from '@/features/list/csv';
+import { downloadCsv, fetchAllCsv } from '@/features/list/csv';
 import { FilterBar } from '@/features/list/FilterBar';
 import { TenderTable, type Sort } from '@/features/list/TenderTable';
 import { useNow } from '@/hooks/useNow';
@@ -26,12 +26,19 @@ export default function TendersPage() {
   const [sort, setSort] = useState<Sort>(null);
   const [page, setPage] = useState(1);
 
-  const { data } = useTenders({
-    filters: { ...filters, admission: [tab] },
-    sort,
-    page,
-    pageSize: PAGE_SIZE,
-  });
+  const query = { filters: { ...filters, admission: [tab] }, sort, page, pageSize: PAGE_SIZE };
+  const { data, isError, refetch } = useTenders(query);
+  const [exporting, setExporting] = useState(false);
+
+  // Exports every row of the current tab, filters and sort, not only the visible page.
+  const exportAll = async () => {
+    setExporting(true);
+    try {
+      downloadCsv(await fetchAllCsv({ ...query, now }));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   // Header click cycles: first direction, opposite direction, back to the default queue order.
   const onSort = (key: SortKey) => {
@@ -64,7 +71,8 @@ export default function TendersPage() {
           <Button
             variant="default"
             disabled={!data}
-            onClick={() => data && downloadCsv(data.items)}
+            loading={exporting}
+            onClick={exportAll}
           >
             {ru.list.exportCsv}
           </Button>
@@ -102,6 +110,8 @@ export default function TendersPage() {
         sort={sort}
         onSort={onSort}
         onOpen={(id) => router.push(`/tenders/${id}`)}
+        state={data ? 'ready' : isError ? 'error' : 'loading'}
+        onRetry={() => refetch()}
       />
 
       {pages > 1 && <Pagination total={pages} value={page} onChange={setPage} />}

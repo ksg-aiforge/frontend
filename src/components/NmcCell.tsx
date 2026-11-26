@@ -14,8 +14,8 @@ export function NmcCell({ nmc }: { nmc: Nmc }) {
     <span>
       {value}
       {nmc.state === 'unverified' && (
-        <Tooltip label={ru.list.nmcUnverifiedTip} withArrow>
-          <span className={classes.unverified}>?</span>
+        <Tooltip label={ru.list.nmcUnverifiedTip} events={{ hover: true, focus: true, touch: true }} withArrow>
+          <span className={classes.unverified} tabIndex={0}>?</span>
         </Tooltip>
       )}
     </span>

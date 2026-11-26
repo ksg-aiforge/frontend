@@ -33,9 +33,14 @@ export function PriorityTag({ score, conditions, explanation }: Props) {
       {explanation && <div className={classes.explanation}>{explanation}</div>}
     </div>
   );
+  const hasTip = conditions.length > 0 || !!explanation;
   return (
-    <Tooltip label={label} withArrow position="right" disabled={conditions.length === 0 && !explanation}>
-      <span className={classes.priority} data-priority={priorityOf(score)}>
+    <Tooltip label={label} events={{ hover: true, focus: true, touch: true }} withArrow position="right" disabled={!hasTip}>
+      <span
+        className={classes.priority}
+        data-priority={priorityOf(score)}
+        tabIndex={hasTip ? 0 : undefined}
+      >
         {score === null ? ru.list.scoreNone : `${score}/5`}
       </span>
     </Tooltip>

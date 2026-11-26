@@ -1,6 +1,7 @@
 import { normalizeNmc } from '@/model/tender';
 import { makeTender } from '@/test/factory';
-import { toCsv } from './csv';
+import { api, DEFAULT_NOW } from '@/api';
+import { fetchAllCsv, toCsv } from './csv';
 
 describe('toCsv', () => {
   it('writes a header and escapes quotes, commas and newlines', () => {
@@ -24,5 +25,15 @@ describe('toCsv', () => {
     expect(csv).toContain(',3,');
     expect(csv).toContain('Исключена');
     expect(csv).toContain('"Не ПО, а железо"');
+  });
+});
+
+describe('fetchAllCsv', () => {
+  it('exports every matching row, not just one page', async () => {
+    const q = { filters: {}, sort: null, page: 1, pageSize: 5, now: DEFAULT_NOW };
+    const page = await api.listTenders(q);
+    expect(page.total).toBeGreaterThan(5);
+    const csv = await fetchAllCsv(q);
+    expect(csv.split('\r\n')).toHaveLength(page.total + 1);
   });
 });

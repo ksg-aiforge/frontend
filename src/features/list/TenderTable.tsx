@@ -1,4 +1,4 @@
-import { Anchor } from '@mantine/core';
+import { Anchor, Button, Loader } from '@mantine/core';
 import {
   createColumnHelper,
   flexRender,
@@ -23,6 +23,8 @@ type Props = {
   sort: Sort;
   onSort: (key: SortKey) => void;
   onOpen: (id: string) => void;
+  state?: 'loading' | 'error' | 'ready';
+  onRetry?: () => void;
 };
 
 const MAX_VENDOR_TAGS = 2;
@@ -149,7 +151,7 @@ function columns(now: Date) {
 
 const ARROW = { asc: ' ↑', desc: ' ↓' } as const;
 
-export function TenderTable({ items, now, sort, onSort, onOpen }: Props) {
+export function TenderTable({ items, now, sort, onSort, onOpen, state = 'ready', onRetry }: Props) {
   const table = useReactTable({
     data: items,
     columns: columns(now),
@@ -175,10 +177,19 @@ export function TenderTable({ items, now, sort, onSort, onOpen }: Props) {
                     aria-sort={
                       active ? (active === 'asc' ? 'ascending' : 'descending') : undefined
                     }
-                    onClick={meta.sortKey ? () => onSort(meta.sortKey!) : undefined}
                   >
-                    {flexRender(h.column.columnDef.header, h.getContext())}
-                    {active && ARROW[active]}
+                    {meta.sortKey ? (
+                      <button
+                        type="button"
+                        className={classes.sortButton}
+                        onClick={() => onSort(meta.sortKey!)}
+                      >
+                        {flexRender(h.column.columnDef.header, h.getContext())}
+                        {active && ARROW[active]}
+                      </button>
+                    ) : (
+                      flexRender(h.column.columnDef.header, h.getContext())
+                    )}
                   </th>
                 );
               })}
@@ -187,7 +198,19 @@ export function TenderTable({ items, now, sort, onSort, onOpen }: Props) {
         </thead>
         <tbody>
           {table.getRowModel().rows.map((row) => (
-            <tr key={row.id} className={classes.row} onClick={() => onOpen(row.original.id)}>
+            <tr
+              key={row.id}
+              className={classes.row}
+              tabIndex={0}
+              onClick={() => onOpen(row.original.id)}
+              onKeyDown={(e) => {
+                // Only the row itself: Enter/Space on inner links and buttons keep their own meaning.
+                if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  onOpen(row.original.id);
+                }
+              }}
+            >
               {row.getVisibleCells().map((cell) => (
                 <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
               ))}
@@ -195,7 +218,22 @@ export function TenderTable({ items, now, sort, onSort, onOpen }: Props) {
           ))}
         </tbody>
       </table>
-      {items.length === 0 && <div className={classes.empty}>{ru.list.empty}</div>}
+      {state === 'loading' && (
+        <div className={classes.empty}>
+          <Loader size="sm" /> <span>{ru.list.loading}</span>
+        </div>
+      )}
+      {state === 'error' && (
+        <div className={classes.empty}>
+          <div>{ru.list.error}</div>
+          <Button variant="default" mt="xs" onClick={onRetry}>
+            {ru.list.retry}
+          </Button>
+        </div>
+      )}
+      {state === 'ready' && items.length === 0 && (
+        <div className={classes.empty}>{ru.list.empty}</div>
+      )}
     </>
   );
 }

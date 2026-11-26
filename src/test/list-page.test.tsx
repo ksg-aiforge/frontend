@@ -16,9 +16,26 @@ beforeEach(async () => {
   await api.resetDemo();
 });
 
-const rowsOf = () => screen.getAllByRole('row').slice(1);
+const rowsOf = () => screen.queryAllByRole('row').slice(1);
 
 describe('tenders list page', () => {
+  it('shows loading, not the empty message, before the first response', async () => {
+    renderUi(<TendersPage />);
+    expect(screen.getByText('Загрузка…')).toBeInTheDocument();
+    expect(screen.queryByText('Ничего не найдено')).not.toBeInTheDocument();
+    await waitFor(() => expect(rowsOf().length).toBeGreaterThan(0));
+  });
+
+  it('shows an error with retry when the query fails', async () => {
+    const spy = jest.spyOn(api, 'listTenders').mockRejectedValue(new Error('boom'));
+    renderUi(<TendersPage />);
+    expect(await screen.findByText('Не удалось загрузить заявки')).toBeInTheDocument();
+    expect(screen.queryByText('Ничего не найдено')).not.toBeInTheDocument();
+    spy.mockRestore();
+    await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+    await waitFor(() => expect(rowsOf().length).toBeGreaterThan(0));
+  });
+
   it('shows the admitted tab by default in queue order', async () => {
     renderUi(<TendersPage />);
     const expected = await api.listTenders({ ...base, filters: { admission: ['admitted'] } });
@@ -78,11 +95,12 @@ describe('tenders list page', () => {
     renderUi(<TendersPage />);
     await waitFor(() => expect(rowsOf().length).toBeGreaterThan(0));
     const th = () => screen.getByRole('columnheader', { name: /Срок подачи/ });
-    await userEvent.click(th());
+    const btn = () => within(th()).getByRole('button');
+    await userEvent.click(btn());
     await waitFor(() => expect(th()).toHaveAttribute('aria-sort', 'ascending'));
-    await userEvent.click(th());
+    await userEvent.click(btn());
     await waitFor(() => expect(th()).toHaveAttribute('aria-sort', 'descending'));
-    await userEvent.click(th());
+    await userEvent.click(btn());
     await waitFor(() => expect(th()).not.toHaveAttribute('aria-sort'));
   });
 

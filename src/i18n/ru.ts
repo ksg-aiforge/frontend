@@ -4,6 +4,9 @@ export const ru = {
   list: {
     title: 'Заявки',
     empty: 'Ничего не найдено',
+    loading: 'Загрузка…',
+    error: 'Не удалось загрузить заявки',
+    retry: 'Повторить',
     exportCsv: 'Экспорт CSV',
     resetDemo: 'Сбросить демо-данные',
     mayExtend: 'может сдвинуться',
