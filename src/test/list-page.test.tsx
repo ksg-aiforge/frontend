@@ -5,13 +5,23 @@ import { renderUi } from '@/test/render';
 import TendersPage from '@/pages/tenders';
 
 const push = jest.fn();
-jest.mock('next/router', () => ({ useRouter: () => ({ push }) }));
+const replace = jest.fn();
+const mockRouter: { query: Record<string, string>; isReady: boolean; pathname: string; push: jest.Mock; replace: jest.Mock } = {
+  query: {},
+  isReady: true,
+  pathname: '/tenders',
+  push,
+  replace,
+};
+jest.mock('next/router', () => ({ useRouter: () => mockRouter }));
 
 const NOW = DEFAULT_NOW;
 const base = { sort: null, page: 1, pageSize: 1000, now: NOW };
 
 beforeEach(async () => {
   push.mockClear();
+  replace.mockClear();
+  mockRouter.query = {};
   window.history.pushState({}, '', '/');
   await api.resetDemo();
 });
@@ -46,6 +56,39 @@ describe('tenders list page', () => {
     renderUi(<TendersPage />);
     expect(await screen.findByText(/Обновлено/)).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('restores tab, filters, sort and page from the URL query', async () => {
+    mockRouter.query = { tab: 'review', quick: 'burning', sort: 'title:asc' };
+    renderUi(<TendersPage />);
+    expect(screen.getByRole('tab', { name: 'На проверке' })).toHaveAttribute('aria-selected', 'true');
+    const expected = await api.listTenders({
+      ...base,
+      filters: { admission: ['review'], quick: 'burning' },
+      sort: { key: 'title', dir: 'asc' },
+    });
+    await waitFor(() => expect(rowsOf()).toHaveLength(expected.items.length));
+    expect(screen.getByRole('button', { name: /Горит/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('ignores an invalid URL query', async () => {
+    mockRouter.query = { tab: 'zzz', page: '-3', sort: 'x:y' };
+    renderUi(<TendersPage />);
+    expect(screen.getByRole('tab', { name: 'Допущены' })).toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => expect(rowsOf().length).toBeGreaterThan(0));
+  });
+
+  it('writes tab changes to the URL with a shallow replace', async () => {
+    renderUi(<TendersPage />);
+    await waitFor(() => expect(rowsOf().length).toBeGreaterThan(0));
+    await userEvent.click(screen.getByRole('tab', { name: 'Исключены' }));
+    await waitFor(() =>
+      expect(replace).toHaveBeenLastCalledWith(
+        { pathname: '/tenders', query: { tab: 'excluded' } },
+        undefined,
+        { shallow: true },
+      ),
+    );
   });
 
   it('shows loading, not the empty message, before the first response', async () => {

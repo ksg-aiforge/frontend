@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { Alert, Button, Group, Pagination, Tabs, Text, Title } from '@mantine/core';
 import type { Filters } from '@/domain/filters';
@@ -7,14 +7,13 @@ import { DemoNotice } from '@/components/DemoNotice';
 import { Counters } from '@/features/list/Counters';
 import { downloadCsv, fetchAllCsv } from '@/features/list/csv';
 import { FilterBar } from '@/features/list/FilterBar';
-import { TenderTable, type Sort } from '@/features/list/TenderTable';
+import { DEFAULT_LIST_STATE, mergeQuery, parseListState, type ListState, type Tab } from '@/features/list/urlState';
+import { TenderTable } from '@/features/list/TenderTable';
 import { useNow } from '@/hooks/useNow';
 import { useResetDemo } from '@/hooks/useTender';
 import { useTenders } from '@/hooks/useTenders';
 import { formatMsk } from '@/domain/format';
 import { ru, SOURCE_LABEL } from '@/i18n/ru';
-
-type Tab = 'admitted' | 'review' | 'excluded';
 
 const PAGE_SIZE = 50;
 const DESC_FIRST: SortKey[] = ['score', 'nmc', 'published'];
@@ -23,13 +22,27 @@ export default function TendersPage() {
   const router = useRouter();
   const now = useNow();
   const reset = useResetDemo();
-  const [tab, setTab] = useState<Tab>('admitted');
-  const [filters, setFilters] = useState<Filters>({});
-  const [sort, setSort] = useState<Sort>(null);
-  const [page, setPage] = useState(1);
+  // Tab, filters, sort and page live in the URL query so Back from the card restores the list.
+  const [state, setState] = useState<ListState>(DEFAULT_LIST_STATE);
+  const [hydrated, setHydrated] = useState(false);
+  const { tab, filters, sort, page } = state;
+
+  useEffect(() => {
+    if (!router.isReady || hydrated) return;
+    setState(parseListState(router.query));
+    setHydrated(true);
+  }, [router.isReady, router.query, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const query = mergeQuery(router.query, state);
+    if (JSON.stringify(query) === JSON.stringify(router.query)) return;
+    router.replace({ pathname: router.pathname, query }, undefined, { shallow: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, hydrated]);
 
   const query = { filters: { ...filters, admission: [tab] }, sort, page, pageSize: PAGE_SIZE };
-  const { data, isError, refetch } = useTenders(query);
+  const { data, isError, refetch } = useTenders(query, hydrated);
   const [exporting, setExporting] = useState(false);
 
   // Exports every row of the current tab, filters and sort, not only the visible page.
@@ -45,20 +58,19 @@ export default function TendersPage() {
   // Header click cycles: first direction, opposite direction, back to the default queue order.
   const onSort = (key: SortKey) => {
     const first = DESC_FIRST.includes(key) ? 'desc' : 'asc';
-    setSort((s) =>
-      s?.key !== key
-        ? { key, dir: first }
-        : s.dir === first
-          ? { key, dir: first === 'asc' ? 'desc' : 'asc' }
-          : null,
-    );
-    setPage(1);
+    setState((st) => ({
+      ...st,
+      page: 1,
+      sort:
+        st.sort?.key !== key
+          ? { key, dir: first }
+          : st.sort.dir === first
+            ? { key, dir: first === 'asc' ? 'desc' : 'asc' }
+            : null,
+    }));
   };
 
-  const changeFilters = (f: Filters) => {
-    setFilters(f);
-    setPage(1);
-  };
+  const changeFilters = (f: Omit<Filters, 'admission'>) => setState((st) => ({ ...st, filters: f, page: 1 }));
 
   const failedSources = data?.sources.filter((s) => !s.ok) ?? [];
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
@@ -105,10 +117,7 @@ export default function TendersPage() {
 
       <Tabs
         value={tab}
-        onChange={(v) => {
-          setTab(v as Tab);
-          setPage(1);
-        }}
+        onChange={(v) => setState((st) => ({ ...st, tab: v as Tab, page: 1 }))}
       >
         <Tabs.List>
           <Tabs.Tab value="admitted">{ru.list.tabs.admitted}</Tabs.Tab>
@@ -129,7 +138,7 @@ export default function TendersPage() {
         onRetry={() => refetch()}
       />
 
-      {pages > 1 && <Pagination total={pages} value={page} onChange={setPage} />}
+      {pages > 1 && <Pagination total={pages} value={page} onChange={(p) => setState((st) => ({ ...st, page: p }))} />}
     </Group>
   );
 }
