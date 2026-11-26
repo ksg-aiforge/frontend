@@ -11,6 +11,7 @@ import { PriorityTag } from '@/components/PriorityTag';
 import { SourceBadge } from '@/components/SourceBadge';
 import { StatusTag } from '@/components/StatusTag';
 import type { SortKey } from '@/domain/queue';
+import { isHttpUrl } from '@/domain/url';
 import { RECOMMENDATION_LABEL, ru, VENDOR_LABEL } from '@/i18n/ru';
 import type { TenderSummary } from '@/model/tender';
 import { COLUMN_WIDTHS } from './layout';
@@ -61,17 +62,23 @@ function columns(now: Date) {
       cell: ({ row: { original: t } }) => (
         <div>
           <div className={classes.number}>{t.listings[0].number}</div>
-          <Anchor
-            href={t.listings[0].url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className={classes.truncate}
-            display="block"
-            title={t.title}
-          >
-            {t.title}
-          </Anchor>
+          {isHttpUrl(t.listings[0].url) ? (
+            <Anchor
+              href={t.listings[0].url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className={classes.truncate}
+              display="block"
+              title={t.title}
+            >
+              {t.title}
+            </Anchor>
+          ) : (
+            <div className={classes.truncate} title={t.title}>
+              {t.title}
+            </div>
+          )}
         </div>
       ),
     }),

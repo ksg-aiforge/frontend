@@ -2,7 +2,7 @@ import { Anchor } from '@mantine/core';
 import { formatMsk, formatRub } from '@/domain/format';
 import { ru } from '@/i18n/ru';
 import type { TenderDetail } from '@/model/tender';
-import { isHttpUrl } from './links';
+import { isHttpUrl } from '@/domain/url';
 import classes from './card.module.css';
 
 const kb = (n: number) => ru.card.files.sizeKb(Math.max(1, Math.round(n / 1024)));

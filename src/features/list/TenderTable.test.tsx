@@ -41,6 +41,17 @@ describe('TenderTable', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
+  it('renders the title as plain text when the listing url is not http(s)', () => {
+    setup([
+      makeTender({
+        title: 'Опасная ссылка',
+        listings: [{ source: 'tektorg', number: '1', url: 'javascript:alert(1)' }],
+      }),
+    ]);
+    expect(screen.getByText('Опасная ссылка')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Опасная ссылка/ })).not.toBeInTheDocument();
+  });
+
   it('opens the card on row click', async () => {
     const { onOpen } = setup([makeTender({ id: 'abc', customer: { name: 'Заказчик Х' } })]);
     await userEvent.click(screen.getByText('Заказчик Х'));

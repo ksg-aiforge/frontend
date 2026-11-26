@@ -3,7 +3,7 @@ import { NmcCell } from '@/components/NmcCell';
 import { formatMsk } from '@/domain/format';
 import { ru, SOURCE_LABEL, VAT_LABEL, VENDOR_LABEL } from '@/i18n/ru';
 import type { TenderDetail } from '@/model/tender';
-import { isHttpUrl } from './links';
+import { isHttpUrl } from '@/domain/url';
 import classes from './card.module.css';
 
 export function OverviewTab({ tender: t }: { tender: TenderDetail }) {
