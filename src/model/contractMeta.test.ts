@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { buildDetailSchema, buildListSchema, contractMeta, schemaPaths } from './contractMeta';
+import { buildDetailSchema, buildListSchema, contractMeta, schemaPaths, schemaRequired } from './contractMeta';
 
 const sorted = (a: string[]) => [...a].sort();
 
@@ -12,6 +12,12 @@ describe('contractMeta', () => {
   it('covers every list field', () => {
     const missing = schemaPaths(buildListSchema()).filter((p) => !(p in contractMeta));
     expect(missing).toEqual([]);
+  });
+
+  it('keeps `required` in step with the schema', () => {
+    const fromSchema = schemaRequired(buildDetailSchema());
+    const fromMeta = Object.fromEntries(Object.entries(contractMeta).map(([p, m]) => [p, m.required]));
+    expect(fromMeta).toEqual(fromSchema);
   });
 
   it('marks backend-owned computed fields', () => {

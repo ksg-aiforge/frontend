@@ -27,11 +27,11 @@ export const contractMeta: Record<string, FieldMeta> = {
   'customer.name': raw('Заказчик: наименование организатора процедуры'),
   'customer.inn': raw('ИНН заказчика из карточки', 'Нет в публичной карточке — поле отсутствует.', false),
   'customer.region': raw('Регион заказчика из карточки', undefined, false),
-  'nmc.amountRub': raw('НМЦ: TEKTORG `startPrice`, Click цена запроса, Сбер Б2Б начальная цена, Mosreg начальная цена', 'null, если `state` = absent. Ноль площадки превращается в null и absent. Известная НМЦ строго больше нуля.'),
-  'nmc.state': computed('TEKTORG `startPrice=0` без `startPriceUndefined`; Sber `without_start_price`; Mosreg `IsInitialPriceDefined`', 'known — площадка подтвердила цену; absent — цены нет (Sber `without_start_price`, Mosreg `IsInitialPriceDefined=false`, пустая); unverified — цена есть, но площадка не подтверждает значение (TEKTORG `startPrice=0` без `startPriceUndefined`). Лимит 1 млн ₽ автоматически не подтверждается для absent и unverified.'),
+  'nmc.amountRub': raw('НМЦ: TEKTORG `startPrice`, Click цена запроса, Сбер Б2Б начальная цена, Mosreg начальная цена', 'null при `state` = absent; число строго больше нуля при `known` и `unverified`. Ноль площадки никогда не отдаётся: это absent. JSON Schema правило «known ⇒ > 0» выразить не может, его обеспечивает бэкенд (см. раздел 7 контракта).'),
+  'nmc.state': computed('TEKTORG `startPrice=0` без `startPriceUndefined`; Sber `without_start_price`; Mosreg `IsInitialPriceDefined`', 'known — площадка подтвердила положительную цену; absent — цены нет или она нулевая (в том числе TEKTORG `startPrice=0` без `startPriceUndefined`: отдаётся absent с `amountRub: null`); unverified — положительная цена есть, но площадка её не подтверждает. Для absent и unverified `nmc_limit` = unknown.'),
   'nmc.vat': raw('Признак НДС в карточке или документах', 'incl — цена с НДС; excl — без НДС; unknown — не указано.'),
-  publishedAt: raw('Дата публикации: Bidzaar дата создания, TEKTORG `startDate`, Click дата публикации', 'ISO 8601 в UTC. Площадка не дала дату — поле заполняется временем обнаружения роботом.'),
-  deadlineAt: raw('Срок подачи: Bidzaar «Прием предложений до», Click «Срок приема предложений», TEKTORG «Дата окончания приема заявок», Mosreg дата окончания приёма', 'ISO 8601 в UTC. Часовой пояс площадки приводится к UTC; если пояс не определён, см. `deadlineTzVerified`.'),
+  publishedAt: raw('Дата публикации: Bidzaar дата создания, TEKTORG `startDate`, Click дата публикации', 'ISO 8601 со смещением (рекомендуется UTC, `Z`). Площадка не дала дату — поле заполняется временем обнаружения роботом.'),
+  deadlineAt: raw('Срок подачи: Bidzaar «Прием предложений до», Click «Срок приема предложений», TEKTORG «Дата окончания приема заявок», Mosreg дата окончания приёма', 'ISO 8601 со смещением (рекомендуется UTC, `Z`). Часовой пояс площадки приводится к UTC; если пояс не определён, см. `deadlineTzVerified`.'),
   deadlineTzVerified: computed('Часовой пояс срока определён по площадке или карточке', 'false — пояс угадан или не известен; тогда `time_to_submit` = unknown.'),
   mayExtend: raw('Признак возможного продления приёма: Mosreg `LastModificationDate`, текст карточки', 'Срок может быть автоматически продлён; показывается риском.'),
   status: ui('Статус работы менеджера с закупкой', 'Жизненный цикл: new, review, quote_ready, submitted, won, lost, declined, archived. Переходы — раздел «Решение и статус». quote_ready только при наличии черновика КП.'),
@@ -95,6 +95,10 @@ type JsonSchemaNode = {
   properties?: Record<string, JsonSchemaNode>;
   items?: JsonSchemaNode;
   anyOf?: JsonSchemaNode[];
+  required?: string[];
+  enum?: unknown[];
+  minimum?: number;
+  exclusiveMinimum?: number;
 };
 
 const objectOf = (n: JsonSchemaNode): JsonSchemaNode | undefined =>
@@ -121,3 +125,26 @@ const toJsonSchema = zodToJsonSchema as unknown as (schema: unknown, options: ob
 const opts = { $refStrategy: 'none' as const, target: 'jsonSchema7' as const };
 export const buildListSchema = () => toJsonSchema(TenderSchema, opts) as JsonSchemaNode;
 export const buildDetailSchema = () => toJsonSchema(TenderDetailSchema, opts) as JsonSchemaNode;
+
+/**
+ * Required-ness per leaf path: a path is required iff every ancestor key is listed in `required`
+ * and no ancestor is nullable (a null object has no children).
+ */
+export function schemaRequired(node: JsonSchemaNode, prefix = '', parentRequired = true): Record<string, boolean> {
+  const obj = objectOf(node);
+  if (obj?.properties) {
+    const nullable = !!node.anyOf?.some((m) => m.type === 'null');
+    const here = parentRequired && !nullable;
+    const out: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(obj.properties)) {
+      Object.assign(
+        out,
+        schemaRequired(v, prefix ? `${prefix}.${k}` : k, here && (obj.required ?? []).includes(k)),
+      );
+    }
+    return out;
+  }
+  const arr = arrayOf(node);
+  if (arr?.items && objectOf(arr.items)) return schemaRequired(arr.items, `${prefix}[]`, parentRequired);
+  return { [prefix]: parentRequired };
+}
