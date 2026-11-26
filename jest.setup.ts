@@ -15,6 +15,9 @@ if (typeof window !== 'undefined') {
     }),
   });
 
+  // jsdom has no layout: Mantine comboboxes call scrollIntoView on the active option.
+  Element.prototype.scrollIntoView = jest.fn();
+
   class ResizeObserverMock {
     observe() {}
     unobserve() {}

@@ -34,3 +34,8 @@ export function nextStatusOnDecision(
 export function statusOptions(current: TenderStatus): TenderStatus[] {
   return [current, ...allowedNextStatuses(current)];
 }
+
+/** Final statuses: the list shows them read-only (no status dropdown). */
+export function isTerminalStatus(s: TenderStatus): boolean {
+  return s === 'won' || s === 'lost' || s === 'archived';
+}

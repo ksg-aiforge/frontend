@@ -1,4 +1,4 @@
-import { allowedNextStatuses, nextStatusOnDecision, statusOptions } from './status';
+import { allowedNextStatuses, isTerminalStatus, nextStatusOnDecision, statusOptions } from './status';
 
 describe('nextStatusOnDecision', () => {
   it('go without draft stays in review', () =>
@@ -42,5 +42,15 @@ describe('statusOptions', () => {
     for (const s of ['new', 'review', 'quote_ready', 'submitted', 'won', 'lost', 'declined', 'archived'] as const) {
       expect(statusOptions(s).filter((x) => x === s)).toHaveLength(1);
     }
+  });
+});
+
+describe('isTerminalStatus', () => {
+  it('is true for won, lost and archived only', () => {
+    expect(
+      ['new', 'review', 'quote_ready', 'submitted', 'won', 'lost', 'declined', 'archived'].filter((s) =>
+        isTerminalStatus(s as never),
+      ),
+    ).toEqual(['won', 'lost', 'archived']);
   });
 });

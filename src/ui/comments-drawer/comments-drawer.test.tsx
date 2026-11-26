@@ -8,7 +8,7 @@ import { CommentThread } from '@/features/comments/CommentThread';
 import { CommentsDrawer } from './comments-drawer';
 import { CommentsButton } from './comments-button';
 
-const IDS = ['tnd-07', 'tnd-08'];
+const IDS = ['tnd-05', 'tnd-06'];
 
 function wrap(ui: React.ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -52,8 +52,8 @@ beforeEach(async () => {
   window.history.pushState({}, '', '/');
   await api.resetDemo();
   // Fixtures carry no comments: seed some, in order.
-  for (const t of ['один', 'два', 'три']) await api.addComment('tnd-07', t, 'Юлиана');
-  await api.addComment('tnd-08', 'чужой', 'Юлиана');
+  for (const t of ['один', 'два', 'три']) await api.addComment('tnd-05', t, 'Юлиана');
+  await api.addComment('tnd-06', 'чужой', 'Юлиана');
 });
 
 describe('CommentsDrawer', () => {
@@ -105,7 +105,7 @@ describe('CommentsDrawer', () => {
     fireEvent.mouseDown(icons[1]);
     fireEvent.click(icons[1]);
     expect(isOpen()).toBe(true);
-    const expected = await api.listComments('tnd-08');
+    const expected = await api.listComments('tnd-06');
     await waitFor(() => expect(within(drawer()).queryAllByTestId('comment')).toHaveLength(expected.length));
     expect(within(drawer()).queryAllByTestId('comment').map((n) => n.textContent)).not.toEqual(firstText);
   });
@@ -125,9 +125,9 @@ describe('CommentsDrawer', () => {
 describe('CommentThread', () => {
   it('lists messages oldest first and scrolls to the bottom', async () => {
     const spy = jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(777);
-    const expected = await api.listComments('tnd-07');
+    const expected = await api.listComments('tnd-05');
     expect(expected.map((m) => m.text)).toEqual(['один', 'два', 'три']);
-    wrap(<CommentThread tenderId="tnd-07" />);
+    wrap(<CommentThread tenderId="tnd-05" />);
     const items = await screen.findAllByTestId('comment');
     expect(items.map((n) => n.querySelector('div:last-child')?.textContent)).toEqual(expected.map((m) => m.text));
     await waitFor(() => expect(screen.getByTestId('comment-messages').scrollTop).toBe(777));
@@ -138,18 +138,18 @@ describe('CommentThread', () => {
     const spy = jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(100);
     wrap(
       <>
-        <Count id="tnd-07" active={false} onClick={() => undefined} />
-        <CommentThread tenderId="tnd-07" />
+        <Count id="tnd-05" active={false} onClick={() => undefined} />
+        <CommentThread tenderId="tnd-05" />
       </>,
     );
-    const before = (await api.listComments('tnd-07')).length;
+    const before = (await api.listComments('tnd-05')).length;
     await screen.findAllByRole('button', { name: `Комментарии: ${before}` });
     const input = screen.getByPlaceholderText('Написать комментарий') as HTMLTextAreaElement;
 
     fireEvent.change(input, { target: { value: 'первая\nстрока' } });
     fireEvent.keyDown(input, { key: 'Enter', shiftKey: true });
     expect(input.value).toBe('первая\nстрока'); // Shift+Enter is a newline, nothing sent
-    expect(await api.listComments('tnd-07')).toHaveLength(before);
+    expect(await api.listComments('tnd-05')).toHaveLength(before);
 
     fireEvent.change(input, { target: { value: 'новый комментарий' } });
     fireEvent.keyDown(input, { key: 'Enter' });
@@ -162,13 +162,13 @@ describe('CommentThread', () => {
   });
 
   it('does not send an empty message', async () => {
-    wrap(<CommentThread tenderId="tnd-07" />);
-    const before = (await api.listComments('tnd-07')).length;
+    wrap(<CommentThread tenderId="tnd-05" />);
+    const before = (await api.listComments('tnd-05')).length;
     await screen.findAllByTestId('comment');
     const input = screen.getByPlaceholderText('Написать комментарий');
     fireEvent.change(input, { target: { value: '   ' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(screen.getByRole('button', { name: 'Отправить' })).toBeDisabled();
-    expect(await api.listComments('tnd-07')).toHaveLength(before);
+    expect(await api.listComments('tnd-05')).toHaveLength(before);
   });
 });
