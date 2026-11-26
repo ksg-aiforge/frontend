@@ -1,0 +1,52 @@
+stages:
+  - build
+  - deploy
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+variables:
+  NAMESPACE: ai-forge
+  PROJECT_NAME: ai-forge-frontend
+  IMAGE_NAME: ai-forge-frontend
+  CHART_VERSION_SELECTEL: '0.1.7'
+  HELM_TIMEOUT: 5m
+  DOCKER_TAG: $CI_COMMIT_SHORT_SHA
+
+build_selectel:
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: ['']
+  stage: build
+  tags:
+    - selectel
+  variables:
+    DESTINATION: '$SCR_URL/limits-registry/$IMAGE_NAME:$DOCKER_TAG'
+  script:
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"$SCR_URL\":{\"auth\":\"$(printf "%s:%s" "$SCR_USER" "$SCR_PASS" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
+    - /kaniko/executor --cache=true --context "$CI_PROJECT_DIR" --dockerfile Dockerfile --destination "$DESTINATION"
+
+deploy_selectel:
+  image: mirror.gcr.io/dtzar/helm-kubectl:3.11.1
+  stage: deploy
+  tags:
+    - selectel
+  needs:
+    - build_selectel
+  resource_group: ai-forge-frontend
+  environment:
+    name: softline
+    url: https://softline.ksg.rocks
+  script:
+    - set -euo pipefail
+    - printf '%s' "$SCR_PASS" | helm registry login cr.selcloud.ru --username "$SCR_USER" --password-stdin
+    - >-
+      helm upgrade -i "$PROJECT_NAME" oci://cr.selcloud.ru/helm-chart/limits-chart
+      --namespace "$NAMESPACE"
+      --version "$CHART_VERSION_SELECTEL"
+      -f .helm/values.softline.yaml
+      --history-max 3 --atomic --timeout "$HELM_TIMEOUT"
+      --set-string "image.repository=$SCR_URL/limits-registry/$IMAGE_NAME"
+      --set-string "image.tag=$DOCKER_TAG"
