@@ -14,6 +14,8 @@ const nextConfig = {
   webpack: (config) => {
     // pdfjs-dist optionally requires the native `canvas`; the browser build does not need it.
     config.resolve.alias.canvas = false;
+    // Static Onest fonts for the КП pdf: imported as URLs, fetched on click.
+    config.module.rules.push({ test: /\.ttf$/, type: 'asset/resource' });
     return config;
   },
   async redirects() {

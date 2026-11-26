@@ -9,6 +9,7 @@ const config = createJestConfig({
     '^@/(.*)$': '<rootDir>/src/$1',
     // Font packages resolve to a .css entry that jest cannot parse.
     '^@fontsource(-variable)?/.+$': '<rootDir>/scripts/stubs/empty.js',
+    '\\.ttf$': '<rootDir>/scripts/stubs/file.js',
     '^react-pdf$': '<rootDir>/scripts/stubs/react-pdf.js',
   },
 });
