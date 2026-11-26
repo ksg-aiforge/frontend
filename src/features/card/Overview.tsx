@@ -1,0 +1,182 @@
+import { VisuallyHidden } from '@mantine/core';
+import { DeadlineCell } from '@/components/DeadlineCell';
+import { NmcCell } from '@/components/NmcCell';
+import { formatRub } from '@/domain/format';
+import { priorityOf } from '@/domain/priority';
+import { isHttpUrl } from '@/domain/url';
+import { useNow } from '@/hooks/useNow';
+import {
+  ADMISSION_CONDITION_LABEL,
+  ADMISSION_LABEL,
+  CONTRACT_FORMAT_LABEL,
+  PAYMENT_KIND_LABEL,
+  RECOMMENDATION_LABEL,
+  ru,
+  SCORE_CONDITION_LABEL,
+  SOURCE_LABEL,
+  VENDOR_LABEL,
+} from '@/i18n/ru';
+import type { TenderDetail } from '@/model/tender';
+import { DecisionControls } from './DecisionControls';
+import { cardText } from './strings';
+import classes from './card.module.css';
+
+const MARK = { yes: '✓', no: '✗', unknown: '?' } as const;
+type Verdict = keyof typeof MARK;
+
+function Verdicts({
+  testId,
+  rows,
+}: {
+  testId: string;
+  rows: { code: string; label: string; verdict: Verdict; note?: string }[];
+}) {
+  return (
+    <ul className={classes.verdicts}>
+      {rows.map((r) => (
+        <li key={r.code} title={r.note}>
+          <span className={classes.mark} data-testid={testId} data-verdict={r.verdict} aria-hidden="true">
+            {MARK[r.verdict]}
+          </span>
+          <VisuallyHidden>{ru.card.analysis.verdict[r.verdict]}</VisuallyHidden>
+          <span>{r.label}</span>
+          {r.note && <span className={classes.note}> — {r.note}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Fact({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
+  return (
+    <div className={classes.fact} data-wide={wide || undefined}>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+const days = (n: number | null) => (n === null ? cardText.info.none : cardText.info.days(n));
+
+/** Left block: everything known about the tender. Sub-title is the procurement title. */
+export function InfoBlock({ tender: t }: { tender: TenderDetail }) {
+  const now = useNow();
+  const i = cardText.info;
+  const payment = [
+    PAYMENT_KIND_LABEL[t.payment.kind],
+    t.payment.days !== null && i.paymentDays(t.payment.days),
+  ]
+    .filter(Boolean)
+    .join(', ');
+  return (
+    <section className={classes.block} data-testid="info-block" aria-label={t.title}>
+      <h2 className={classes.subTitle} title={t.title}>
+        {t.title}
+      </h2>
+      <dl className={classes.facts}>
+        <Fact label={i.customer} wide>
+          {t.customer.name}
+          {t.customer.region ? <span className={classes.note}> · {t.customer.region}</span> : null}
+        </Fact>
+        <Fact label={i.nmc}>
+          <NmcCell nmc={t.nmc} />
+        </Fact>
+        <Fact label={i.deadline}>
+          <DeadlineCell deadlineAt={t.deadlineAt} verified={t.deadlineTzVerified} mayExtend={t.mayExtend} now={now} />
+        </Fact>
+        <Fact label={i.payment}>
+          <span title={t.payment.basis ?? t.paymentTerms ?? undefined}>{payment}</span>
+        </Fact>
+        <Fact label={i.delivery}>{days(t.requiredDeliveryDays)}</Fact>
+        <Fact label={i.contract}>{CONTRACT_FORMAT_LABEL[t.contractFormat]}</Fact>
+        <Fact label={i.vendors}>{t.vendors.map((v) => VENDOR_LABEL[v]).join(', ') || i.none}</Fact>
+        <Fact label={i.listings} wide>
+          <span className={classes.inline}>
+            {t.listings.map((l) => {
+              const label = `${SOURCE_LABEL[l.source]} ${l.number}`;
+              return isHttpUrl(l.url) ? (
+                <a key={`${l.source}-${l.number}`} href={l.url} target="_blank" rel="noopener noreferrer">
+                  {label}
+                </a>
+              ) : (
+                <span key={`${l.source}-${l.number}`}>{label}</span>
+              );
+            })}
+          </span>
+        </Fact>
+        <Fact label={`${i.items} (${t.items.length})`} wide>
+          <ul className={classes.items} data-testid="items-scroll" tabIndex={0}>
+            {t.items.map((it, k) => (
+              <li key={k}>
+                {it.name} <span className={classes.note}>— {it.qty} {it.unit}</span>
+              </li>
+            ))}
+          </ul>
+        </Fact>
+      </dl>
+    </section>
+  );
+}
+
+/** Right block: «Анализ» with the score digit, verdicts, risks, recommendation, decision, matched items. */
+export function AnalysisBlock({ tender: t }: { tender: TenderDetail }) {
+  const a = cardText.analysis;
+  const matched = t.items.filter((it) => it.catalogMatch);
+  return (
+    <section className={classes.block} data-testid="analysis-block" aria-label={a.title}>
+      <div className={classes.analysisHead}>
+        <h2 className={classes.subTitle}>{a.title}</h2>
+        <span className={classes.score} data-priority={priorityOf(t.score)} data-testid="score-digit">
+          {t.score === null ? ru.list.scoreNone : `${t.score}/5`}
+        </span>
+      </div>
+      {t.scoreExplanation && <p className={classes.explanation}>{t.scoreExplanation}</p>}
+      <h3 className={classes.minorTitle}>{a.scoreConditions}</h3>
+      <Verdicts testId="score-mark" rows={t.scoreConditions.map((c) => ({ ...c, label: SCORE_CONDITION_LABEL[c.code] }))} />
+      <h3 className={classes.minorTitle}>
+        {a.admission}: {ADMISSION_LABEL[t.admission.state]}
+      </h3>
+      {t.admission.reason && <p className={classes.explanation}>{t.admission.reason}</p>}
+      <Verdicts
+        testId="admission-mark"
+        rows={t.admission.conditions.map((c) => ({ ...c, label: ADMISSION_CONDITION_LABEL[c.code] }))}
+      />
+      <p className={classes.line}>
+        <span className={classes.note}>{a.recommendation}: </span>
+        {RECOMMENDATION_LABEL[t.recommendation]}
+        {t.risks.length > 0 && (
+          <>
+            <span className={classes.note}> · {a.risks}: </span>
+            {t.risks.join('; ')}
+          </>
+        )}
+      </p>
+      <DecisionControls tender={t} />
+      <h3 className={classes.minorTitle}>{a.matched}</h3>
+      {matched.length === 0 ? (
+        <p className={classes.line}>
+          <span className={classes.note}>{a.noMatched}</span>
+        </p>
+      ) : (
+        <ul className={classes.items} data-testid="matched-items">
+          {matched.map((it, k) => (
+            <li key={k}>
+              {it.catalogMatch!.sku} · {it.catalogMatch!.name}{' '}
+              <span className={classes.note}>· {formatRub(it.catalogMatch!.priceRub, 'known')}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Обзор: both blocks; stacked below 1440 px of window width, side by side from 1440 px (card.module.css). */
+export function Overview({ tender }: { tender: TenderDetail }) {
+  return (
+    <div className={classes.overview} data-testid="overview">
+      <InfoBlock tender={tender} />
+      <AnalysisBlock tender={tender} />
+    </div>
+  );
+}

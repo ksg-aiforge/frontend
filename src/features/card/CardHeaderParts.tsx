@@ -1,0 +1,33 @@
+import { isHttpUrl } from '@/domain/url';
+import type { TenderDetail } from '@/model/tender';
+import { ContextTitle } from '@/ui/common-layout/context-title';
+import { cardText } from './strings';
+import classes from './card.module.css';
+
+/** The listing the header points to: the first one with a safe http(s) URL. */
+export const originalListing = (t: Pick<TenderDetail, 'listings'>) =>
+  t.listings.find((l) => isHttpUrl(l.url));
+
+/** «Номер …» and the «Оригинал на площадке» link. Non-http(s) URLs are never rendered as links. */
+export function CardTitle({ tender }: { tender: TenderDetail }) {
+  const original = originalListing(tender);
+  return (
+    <ContextTitle
+      label={cardText.number}
+      value={tender.listings[0].number}
+      extra={
+        original ? (
+          <a
+            className={classes.originalLink}
+            href={original.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="original-link"
+          >
+            {cardText.original}
+          </a>
+        ) : null
+      }
+    />
+  );
+}

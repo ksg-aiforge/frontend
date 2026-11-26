@@ -1,69 +1,173 @@
-.layout {
+/* Card (Dealmate request card): two flex halves under the header, each with its own strip. */
+.split {
   display: flex;
-  gap: 24px;
-  align-items: flex-start;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
 }
-.main {
-  flex: 1;
+.left {
+  flex: 1 1 0;
   min-width: 0;
-}
-.side {
-  position: sticky;
-  top: 16px;
-  width: 320px;
-  flex: none;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 16px;
-  background: #fff;
-  border: 1px solid var(--color-line);
-  border-radius: 8px;
+  min-height: 0;
+  background: var(--mantine-color-surface-2);
+  border-right: 1px solid var(--mantine-color-line-3);
 }
-.label {
-  font-size: var(--mantine-font-size-xs);
-  color: var(--color-ink-muted);
-  margin-bottom: 4px;
-}
-.title {
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-.meta {
+.right {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--mantine-color-surface-1);
+}
+.strip {
+  flex: none;
+  box-sizing: border-box;
+  height: 52px;
+  display: flex;
   align-items: center;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--mantine-color-line-3);
 }
-.dl {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 8px 16px;
+.proposalBody {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+}
+
+.originalLink {
+  font: 400 13px/1.35 var(--mantine-font-family);
+  color: var(--mantine-color-ink-9);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.originalLink:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Обзор: stacked below 1440 px of window width, side by side from 1440 px (Amendment A, item 10). */
+.overview {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto; /* only a fallback for very long content */
+  box-sizing: border-box;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--mantine-color-ink-9);
+}
+.block {
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--mantine-color-surface-0);
+  border: 1px solid var(--mantine-color-line-3);
+  border-radius: 12px;
+}
+@media (min-width: 1440px) {
+  .overview {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+  .block {
+    flex: 1 1 0;
+  }
+}
+.subTitle {
+  margin: 0 0 8px;
+  font: 600 14px/1.3 var(--mantine-font-family);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.analysisHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.analysisHead .subTitle {
   margin: 0;
-  font-size: var(--mantine-font-size-sm);
 }
-.dl dt {
-  color: var(--color-ink-muted);
+.minorTitle {
+  margin: 10px 0 4px;
+  font: 600 12px/1.3 var(--mantine-font-family);
+  color: var(--mantine-color-ink-4);
 }
-.dl dd {
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+}
+@media (min-width: 1440px) {
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.fact {
+  min-width: 0;
+}
+.fact[data-wide] {
+  grid-column: 1 / -1;
+}
+.fact dt {
+  font-size: 11.5px;
+  color: var(--mantine-color-ink-4);
+}
+.fact dd {
   margin: 0;
   overflow-wrap: anywhere;
 }
-.section {
-  margin-top: 24px;
+.inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 72px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.note {
+  color: var(--mantine-color-ink-4);
+}
+.explanation {
+  margin: 0 0 4px;
+  color: var(--mantine-color-ink-3);
+}
+.line {
+  margin: 8px 0 0;
 }
 .verdicts {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: var(--mantine-font-size-sm);
+  flex-wrap: wrap;
+  gap: 2px 14px;
+}
+.verdicts li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
 }
 .mark {
-  display: inline-block;
-  width: 20px;
   font-weight: 700;
 }
 .mark[data-verdict='yes'] {
@@ -75,51 +179,76 @@
 .mark[data-verdict='unknown'] {
   color: var(--tag-pending-text);
 }
-.note {
-  color: var(--color-ink-muted);
-}
-.itemsScroll {
-  max-height: 360px;
-  overflow: auto;
-  border: 1px solid var(--color-line);
-  border-radius: 8px;
-}
-.items {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--mantine-font-size-sm);
-}
-.items th,
-.items td {
-  padding: 6px 8px;
-  text-align: left;
-  border-bottom: 1px solid var(--color-line);
-  vertical-align: top;
-}
-.items th {
-  position: sticky;
-  top: 0;
-  background: #fff;
-}
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+
+.decision {
+  margin-top: 8px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: var(--mantine-font-size-sm);
+  gap: 6px;
 }
-.entry {
-  padding: 8px 12px;
-  border: 1px solid var(--color-line);
-  border-radius: 8px;
+.decisionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+.decisionState {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-.entryMeta {
-  font-size: var(--mantine-font-size-xs);
-  color: var(--color-ink-muted);
+.decisionButtons {
+  display: flex;
+  gap: 6px;
+  flex: none;
 }
-.commentText {
-  white-space: pre-wrap;
+.reasonRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
+.reasonRow > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Документы */
+.docs {
+  flex: 1 1 0;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.docsEmpty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.chosenFile {
+  display: inline-block;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--mantine-color-ink-4);
+}
+
+/* Score 0-5 beside «Анализ» (same colours as the list's priority tag). */
+.score {
+  display: inline-block;
+  min-width: 40px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-weight: 600;
+  font-size: 13px;
+  text-align: center;
+}
+.score[data-priority='high'] { background: var(--tag-high-bg); color: var(--tag-high-text); }
+.score[data-priority='medium'] { background: var(--tag-medium-bg); color: var(--tag-medium-text); }
+.score[data-priority='low'] { background: var(--tag-low-bg); color: var(--tag-low-text); }
+.score[data-priority='pending'] { background: var(--tag-pending-bg); color: var(--tag-pending-text); }

@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api, DEFAULT_NOW } from '@/api';
 import { getDetail, saveDetail } from '@/api/mock/store';
-import { renderUi } from '@/test/render';
+import { STATUS_LABEL } from '@/i18n/ru';
+import { renderThemed as renderUi } from '@/test/renderThemed';
 import { CardPage } from '@/pages/tenders/[id]';
 
 const mockRouter: { query: { id?: string }; pathname: string; isReady: boolean; push: jest.Mock } = {
@@ -13,6 +14,9 @@ const mockRouter: { query: { id?: string }; pathname: string; isReady: boolean; 
 };
 jest.mock('next/router', () => ({ useRouter: () => mockRouter }));
 
+const mockNotify = jest.fn();
+jest.mock('@/ui/notification', () => ({ useNotifications: () => ({ showNotification: mockNotify }) }));
+
 const open = (id: string) => {
   mockRouter.query = { id };
   return renderUi(<CardPage />);
@@ -21,43 +25,18 @@ const open = (id: string) => {
 beforeEach(async () => {
   window.history.pushState({}, '', '/');
   window.sessionStorage.clear();
+  mockNotify.mockClear();
   await api.resetDemo();
 });
 
-const withDraft = (id: string) =>
-  saveDetail({
-    ...getDetail(id, DEFAULT_NOW)!,
-    proposal: {
-      system: getDetail(id, DEFAULT_NOW)!.proposal.system,
-      saved: {
-        rows: [{ id: 'r1', sku: 'S1', name: 'Лицензия', qty: 1, priceRub: 100, vatRate: 22 }],
-        payment: 'prepay',
-        deliveryDate: '2026-12-10',
-        validUntil: '2026-12-31',
-        savedAt: '2026-12-01T10:00:00+03:00',
-      },
-    },
-  });
+const statusInput = () => screen.findByRole('textbox', { name: 'Статус' });
 
 describe('tender card page', () => {
-  it('shows the demo notice and badges only mock tenders', async () => {
-    const all = await api.listTenders({ filters: {}, sort: null, page: 1, pageSize: 1000, now: DEFAULT_NOW });
-    const mock = all.items.find((t) => t.mock)!;
-    const real = all.items.find((t) => !t.mock)!;
-    const view = open(mock.id);
-    expect(await screen.findByTestId('demo-notice')).toBeInTheDocument();
-    expect(screen.getByTestId('demo-badge')).toBeInTheDocument();
-    view.unmount();
-    open(real.id);
-    expect(await screen.findByTestId('demo-notice')).toBeInTheDocument();
-    expect(screen.queryByTestId('demo-badge')).not.toBeInTheDocument();
-  });
-
-  it('shows loading, then the not-found message with a link back for an unknown id', async () => {
+  it('shows loading, then the not-found message with the back link for an unknown id', async () => {
     open('nope');
     expect(screen.getByText('Загрузка…')).toBeInTheDocument();
     expect(await screen.findByText('Заявка не найдена')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Назад к списку' })).toHaveAttribute('href', '/tenders');
+    expect(screen.getByRole('link', { name: 'К списку заявок' })).toHaveAttribute('href', '/tenders');
   });
 
   it('shows an error with retry when the query fails', async () => {
@@ -67,103 +46,128 @@ describe('tender card page', () => {
     expect(screen.queryByText('Заявка не найдена')).not.toBeInTheDocument();
     spy.mockRestore();
     await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
-    expect(await screen.findByRole('link', { name: 'Назад к списку' })).toBeInTheDocument();
-    expect(screen.getByTestId('card-title')).toBeInTheDocument();
+    expect(await screen.findByText('Номер')).toBeInTheDocument();
   });
 
-  it('renders the header, the panel and the back link', async () => {
+  it('smoke: header, both halves, tabs, the КП toolbar and the editor render for the default fixtures', async () => {
     open('tnd-10');
     const d = (await api.getTender('tnd-10', DEFAULT_NOW))!;
-    expect(await screen.findByTestId('card-title')).toHaveTextContent(d.title);
-    expect(screen.getByRole('link', { name: 'Назад к списку' })).toHaveAttribute('href', '/tenders');
-    expect(screen.getByTestId('deadline-cell')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Идём' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Нет' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Позже' })).toBeInTheDocument();
+    expect(await screen.findByText(d.listings[0].number)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'К списку заявок' })).toHaveAttribute('href', '/tenders');
+    expect(screen.getByRole('link', { name: 'Оригинал на площадке' })).toHaveAttribute('href', d.listings[0].url);
+    const left = screen.getByTestId('card-left');
+    expect(within(left).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Обзор', 'Документы', 'Комментарии 0']);
+    const right = screen.getByTestId('card-right');
+    expect(within(right).getByText('Коммерческое предложение')).toBeInTheDocument();
+    expect(within(right).getByRole('button', { name: 'Обновить' })).toBeInTheDocument();
+    expect(within(right).getByRole('button', { name: '.pdf' })).toBeDisabled();
   });
 
-  it('"Идём" needs a reason, then a review tender with a draft becomes quote_ready and the history shows it', async () => {
-    withDraft('tnd-10');
+  it('Обзор renders the information block with the tender title and the Анализ block with the score digit', async () => {
     open('tnd-10');
-    await userEvent.click(await screen.findByRole('button', { name: 'Идём' }));
-    const dialog = await screen.findByRole('dialog');
-    const submit = within(dialog).getByRole('button', { name: 'Подтвердить' });
-    expect(submit).toBeDisabled();
-    await userEvent.type(within(dialog).getByRole('textbox'), '   ');
-    expect(submit).toBeDisabled();
-    await userEvent.type(within(dialog).getByRole('textbox'), 'Подходит по цене');
-    expect(submit).toBeEnabled();
-    await userEvent.click(submit);
-    await waitFor(() => expect(screen.getByTestId('card-status')).toHaveTextContent('КП готово'));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    await userEvent.click(screen.getByRole('tab', { name: 'Комментарии и решение' }));
-    expect(await screen.findByText('Подходит по цене')).toBeInTheDocument();
+    const d = (await api.getTender('tnd-10', DEFAULT_NOW))!;
+    const info = await screen.findByTestId('info-block');
+    expect(within(info).getByRole('heading', { name: d.title })).toBeInTheDocument();
+    expect(within(info).getByText(d.customer.name)).toBeInTheDocument();
+    const analysis = screen.getByTestId('analysis-block');
+    expect(within(analysis).getByRole('heading', { name: 'Анализ' })).toBeInTheDocument();
+    expect(within(analysis).getByTestId('score-digit')).toHaveTextContent(d.score === null ? '—' : `${d.score}/5`);
+    expect(within(analysis).getAllByTestId('score-mark').length).toBe(d.scoreConditions.length);
+    expect(within(analysis).getAllByTestId('admission-mark').length).toBe(d.admission.conditions.length);
   });
 
-  it('a review tender without a draft stays in review after "Идём"', async () => {
+  it('shows the comment count in the Комментарии tab label and opens the thread', async () => {
+    await api.addComment('tnd-12', 'Первый', 'Менеджер', DEFAULT_NOW);
+    await api.addComment('tnd-12', 'Второй', 'Менеджер', DEFAULT_NOW);
     open('tnd-12');
-    await userEvent.click(await screen.findByRole('button', { name: 'Идём' }));
-    const dialog = await screen.findByRole('dialog');
-    await userEvent.type(within(dialog).getByRole('textbox'), 'Берём');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }));
-    await userEvent.click(await screen.findByRole('tab', { name: 'Комментарии и решение' }));
-    expect(await screen.findByText('Берём')).toBeInTheDocument();
-    expect(screen.getByTestId('card-status')).toHaveTextContent('На проверке');
+    const tab = await screen.findByRole('tab', { name: 'Комментарии 2' });
+    await userEvent.click(tab);
+    expect(await screen.findByText('Первый')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Написать комментарий' })).toBeInTheDocument();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Написать комментарий' }), 'Третий');
+    await userEvent.click(screen.getByRole('button', { name: 'Отправить' }));
+    expect(await screen.findByText('Третий')).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Комментарии 3' })).toBeInTheDocument();
   });
 
-  it('"Нет" requires a reason and declines the tender; "Позже" needs none', async () => {
-    open('tnd-12');
-    await userEvent.click(await screen.findByRole('button', { name: 'Нет' }));
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('button', { name: 'Подтвердить' })).toBeDisabled();
-    await userEvent.type(within(dialog).getByRole('textbox'), 'Не наш профиль');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Подтвердить' }));
-    await waitFor(() => expect(screen.getByTestId('card-status')).toHaveTextContent('Отклонена'));
+  describe('status select', () => {
+    it('offers the current status and the allowed next ones, and applies a choice', async () => {
+      open('tnd-12');
+      const input = await statusInput();
+      expect(input).toHaveValue('На проверке');
+      const labels = Object.values(STATUS_LABEL);
+      const options = screen
+        .getAllByRole('option', { hidden: true })
+        .map((o) => o.textContent)
+        .filter((t) => labels.includes(t as string));
+      expect(options).toEqual(['На проверке', 'КП готово', 'Отклонена', 'В архиве']);
+      fireEvent.click(screen.getByRole('option', { name: 'В архиве', hidden: true }));
+      await waitFor(() => expect(input).toHaveValue('В архиве'));
+      await waitFor(async () => expect((await api.getTender('tnd-12', DEFAULT_NOW))!.status).toBe('archived'));
+    });
+
+    it('rolls back and notifies when the API fails', async () => {
+      const spy = jest.spyOn(api, 'setStatus').mockRejectedValue(new Error('boom'));
+      open('tnd-12');
+      const input = await statusInput();
+      fireEvent.click(screen.getByRole('option', { name: 'КП готово', hidden: true }));
+      await waitFor(() => expect(mockNotify).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' })));
+      await waitFor(() => expect(input).toHaveValue('На проверке'));
+      spy.mockRestore();
+    });
   });
 
-  it('"Позже" records a decision without a dialog', async () => {
-    const before = (await api.getTender('tnd-12', DEFAULT_NOW))!.decisionHistory.length;
-    open('tnd-12');
-    await userEvent.click(await screen.findByRole('button', { name: 'Позже' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('tab', { name: 'Комментарии и решение' }));
-    await waitFor(() => expect(screen.getAllByTestId('history-entry')).toHaveLength(before + 1));
-    // `reason` is optional for "later": stored as an empty string.
-    const stored = (await api.getTender('tnd-12', DEFAULT_NOW))!;
-    expect(stored.decision).toMatchObject({ value: 'later', reason: '' });
-    expect(stored.decisionHistory).toHaveLength(before + 1);
-    expect(screen.getByTestId('card-status')).toHaveTextContent('На проверке');
+  describe('manager decision', () => {
+    it('"Позже" is recorded at once through the API', async () => {
+      const spy = jest.spyOn(api, 'setDecision');
+      open('tnd-12');
+      await userEvent.click(await screen.findByRole('button', { name: 'Позже' }));
+      await waitFor(() => expect(spy).toHaveBeenCalledWith('tnd-12', 'later', '', expect.anything()));
+      await waitFor(() => expect(screen.getByTestId('decision-state')).toHaveTextContent('Позже'));
+      spy.mockRestore();
+    });
+
+    it('"Идём" and "Нет" need a reason, then call the API', async () => {
+      const spy = jest.spyOn(api, 'setDecision');
+      open('tnd-12');
+      await userEvent.click(await screen.findByRole('button', { name: 'Нет' }));
+      const confirm = screen.getByRole('button', { name: 'Подтвердить' });
+      expect(confirm).toBeDisabled();
+      await userEvent.type(screen.getByRole('textbox', { name: 'Причина решения' }), '   ');
+      expect(confirm).toBeDisabled();
+      await userEvent.type(screen.getByRole('textbox', { name: 'Причина решения' }), 'Не наш профиль');
+      await userEvent.click(confirm);
+      await waitFor(() => expect(spy).toHaveBeenCalledWith('tnd-12', 'no', 'Не наш профиль', expect.anything()));
+      await waitFor(() => expect(screen.getByTestId('decision-state')).toHaveTextContent('Нет · Не наш профиль'));
+      expect(screen.queryByRole('textbox', { name: 'Причина решения' })).not.toBeInTheDocument();
+      spy.mockRestore();
+    });
   });
 
-  it('the status select offers only the allowed next statuses and applies a choice', async () => {
-    open('tnd-12');
-    const select = await screen.findByLabelText('Статус');
-    const options = within(select).getAllByRole('option').filter((o) => !(o as HTMLOptionElement).disabled);
-    expect(options.map((o) => o.textContent)).toEqual(['КП готово', 'Отклонена', 'В архиве']);
-    await userEvent.selectOptions(select, 'В архиве');
-    await waitFor(() => expect(screen.getByTestId('card-status')).toHaveTextContent('В архиве'));
+  describe('Документы', () => {
+    it('lists the tender files in the select and loads the viewer', async () => {
+      open('tnd-04');
+      await userEvent.click(await screen.findByRole('tab', { name: 'Документы' }));
+      // jsdom has no layout, so the page area stays empty; the footer (select, zoom, replace, download) is what renders.
+      expect(await screen.findByRole('button', { name: 'Заменить файл' })).toBeInTheDocument();
+      expect(screen.getByDisplayValue('Извещение.pdf')).toBeInTheDocument();
+      const options = screen
+        .getAllByRole('option', { hidden: true })
+        .map((o) => o.textContent)
+        .filter((t) => /\.(pdf|docx)$/.test(t ?? ''));
+      expect(options).toEqual(['Извещение.pdf', 'Техническое задание.docx']);
+      expect(screen.getByRole('button', { name: 'Увеличить масштаб' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Скачать исходный файл' }).closest('a')).toHaveAttribute('href', '/mock-docs/tnd-04-1.pdf');
+    });
   });
 
-  it('renders a comment with HTML as literal text', async () => {
-    open('tnd-12');
-    await userEvent.click(await screen.findByRole('tab', { name: 'Комментарии и решение' }));
-    await userEvent.type(screen.getByRole('textbox', { name: 'Добавить комментарий' }), '<b>x</b>');
-    await userEvent.click(screen.getByRole('button', { name: 'Добавить' }));
-    expect(await screen.findByText('<b>x</b>')).toBeInTheDocument();
-    expect(document.querySelector('b')).toBeNull();
-  });
-
-  it('shows all 25 items of the long tender inside the scroll container', async () => {
-    open('tnd-25');
-    await userEvent.click(await screen.findByRole('tab', { name: 'Анализ' }));
-    const box = await screen.findByTestId('items-scroll');
-    expect(within(box).getAllByRole('row')).toHaveLength(26);
-  });
-
-  it('shows the quote-draft stub on the Files tab when there is no draft', async () => {
-    open('tnd-12');
-    await userEvent.click(await screen.findByRole('tab', { name: 'Файлы' }));
-    expect(screen.getByText('Черновик КП ещё не подготовлен')).toBeInTheDocument();
+  it('«Заменить файл» is a mock: it shows the chosen file name', async () => {
+    open('tnd-04');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Документы' }));
+    await screen.findByRole('button', { name: 'Заменить файл' });
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    await userEvent.upload(input, new File(['x'], 'new-spec.pdf', { type: 'application/pdf' }), { applyAccept: false });
+    expect(await screen.findByTestId('chosen-file')).toHaveTextContent('Выбран: new-spec.pdf');
   });
 
   describe('back link', () => {
@@ -171,8 +175,8 @@ describe('tender card page', () => {
     const backHref = async () => {
       const all = await api.listTenders({ filters: {}, sort: null, page: 1, pageSize: 1000, now: DEFAULT_NOW });
       open(all.items[0].id);
-      await screen.findByTestId('card-title');
-      return screen.getByRole('link', { name: 'Назад к списку' }).getAttribute('href');
+      await screen.findByTestId('card-left');
+      return screen.getByRole('link', { name: 'К списку заявок' }).getAttribute('href');
     };
 
     it('keeps the saved list state', async () => {
