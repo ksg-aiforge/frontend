@@ -9,16 +9,15 @@ const config = createJestConfig({
     '^@/(.*)$': '<rootDir>/src/$1',
     // Font packages resolve to a .css entry that jest cannot parse.
     '^@fontsource-variable/.+$': '<rootDir>/scripts/stubs/empty.js',
-    // redux (via react-dnd) pulls the ESM build of the babel helpers.
-    '^@babel/runtime/helpers/esm/(.*)$': '@babel/runtime/helpers/$1',
+    '^react-pdf$': '<rootDir>/scripts/stubs/react-pdf.js',
   },
 });
 
-// react-dnd and friends ship ESM only; let babel-jest transform them.
+// react-dnd, dnd-core and the per-icon tabler files (modularizeImports) are ESM only; let babel-jest transform them.
 module.exports = async () => {
   const resolved = await config();
   resolved.transformIgnorePatterns = [
-    '/node_modules/(?!.*(react-dnd|dnd-core|@react-dnd|redux))',
+    'node_modules/(?!(\\.pnpm/)?(react-dnd|dnd-core|@react-dnd|redux|@babel[+/]runtime|@tabler[+/]icons-react))',
     '^.+\\.module\\.(css|sass|scss)$',
   ];
   return resolved;

@@ -1,20 +1,15 @@
 import type { CSSProperties, MantineThemeOverride } from '@mantine/core';
 import { DEALMATE_COLORS, DEALMATE_SHADOWS, LEGACY_COLORS, NEUTRALS } from './tokens';
-import { SwitchTheme } from '../switch/switch';
 import { CheckboxTheme } from '../checkbox/checkbox';
-import { RadioTheme } from '../radio/radio';
 import { PopoverTheme } from '../popover/popover';
 import { ModalTheme } from '../modal';
-import { MenuTheme } from '../menu';
 import { InputTheme } from '../input/input';
 import { ButtonTheme } from '../button';
 import { TooltipTheme } from '../tooltip/tooltip';
 import { SelectTheme } from '../select';
-import { AutocompleteTheme } from '../autocomplete';
 import { TextAreaTheme } from '../text-area';
 import { TabsTheme } from '../tabs';
 import { SegmentedControlTheme } from '../segmented-control/segmented-control';
-import { AccordionTheme } from '../accordion';
 import { NumberInputTheme } from '../number-input';
 import { DatePickerInputTheme } from '../date-picker-input';
 import { DropzoneTheme } from '../dropzone';
@@ -23,8 +18,6 @@ import {
   NotificationsTheme,
 } from '../notification/notification';
 import { MultiSelectCheckboxTheme } from '../multi-select-checkbox';
-import { HoverCardTheme } from '../hover-card';
-import { TagsInputTheme } from '../tags-input';
 
 // Deviation from Dealmate: Onest comes from @fontsource-variable/onest (family
 // 'Onest Variable'), not from self-hosted /assets/fonts files, so it ships in the bundle.
@@ -94,21 +87,16 @@ export const theme: MantineThemeOverride & {
     },
   },
   components: {
-    Autocomplete: AutocompleteTheme,
-    Switch: SwitchTheme,
     Checkbox: CheckboxTheme,
-    Radio: RadioTheme,
     Popover: PopoverTheme,
     Modal: ModalTheme,
     Tooltip: TooltipTheme,
-    Menu: MenuTheme,
     TextInput: InputTheme,
     Button: ButtonTheme,
     Select: SelectTheme,
     Textarea: TextAreaTheme,
     Tabs: TabsTheme,
     SegmentedControl: SegmentedControlTheme,
-    Accordion: AccordionTheme,
     NumberInput: NumberInputTheme,
     DatePickerInput: DatePickerInputTheme,
     Dropzone: DropzoneTheme,
@@ -116,8 +104,6 @@ export const theme: MantineThemeOverride & {
     Notifications: NotificationsTheme,
     Combobox: MultiSelectCheckboxTheme,
     PasswordInput: InputTheme,
-    HoverCard: HoverCardTheme,
-    TagsInput: TagsInputTheme,
     // DatePicker: DatePickerTheme,
   },
 };
