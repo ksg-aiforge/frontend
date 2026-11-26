@@ -1,0 +1,82 @@
+import { applyFilters } from '@/domain/filters';
+import { counters } from '@/domain/counters';
+import { sortTenders } from '@/domain/queue';
+import { allowedNextStatuses, nextStatusOnDecision } from '@/domain/status';
+import type { DecisionValue, TenderDetail, TenderStatus, TenderSummary } from '@/model/tender';
+import { DEFAULT_NOW } from '../clock';
+import type { ListQuery, ListResult, TenderApi } from '../types';
+import { allDetails, getDetail, resetStore, saveDetail } from './store';
+
+const DEMO_USER = 'Менеджер';
+
+function toSummary(d: TenderDetail): TenderSummary {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { items, files, comments, decisionHistory, quoteDraft, ...summary } = d;
+  return summary;
+}
+
+function need(id: string): TenderDetail {
+  const d = getDetail(id);
+  if (!d) throw new Error(`Tender not found: ${id}`);
+  return d;
+}
+
+let seq = 0;
+
+export const mockApi: TenderApi = {
+  async listTenders(q: ListQuery): Promise<ListResult> {
+    const now = q.now ?? DEFAULT_NOW;
+    const all = allDetails().map(toSummary);
+    const filtered = applyFilters(all, q.filters, now);
+    const sorted = sortTenders(filtered, q.sort, now);
+    const start = (Math.max(1, q.page) - 1) * q.pageSize;
+    return {
+      items: sorted.slice(start, start + q.pageSize),
+      total: sorted.length,
+      // Counters describe the whole queue, independent of the current filters.
+      counters: counters(all, now),
+    };
+  },
+
+  async getTender(id: string) {
+    return getDetail(id);
+  },
+
+  async setDecision(id: string, value: DecisionValue, reason: string) {
+    const d = need(id);
+    const decision = { value, reason, at: new Date().toISOString(), by: DEMO_USER };
+    const next: TenderDetail = {
+      ...d,
+      decision,
+      decisionHistory: [...d.decisionHistory, decision],
+      status: nextStatusOnDecision(d.status, value, !!d.quoteDraft),
+    };
+    saveDetail(next);
+    return next;
+  },
+
+  async setStatus(id: string, s: TenderStatus) {
+    const d = need(id);
+    if (!allowedNextStatuses(d.status).includes(s)) {
+      throw new Error(`Transition ${d.status} -> ${s} is not allowed`);
+    }
+    const next = { ...d, status: s };
+    saveDetail(next);
+    return next;
+  },
+
+  async addComment(id: string, text: string, author: string) {
+    const d = need(id);
+    const trimmed = text.trim();
+    if (!trimmed) throw new Error('Comment is empty');
+    const at = new Date().toISOString();
+    const comment = { id: `c-${Date.now().toString(36)}-${seq++}`, author, at, text: trimmed };
+    const next = { ...d, comments: [...d.comments, comment] };
+    saveDetail(next);
+    return next;
+  },
+
+  async resetDemo() {
+    resetStore();
+  },
+};

@@ -1,0 +1,169 @@
+[
+  {
+    "customer": {
+      "name": "ООО Заказчик"
+    },
+    "nmc": {
+      "amountRub": 100000,
+      "vat": "incl"
+    },
+    "publishedAt": "2026-12-01T10:00:00+03:00",
+    "deadlineTzVerified": true,
+    "mayExtend": false,
+    "status": "new",
+    "vendors": [
+      "kaspersky"
+    ],
+    "payment": {
+      "kind": "prepay",
+      "days": 5
+    },
+    "paymentTerms": null,
+    "contractFormat": "by_invoice",
+    "hasTechSpec": false,
+    "smbOnly": false,
+    "simplifiedSubmission": true,
+    "softwareSubject": true,
+    "lotNumber": null,
+    "offerValidityDays": null,
+    "requiredDeliveryDays": 5,
+    "deliveryDaysConfirmed": 2,
+    "quotePrep": "not_started",
+    "mock": true,
+    "id": "tmp-1",
+    "title": "Временная закупка 1",
+    "listings": [
+      {
+        "source": "tektorg",
+        "number": "1",
+        "url": "https://example.test/1"
+      }
+    ],
+    "deadlineAt": "2026-12-02T20:00:00+03:00"
+  },
+  {
+    "customer": {
+      "name": "ООО Заказчик"
+    },
+    "nmc": {
+      "amountRub": 100000,
+      "vat": "incl"
+    },
+    "publishedAt": "2026-12-01T10:00:00+03:00",
+    "deadlineTzVerified": true,
+    "mayExtend": false,
+    "status": "new",
+    "vendors": [
+      "kaspersky"
+    ],
+    "payment": {
+      "kind": "prepay",
+      "days": 5
+    },
+    "paymentTerms": null,
+    "contractFormat": "by_invoice",
+    "hasTechSpec": false,
+    "smbOnly": false,
+    "simplifiedSubmission": true,
+    "softwareSubject": true,
+    "lotNumber": null,
+    "offerValidityDays": null,
+    "requiredDeliveryDays": 5,
+    "deliveryDaysConfirmed": 2,
+    "quotePrep": "not_started",
+    "mock": true,
+    "id": "tmp-2",
+    "title": "Временная закупка 2",
+    "listings": [
+      {
+        "source": "tektorg",
+        "number": "2",
+        "url": "https://example.test/2"
+      }
+    ],
+    "deadlineAt": "2026-12-10T12:00:00+03:00"
+  },
+  {
+    "customer": {
+      "name": "ООО Заказчик"
+    },
+    "nmc": {
+      "amountRub": 100000,
+      "vat": "incl"
+    },
+    "publishedAt": "2026-12-01T10:00:00+03:00",
+    "deadlineTzVerified": true,
+    "mayExtend": false,
+    "status": "submitted",
+    "vendors": [
+      "kaspersky"
+    ],
+    "payment": {
+      "kind": "prepay",
+      "days": 5
+    },
+    "paymentTerms": null,
+    "contractFormat": "by_invoice",
+    "hasTechSpec": false,
+    "smbOnly": false,
+    "simplifiedSubmission": true,
+    "softwareSubject": true,
+    "lotNumber": null,
+    "offerValidityDays": null,
+    "requiredDeliveryDays": 5,
+    "deliveryDaysConfirmed": 2,
+    "quotePrep": "not_started",
+    "mock": true,
+    "id": "tmp-3",
+    "title": "Временная закупка 3",
+    "listings": [
+      {
+        "source": "tektorg",
+        "number": "3",
+        "url": "https://example.test/3"
+      }
+    ],
+    "deadlineAt": "2026-12-12T12:00:00+03:00"
+  },
+  {
+    "customer": {
+      "name": "ООО Заказчик"
+    },
+    "nmc": {
+      "amountRub": 0
+    },
+    "publishedAt": "2026-12-01T10:00:00+03:00",
+    "deadlineTzVerified": true,
+    "mayExtend": false,
+    "status": "new",
+    "vendors": [
+      "kaspersky"
+    ],
+    "payment": {
+      "kind": "prepay",
+      "days": 5
+    },
+    "paymentTerms": null,
+    "contractFormat": "by_invoice",
+    "hasTechSpec": false,
+    "smbOnly": false,
+    "simplifiedSubmission": true,
+    "softwareSubject": true,
+    "lotNumber": null,
+    "offerValidityDays": null,
+    "requiredDeliveryDays": 5,
+    "deliveryDaysConfirmed": 2,
+    "quotePrep": "not_started",
+    "mock": true,
+    "id": "tmp-4",
+    "title": "Временная закупка 4",
+    "listings": [
+      {
+        "source": "tektorg",
+        "number": "4",
+        "url": "https://example.test/4"
+      }
+    ],
+    "deadlineAt": "2026-12-12T12:00:00+03:00"
+  }
+]
