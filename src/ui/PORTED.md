@@ -14,7 +14,12 @@ unless a deviation is listed below. Tests and stories were not ported.
   JetBrains Mono are removed from `global.css`. No `mantine-contextmenu` or carousel CSS.
 - **Global CSS.** `theme-provider.tsx` does not import `./global.css`; Next 13 pages router allows first-party global CSS only
   from `_app.tsx`, which imports it. `theme-provider/index.ts` is a new barrel (the original is empty).
-- **Icons.** `assets/icons/index.tsx` exports every icon (Dealmate exports a subset); `logo` is not ported (image assets).
+- **App shell (Task 2).** `common-layout`, `sidebar` (collapse, tooltips, flyout), `context-row`, `context-title` and `logo` are verbatim
+  except: `useSidebarModel`, cookies, react-query clear, unsaved-changes context, debugger and admin-access hooks are replaced by
+  `common-layout/sections.ts` (data-driven `SECTIONS`, `children`, `adminOnly`, `icon`; `buildSidebarModel`) and a mock logout
+  (`router.push('/')`); `sidebar-icons.ts` is dropped (icons live in `sections.ts`); storage key `aiforge-sidebar-collapsed`;
+  the logo links to `/tenders`; `ContextTitle` styles moved to `context-title.module.css`. `scroll-body.tsx` and `sections.ts` are new.
+- **Icons.** `assets/icons/index.tsx` exports every icon (Dealmate exports a subset); `logo` is ported separately with the app shell.
 - `multi-select-checkbox.tsx`: `IOption` is declared locally instead of imported from `@dealmate/dto`.
 - `dropzone.tsx`: `humanFileSize` comes from `utils/fileSize.ts` (copy of `@dealmate/utilities`).
 - `row.module.css`/`header.module.css`/`cell.module.css`/`table.module.css` were moved next to `table.tsx` (flat folder).
@@ -145,4 +150,19 @@ unless a deviation is listed below. Tests and stories were not ported.
 | `src/ui/tooltip/index.ts` | `libs/shared-components/src/lib/tooltip/index.ts` |
 | `src/ui/tooltip/tooltip.module.css` | `libs/shared-components/src/lib/tooltip/tooltip.module.css` |
 | `src/ui/tooltip/tooltip.tsx` | `libs/shared-components/src/lib/tooltip/tooltip.tsx` |
+| `src/ui/common-layout/common-layout.tsx` | `libs/shared-components/src/lib/common-layout/common-layout.tsx` |
+| `src/ui/common-layout/common-layout.module.css` | `libs/shared-components/src/lib/common-layout/common-layout.module.css` |
+| `src/ui/common-layout/index.ts` | `libs/shared-components/src/lib/common-layout/index.ts` (+ exports) |
+| `src/ui/common-layout/sidebar/sidebar.tsx` | `libs/shared-components/src/lib/common-layout/sidebar/sidebar.tsx` |
+| `src/ui/common-layout/sidebar/sidebar.module.css` | `libs/shared-components/src/lib/common-layout/sidebar/sidebar.module.css` |
+| `src/ui/common-layout/sidebar/sidebar-child-link.tsx` | `libs/shared-components/src/lib/common-layout/sidebar/sidebar-child-link.tsx` |
+| `src/ui/common-layout/sidebar/sidebar-flyout.tsx` | `libs/shared-components/src/lib/common-layout/sidebar/sidebar-flyout.tsx` |
+| `src/ui/common-layout/context-row/context-row.tsx` | `libs/shared-components/src/lib/common-layout/context-row/context-row.tsx` |
+| `src/ui/common-layout/context-row/context-row.module.css` | `libs/shared-components/src/lib/common-layout/context-row/context-row.module.css` |
+| `src/ui/common-layout/context-title.tsx` | `apps/dealmate/components/layout/context-title.tsx` |
+| `src/ui/common-layout/context-title.module.css` | `apps/dealmate/components/layout/layout.module.css` (context-title block) |
+| `src/ui/common-layout/sections.ts` | `(new; replaces libs/utilities app-sections.ts, sidebar-model.ts)` |
+| `src/ui/common-layout/scroll-body.tsx` | `(new)` |
+| `src/ui/assets/icons/logo.tsx` | `libs/shared-components/src/assets/icons/logo.tsx` |
+| `src/ui/assets/images/logo.png`, `logo@2x.png` | `libs/shared-components/src/assets/images/` |
 | `src/ui/utils/fileSize.ts` | `libs/utilities/src/common/fileSize.ts` |

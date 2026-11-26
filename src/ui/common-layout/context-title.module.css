@@ -1,0 +1,50 @@
+/* Базовая линия — не центр (П3 финального ревью Плана 3, К11; концепция сжатия 16.11, п. 1):
+   текст заголовка стоит на одной базовой линии с подписями кнопок строки контекста (высота 36,
+   текст по центру кнопки). Блок высотой 36 как у кнопок; `padding-top` подобран так, чтобы
+   базовая линия 16px-значения совпала с базовой линией подписей кнопок (проверено измерением:
+   scratchpad wp/b-hdr.js). Разделитель вне базовой группы — иначе его высота (22) задаёт
+   ascent группы и опускает текст. */
+.contextTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-width: 0;
+  height: 36px;
+  box-sizing: border-box;
+  padding-top: 9px;
+}
+
+.ctxNumber {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: none;
+}
+
+.ctxLabel {
+  font: 400 12.5px/1 var(--mantine-font-family);
+  color: var(--mantine-color-ink-3);
+}
+
+.ctxValue {
+  font: 600 16px/1 var(--mantine-font-family-monospace);
+  color: var(--mantine-color-ink-9);
+}
+
+.ctxSep {
+  align-self: flex-start;
+  margin-top: -1px;
+  width: 1px;
+  height: 22px;
+  background: var(--mantine-color-line-3);
+  flex: none;
+}
+
+.ctxMeta {
+  font: 400 13px/1.35 var(--mantine-font-family);
+  color: var(--mantine-color-ink-4);
+  max-width: 330px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

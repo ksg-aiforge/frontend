@@ -1,0 +1,30 @@
+/* Строка контекста объекта (концепция 2026-09-16 §4.1; высота и центровка — план
+   «доработки по замечаниям владельца» 18.09, задача 2 / п. 2.1–2.2, А4 ревью плана).
+   Высота строго = --dealmate-topbar-height (56): отменяет C20 Плана 2 (там была min-height,
+   чтобы длинные детали не обрезались) — осознанно, знак сайдбара и разделитель держатся той
+   же переменной, расхождение важнее возможного переполнения. Переполнение — многоточием
+   у длинных элементов (.title/.actions уже min-width:0 у детей). */
+.root {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: var(--dealmate-topbar-height);
+  flex-shrink: 0;
+  padding: 0 20px;
+  background: var(--mantine-color-surface-0);
+  border-bottom: 1px solid var(--mantine-color-line-3);
+  min-width: 0;
+}
+/* Все элементы строки — одной высоты 36px (назад, прогресс, выгрузка, «Перезапустить»,
+   «Скачать результат»), по центру строки (п. 2.1–2.2). */
+.back {
+  flex-shrink: 0;
+  /* 36px — вне шкалы Button (32/38/42/46); переопределяем явно (спека §4.1). */
+  height: 36px !important;
+  padding: 0 12px 0 10px !important;
+}
+.title { display: flex; align-items: center; min-width: 0; flex: 1; }
+.actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; }
+/* Высота 36 у остальных действий (плашка прогресса, кнопка выгрузки, «Перезапустить»,
+   «Скачать результат») — потребитель `apps/dealmate/components/selection/headers/**`,
+   локальный класс `header-actions.module.css` + собственная высота ProgressChip. */
