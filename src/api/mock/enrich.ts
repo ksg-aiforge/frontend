@@ -20,7 +20,7 @@ import {
 export const CATALOG: CatalogItem[] = (catalogJson as { items: CatalogItem[] }).items;
 
 /** The КП draft of the first fixture version: priced lines without article or VAT rate. */
-type RawQuoteDraft = {
+export type RawQuoteDraft = {
   lines: { name: string; qty: number; priceRub: number }[];
   totalRub: number;
   createdAt: string;
@@ -362,16 +362,20 @@ export function enrichMock(raw: RawTender, now: Date): Tender {
   };
 }
 
-/** Fixture `quoteDraft` becomes the system proposal; otherwise it is built from the matched items. */
-function proposalOf(raw: RawTender): Proposal {
-  const items = raw.items ?? [];
-  const built = systemProposal({ id: raw.id, items, payment: raw.payment }, CATALOG);
-  if (!raw.quoteDraft) return { system: built, saved: null };
+/** A round-1 `quoteDraft` becomes the rows of a system proposal. */
+export function proposalFromQuoteDraft(
+  id: string,
+  items: Item[],
+  payment: Tender['payment'],
+  quoteDraft: RawQuoteDraft | undefined,
+): Proposal {
+  const built = systemProposal({ id, items, payment }, CATALOG);
+  if (!quoteDraft) return { system: built, saved: null };
   const bySku = new Map(CATALOG.map((c) => [c.sku, c]));
-  const rows = raw.quoteDraft.lines.map((l, i) => {
+  const rows = quoteDraft.lines.map((l, i) => {
     const sku = items.find((it) => it.name === l.name)?.catalogMatch?.sku ?? '';
     return {
-      id: `${raw.id}-${i}`,
+      id: `${id}-${i}`,
       sku,
       name: l.name,
       qty: l.qty,
@@ -380,6 +384,11 @@ function proposalOf(raw: RawTender): Proposal {
     };
   });
   return { system: { ...built, rows }, saved: null };
+}
+
+/** Fixture `quoteDraft` becomes the system proposal; otherwise it is built from the matched items. */
+function proposalOf(raw: RawTender): Proposal {
+  return proposalFromQuoteDraft(raw.id, raw.items ?? [], raw.payment, raw.quoteDraft);
 }
 
 export function enrichDetail(raw: RawTender, now: Date): TenderDetail {

@@ -1,7 +1,7 @@
 import { TenderDetailSchema, type TenderDetail } from '@/model/tender';
 import { DEFAULT_NOW } from '../clock';
 import type { TenderApi } from '../types';
-import { STORAGE_KEY } from './store';
+import { STORAGE_KEY, upgradeLegacyRecord } from './store';
 
 type Mod = { mockApi: TenderApi };
 function freshApi(): TenderApi {
@@ -140,6 +140,48 @@ describe('mock adapter', () => {
     expect((await api.getTender(t.id))?.decision).toBeNull();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
     expect((await freshApi().getTender(t.id))?.status).toBe('new');
+  });
+
+  it('migrates a round-1 record on read: keeps status, decision and comments, adds the new fields', async () => {
+    const t = await pick(freshApi(), (x) => x.status === 'new');
+    const full = (await freshApi().getTender(t.id))!;
+    const {
+      proposal: _p,
+      commentsCount: _c,
+      offerRub: _o,
+      ...legacy
+    } = {
+      ...full,
+      status: 'review' as const,
+      decision: { value: 'later' as const, reason: 'позже', at: '2026-11-01T10:00:00+03:00', by: 'Юлиана' },
+      decisionHistory: [{ value: 'later' as const, reason: 'позже', at: '2026-11-01T10:00:00+03:00', by: 'Юлиана' }],
+      comments: [{ id: 'old-1', author: 'Юлиана', at: '2026-11-01T10:00:00+03:00', text: 'старый комментарий' }],
+    };
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        [t.id]: {
+          ...legacy,
+          quoteDraft: { lines: [{ name: 'Старая строка', qty: 2, priceRub: 100 }], totalRub: 200, createdAt: '2026-11-01T10:00:00+03:00' },
+        },
+      }),
+    );
+    const api = freshApi();
+    const d = (await api.getTender(t.id))!;
+    expect(d.status).toBe('review');
+    expect(d.decision?.value).toBe('later');
+    expect(d.comments.map((c) => c.text)).toEqual(['старый комментарий']);
+    expect(d.commentsCount).toBe(1);
+    expect(d.offerRub).toBeNull();
+    expect(d.proposal.saved).toBeNull();
+    expect(upgradeLegacyRecord({ ...legacy, quoteDraft: { lines: [{ name: 'Старая строка', qty: 2, priceRub: 100 }], totalRub: 200, createdAt: 'x' } })).toMatchObject({
+      proposal: { system: { rows: [{ name: 'Старая строка', qty: 2, priceRub: 100 }] } },
+    });
+    // The next write keeps the migrated data.
+    await api.addComment(t.id, 'новый', 'a');
+    const again = (await freshApi().getTender(t.id))!;
+    expect(again.status).toBe('review');
+    expect(again.comments).toHaveLength(2);
   });
 
   it('re-enriches with the effective clock, also for stored records', async () => {

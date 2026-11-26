@@ -1,6 +1,6 @@
 import { offerRubOf } from '@/domain/proposal';
 import { TenderDetailSchema, type TenderDetail } from '@/model/tender';
-import { enrichDetail, type RawTender } from './enrich';
+import { enrichDetail, proposalFromQuoteDraft, type RawQuoteDraft, type RawTender } from './enrich';
 import rawFixtures from '@/fixtures/tenders.json';
 
 export const STORAGE_KEY = 'aiforge.demo.v1';
@@ -24,6 +24,32 @@ const storage = (): Storage | null => {
   }
 };
 
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * Upgrades a round-1 record (no `proposal`, `commentsCount`, `offerRub`; optional `quoteDraft`)
+ * to the current shape. Status, decision, history and comments are kept as they were.
+ */
+export function upgradeLegacyRecord(value: unknown): unknown {
+  if (!isObject(value) || 'proposal' in value) return value;
+  const { quoteDraft, ...rest } = value;
+  const comments = Array.isArray(rest.comments) ? rest.comments : [];
+  const items = Array.isArray(rest.items) ? (rest.items as never[]) : [];
+  const payment = (isObject(rest.payment) ? rest.payment : { kind: 'unknown', days: null }) as never;
+  return {
+    ...rest,
+    commentsCount: typeof rest.commentsCount === 'number' ? rest.commentsCount : comments.length,
+    offerRub: null,
+    proposal: proposalFromQuoteDraft(
+      String(rest.id),
+      items,
+      payment,
+      isObject(quoteDraft) ? (quoteDraft as unknown as RawQuoteDraft) : undefined,
+    ),
+  };
+}
+
 /** Persisted overrides only; anything invalid or unknown is dropped so fixtures win. */
 function readOverrides(): Record<string, TenderDetail> {
   try {
@@ -33,7 +59,7 @@ function readOverrides(): Record<string, TenderDetail> {
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
     const out: Record<string, TenderDetail> = {};
     for (const [id, value] of Object.entries(parsed)) {
-      const r = TenderDetailSchema.safeParse(value);
+      const r = TenderDetailSchema.safeParse(upgradeLegacyRecord(value));
       if (r.success && r.data.id === id && rawById.has(id)) out[id] = r.data;
     }
     return out;
