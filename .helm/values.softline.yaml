@@ -1,0 +1,36 @@
+replicaCount: 1
+
+service:
+  type: ClusterIP
+  port: 3000
+
+resources:
+  limits:
+    memory: 512Mi
+  requests:
+    cpu: 50m
+    memory: 192Mi
+
+ingress:
+  enabled: true
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    kubernetes.io/tls-acme: "true"
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: softline.ksg.rocks
+      paths:
+        - path: /
+          pathType: Prefix
+          backend:
+            service:
+              name: ai-forge-frontend
+              port:
+                number: 3000
+  tls:
+    - secretName: softline-ksg-rocks-tls
+      hosts:
+        - softline.ksg.rocks
+
+imagePullSecrets:
+  - name: craas-auth
