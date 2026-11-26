@@ -84,7 +84,10 @@ describe('fixtures', () => {
     });
     expect(rows.filter((r) => !r.mock)).toHaveLength(6);
     expect(find('bidzaar', '401-604')?.nmc.state).toBe('absent');
-    expect(find('bidzaar', '401-604')?.admission.state).toBe('review');
+    // The real deadlines (26-30.11) are already past at the mock clock (02.12): expired, so excluded.
+    expect(find('bidzaar', '401-604')?.admission).toMatchObject({ state: 'excluded', reason: 'Срок подачи истёк' });
+    expect(find('tektorg', '956493')?.admission.state).toBe('excluded');
+    expect(rows.find((r) => r.id === 'tnd-02')?.closed).toBe(true);
   });
 
   it('marks the invented fields of every real record', () => {

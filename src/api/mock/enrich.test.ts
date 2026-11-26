@@ -87,6 +87,18 @@ describe('enrichMock', () => {
     expect(closed.recommendation).toBe('skip');
   });
 
+  it('excludes a tender whose deadline has passed unless it was already submitted, won or lost', () => {
+    const past = '2026-12-01T12:00:00+03:00';
+    const expired = enrich(raw({ deadlineAt: past, status: 'new' }));
+    expect(expired.admission.state).toBe('excluded');
+    expect(expired.admission.reason).toBe('Срок подачи истёк');
+    expect(expired.score).toBeNull();
+    expect(expired.recommendation).toBe('skip');
+    for (const status of ['submitted', 'won', 'lost'] as const) {
+      expect(enrich(raw({ deadlineAt: past, status })).admission.state).not.toBe('excluded');
+    }
+  });
+
   it('sends unknown conditions to review', () => {
     expect(enrich(raw({ softwareSubject: null })).admission.state).toBe('review');
     expect(enrich(raw({ smbOnly: null })).admission.state).toBe('review');

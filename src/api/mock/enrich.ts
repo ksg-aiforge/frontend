@@ -73,7 +73,7 @@ const tri = (v: boolean | null, yesWhen: boolean): Verdict =>
 
 const HOUR = 3_600_000;
 
-function admissionOf(raw: RawTender, nmc: Nmc): Admission {
+function admissionOf(raw: RawTender, nmc: Nmc, now: Date): Admission {
   const notes = raw.notes ?? {};
   const nmcVerdict: Verdict =
     nmc.state === 'known' && nmc.amountRub !== null
@@ -133,6 +133,10 @@ function admissionOf(raw: RawTender, nmc: Nmc): Admission {
       reason: raw.closedReason ?? 'Процедура закрыта, приём заявок завершён',
       conditions,
     };
+  }
+  const settled = raw.status === 'submitted' || raw.status === 'won' || raw.status === 'lost';
+  if (!settled && new Date(raw.deadlineAt).getTime() < now.getTime()) {
+    return { state: 'excluded', reason: 'Срок подачи истёк', conditions };
   }
   const failed = conditions.find((c) => c.verdict === 'no');
   if (failed) return { state: 'excluded', reason: failed.note ?? 'Условие допуска нарушено', conditions };
@@ -297,7 +301,7 @@ function risksOf(raw: RawTender, t: Pick<Tender, 'nmc' | 'admission'>, sc: Score
 /** Mock only: derives admission, score, advice and risks from raw facts. */
 export function enrichMock(raw: RawTender, now: Date): Tender {
   const nmc = normalizeNmc(raw.nmc);
-  const admission = admissionOf(raw, nmc);
+  const admission = admissionOf(raw, nmc, now);
   const scoreConditions = scoreConditionsOf(raw, now);
   const score =
     admission.state === 'admitted'

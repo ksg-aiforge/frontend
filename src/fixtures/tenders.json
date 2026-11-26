@@ -97,6 +97,7 @@
   "deadlineAt": "2026-10-19T12:00:00+03:00",
   "deadlineTzVerified": true,
   "mayExtend": false,
+  "closed": true,
   "status": "archived",
   "vendors": [
    "cryptopro"
