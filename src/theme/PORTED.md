@@ -19,6 +19,8 @@ Values only, re-typed; no component code copied. Source repo: `ksg/dealmate/appl
 | Focus ring: 2px solid ink, offset 2px | focus | `.../theme-provider/global.css`, `cssVariableResolver.ts` |
 | Font Onest | all text | Dealmate self-hosts `Onest-*.woff2` (`global.css`, `apps/dealmate/pages/_document.tsx`) |
 
+`src/theme/tabs.module.css` (commit 588504c) re-types the tab style values listed above (bold weight, 3 px underline, 4 px offset, accent `#c8f24a`).
+
 ## Deviations
 
 - Onest is not in `next/font/google` for Next 13.4.1, so the font comes from the npm package
