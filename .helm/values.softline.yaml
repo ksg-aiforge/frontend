@@ -34,3 +34,6 @@ ingress:
 
 imagePullSecrets:
   - name: craas-auth
+
+serviceMonitor:
+  enabled: false
