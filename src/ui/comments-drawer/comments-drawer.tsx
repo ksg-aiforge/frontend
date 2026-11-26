@@ -1,0 +1,64 @@
+import { useEffect, useRef, useState } from 'react';
+import { CommentThread } from '@/features/comments/CommentThread';
+import { ru } from '@/i18n/ru';
+import { IconClose } from '../assets/icons/icon-close';
+import { IconButton } from '../icon-button';
+import classes from './comments-drawer.module.css';
+
+export interface CommentsDrawerProps {
+  tenderId: string;
+  opened: boolean;
+  onClose: () => void;
+  /** Clicks inside elements matching this selector are not "outside" (the list icon toggles the drawer itself). */
+  ignoreOutsideSelector?: string;
+}
+
+/** Right sliding panel with the comments of one tender. */
+export function CommentsDrawer({ tenderId, opened, onClose, ignoreOutsideSelector }: CommentsDrawerProps) {
+  const panel = useRef<HTMLElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  // Mount the thread (and its request) on first open only; it then stays for the slide-out.
+  const [everOpened, setEverOpened] = useState(opened);
+  useEffect(() => {
+    if (opened) setEverOpened(true);
+  }, [opened]);
+
+  useEffect(() => {
+    if (!opened) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseRef.current();
+    };
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as Element | null;
+      if (!target || panel.current?.contains(target)) return;
+      if (ignoreOutsideSelector && target.closest?.(ignoreOutsideSelector)) return;
+      onCloseRef.current();
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onDown);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onDown);
+    };
+  }, [opened, ignoreOutsideSelector]);
+
+  return (
+    <aside
+      ref={panel}
+      className={classes.root}
+      data-opened={opened || undefined}
+      aria-hidden={!opened}
+      aria-label={ru.comments.title}
+      data-testid="comments-drawer"
+    >
+      <header className={classes.header}>
+        <h2 className={classes.title}>{ru.comments.title}</h2>
+        <IconButton kind="grey" size="sm" aria-label={ru.comments.close} onClick={onClose}>
+          <IconClose width={20} height={20} />
+        </IconButton>
+      </header>
+      {everOpened && <CommentThread key={tenderId} tenderId={tenderId} />}
+    </aside>
+  );
+}

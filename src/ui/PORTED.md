@@ -27,6 +27,7 @@ unless a deviation is listed below. Tests and stories were not ported.
 - **Fonts.** JetBrains Mono (`fontFamilyMonospace`) comes from `@fontsource/jetbrains-mono` (400, 500), imported in `theme-provider.tsx`, so SKU, badge and number text keep Dealmate's look.
 - **Download icon.** Dealmate has no download glyph in its icon set (it uses tabler `IconFileDownload` inline). `assets/icons/icon-download.tsx` is new, same props as the other custom icons (tabler "download" paths).
 - **Table fixes after review.** `DndProvider` is always mounted (the row hook always runs); a click on the grip does not open the row; Enter/Space on a focused row calls `onRowClick`.
+- **Comments drawer (new, Task 4).** Dealmate has no right sliding drawer; `comments-drawer` is built from ported atoms (`IconButton`, `TextArea`, `icon-close`, `icon-comment`, `icon-comment-filled`), tokens, `--dealmate-shadow-modal`, a 56px header and the sidebar's 160ms transition. It imports `features/comments/CommentThread` (ui to features, deliberate: the thread is shared with the card tab).
 
 ## Files
 
