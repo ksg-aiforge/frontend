@@ -1,0 +1,131 @@
+{
+  "id": "tnd-30",
+  "listings": [
+    {
+      "source": "bidzaar",
+      "number": "402-118",
+      "url": "https://example.test/bidzaar/402-118"
+    }
+  ],
+  "title": "Поставка лицензий Dr.Web (НМЦ не подтверждена площадкой)",
+  "customer": {
+    "name": "ООО «Агро-Сервис»",
+    "region": "Воронежская область"
+  },
+  "nmc": {
+    "amountRub": 750000,
+    "state": "unverified",
+    "vat": "incl"
+  },
+  "publishedAt": "2026-12-01T13:00:00+03:00",
+  "deadlineAt": "2026-12-05T09:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "decision": null,
+  "admission": {
+    "state": "review",
+    "reason": "НМЦ не подтверждена площадкой, нужна проверка",
+    "conditions": [
+      {
+        "code": "software_subject",
+        "verdict": "yes",
+        "note": "Предмет — программное обеспечение"
+      },
+      {
+        "code": "nmc_limit",
+        "verdict": "unknown",
+        "note": "НМЦ не подтверждена площадкой, нужна проверка"
+      },
+      {
+        "code": "simplified_submission",
+        "verdict": "yes",
+        "note": "Достаточно КП с ценой и сроком поставки"
+      },
+      {
+        "code": "smb_open",
+        "verdict": "yes",
+        "note": "Участие открыто без ограничения по МСП"
+      }
+    ]
+  },
+  "score": null,
+  "scoreConditions": [
+    {
+      "code": "prepayment",
+      "verdict": "yes",
+      "note": "Предоплата, срок 5 дн."
+    },
+    {
+      "code": "by_invoice",
+      "verdict": "yes",
+      "note": "Можно работать по счёту"
+    },
+    {
+      "code": "no_attached_spec",
+      "verdict": "no",
+      "note": "К закупке приложено ТЗ"
+    },
+    {
+      "code": "time_to_submit",
+      "verdict": "yes",
+      "note": "На подготовку хватает времени"
+    },
+    {
+      "code": "time_to_deliver",
+      "verdict": "no",
+      "note": "Поставка за 7 дн. не укладывается в 3"
+    }
+  ],
+  "scoreExplanation": "Балл не считается. НМЦ не подтверждена площадкой, нужна проверка.",
+  "payment": {
+    "kind": "prepay",
+    "days": 5
+  },
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "quotePrep": "needs_data",
+  "recommendation": "check",
+  "risks": [
+    "НМЦ не подтверждена",
+    "Вложенное ТЗ",
+    "Срок поставки не укладывается в требование",
+    "Допуск требует проверки менеджера"
+  ],
+  "vendors": [
+    "drweb"
+  ],
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": true,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "mock": true,
+  "items": [
+    {
+      "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+      "qty": 60,
+      "unit": "шт.",
+      "catalogMatch": {
+        "sku": "LBW-BC-12M",
+        "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+        "priceRub": 1150
+      }
+    }
+  ],
+  "files": [
+    {
+      "name": "Извещение.pdf",
+      "url": "https://example.test/files/30/notice.pdf",
+      "sizeBytes": 210000
+    },
+    {
+      "name": "Техническое задание.docx",
+      "url": "https://example.test/files/30/tz.docx",
+      "sizeBytes": 64000
+    }
+  ],
+  "comments": [],
+  "decisionHistory": []
+}

@@ -1,0 +1,137 @@
+{
+  "id": "tnd-35",
+  "listings": [
+    {
+      "source": "tektorg",
+      "number": "963901",
+      "url": "https://example.test/tektorg/963901"
+    }
+  ],
+  "title": "Лицензии Kaspersky для федерального ведомства",
+  "customer": {
+    "name": "ФГКУ «Федеральное ведомство»",
+    "region": "Москва"
+  },
+  "nmc": {
+    "amountRub": 2450000,
+    "state": "known",
+    "vat": "incl"
+  },
+  "publishedAt": "2026-11-28T10:00:00+03:00",
+  "deadlineAt": "2026-12-06T09:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "declined",
+  "decision": {
+    "value": "no",
+    "reason": "НМЦ выше лимита 1 млн ₽",
+    "at": "2026-11-29T09:00:00+03:00",
+    "by": "Юлиана"
+  },
+  "admission": {
+    "state": "excluded",
+    "reason": "НМЦ 2 450 000 ₽ выше лимита 1 000 000 ₽",
+    "conditions": [
+      {
+        "code": "software_subject",
+        "verdict": "yes",
+        "note": "Предмет — программное обеспечение"
+      },
+      {
+        "code": "nmc_limit",
+        "verdict": "no",
+        "note": "НМЦ 2 450 000 ₽ выше лимита 1 000 000 ₽"
+      },
+      {
+        "code": "simplified_submission",
+        "verdict": "yes",
+        "note": "Достаточно КП с ценой и сроком поставки"
+      },
+      {
+        "code": "smb_open",
+        "verdict": "yes",
+        "note": "Участие открыто без ограничения по МСП"
+      }
+    ]
+  },
+  "score": null,
+  "scoreConditions": [
+    {
+      "code": "prepayment",
+      "verdict": "no",
+      "note": "Постоплата 14 дн., по факту поставки"
+    },
+    {
+      "code": "by_invoice",
+      "verdict": "yes",
+      "note": "Можно работать по счёту"
+    },
+    {
+      "code": "no_attached_spec",
+      "verdict": "yes",
+      "note": "Вложенного ТЗ нет"
+    },
+    {
+      "code": "time_to_submit",
+      "verdict": "yes",
+      "note": "На подготовку хватает времени"
+    },
+    {
+      "code": "time_to_deliver",
+      "verdict": "no",
+      "note": "Поставка за 7 дн. не укладывается в 3"
+    }
+  ],
+  "scoreExplanation": "Балл не считается. НМЦ 2 450 000 ₽ выше лимита 1 000 000 ₽.",
+  "payment": {
+    "kind": "postpay",
+    "days": 14,
+    "basis": "по факту поставки"
+  },
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "quotePrep": "not_started",
+  "recommendation": "skip",
+  "risks": [
+    "Отсрочка платежа 14 дн.",
+    "Срок поставки не укладывается в требование"
+  ],
+  "vendors": [
+    "kaspersky"
+  ],
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "mock": true,
+  "items": [
+    {
+      "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+      "qty": 500,
+      "unit": "шт.",
+      "catalogMatch": {
+        "sku": "KL4863RAPFS",
+        "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+        "priceRub": 3290
+      }
+    }
+  ],
+  "files": [
+    {
+      "name": "Извещение.pdf",
+      "url": "https://example.test/files/35/notice.pdf",
+      "sizeBytes": 215000
+    }
+  ],
+  "comments": [],
+  "decisionHistory": [
+    {
+      "value": "no",
+      "reason": "НМЦ выше лимита 1 млн ₽",
+      "at": "2026-11-29T09:00:00+03:00",
+      "by": "Юлиана"
+    }
+  ]
+}

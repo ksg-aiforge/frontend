@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "test": "jest",
-    "tsc": "tsc"
+    "tsc": "tsc",
+    "contract": "tsx scripts/gen-contract.ts"
   },
   "dependencies": {
     "@fontsource-variable/onest": "^5.3.1",

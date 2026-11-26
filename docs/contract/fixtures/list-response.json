@@ -1,0 +1,828 @@
+{
+  "items": [
+    {
+      "id": "tnd-07",
+      "listings": [
+        {
+          "source": "tektorg",
+          "number": "964101",
+          "url": "https://example.test/tektorg/964101"
+        }
+      ],
+      "title": "Поставка лицензий Kaspersky Endpoint Security для бизнеса",
+      "customer": {
+        "name": "ГБУЗ «Городская поликлиника №4»",
+        "region": "Новосибирская область"
+      },
+      "nmc": {
+        "amountRub": 186000,
+        "state": "known",
+        "vat": "incl"
+      },
+      "publishedAt": "2026-12-02T07:15:00+03:00",
+      "deadlineAt": "2026-12-02T14:00:00+03:00",
+      "deadlineTzVerified": true,
+      "mayExtend": false,
+      "status": "new",
+      "decision": null,
+      "admission": {
+        "state": "admitted",
+        "reason": "Все четыре условия допуска подтверждены",
+        "conditions": [
+          {
+            "code": "software_subject",
+            "verdict": "yes",
+            "note": "Предмет — программное обеспечение"
+          },
+          {
+            "code": "nmc_limit",
+            "verdict": "yes",
+            "note": "НМЦ 186 000 ₽, в пределах лимита 1 000 000 ₽"
+          },
+          {
+            "code": "simplified_submission",
+            "verdict": "yes",
+            "note": "Достаточно КП с ценой и сроком поставки"
+          },
+          {
+            "code": "smb_open",
+            "verdict": "yes",
+            "note": "Участие открыто без ограничения по МСП"
+          }
+        ]
+      },
+      "score": 5,
+      "scoreConditions": [
+        {
+          "code": "prepayment",
+          "verdict": "yes",
+          "note": "Предоплата, срок 5 дн."
+        },
+        {
+          "code": "by_invoice",
+          "verdict": "yes",
+          "note": "Можно работать по счёту"
+        },
+        {
+          "code": "no_attached_spec",
+          "verdict": "yes",
+          "note": "Вложенного ТЗ нет"
+        },
+        {
+          "code": "time_to_submit",
+          "verdict": "yes",
+          "note": "На подготовку хватает времени"
+        },
+        {
+          "code": "time_to_deliver",
+          "verdict": "yes",
+          "note": "Поставим за 2 дн., требуется до 5"
+        }
+      ],
+      "scoreExplanation": "5/5. Предоплата, срок 5 дней. Подача сегодня в 14:00 МСК, на подготовку хватает времени. По счёту, без вложенного ТЗ, срок поставки подтверждён.",
+      "payment": {
+        "kind": "prepay",
+        "days": 5
+      },
+      "lotNumber": null,
+      "offerValidityDays": 30,
+      "requiredDeliveryDays": 5,
+      "quotePrep": "draft",
+      "recommendation": "submit",
+      "risks": [],
+      "vendors": [
+        "kaspersky"
+      ],
+      "paymentTerms": null,
+      "contractFormat": "by_invoice",
+      "hasTechSpec": false,
+      "smbOnly": false,
+      "simplifiedSubmission": true,
+      "mock": true
+    },
+    {
+      "id": "tnd-13",
+      "listings": [
+        {
+          "source": "rts",
+          "number": "10920018",
+          "url": "https://example.test/rts/10920018"
+        }
+      ],
+      "title": "Лицензии Dr.Web Server Security Suite",
+      "customer": {
+        "name": "ООО «Региональный Расчётный Центр»",
+        "region": "Пермский край"
+      },
+      "nmc": {
+        "amountRub": 215000,
+        "state": "known",
+        "vat": "incl"
+      },
+      "publishedAt": "2026-11-30T13:40:00+03:00",
+      "deadlineAt": "2026-12-05T13:00:00+03:00",
+      "deadlineTzVerified": true,
+      "mayExtend": false,
+      "status": "new",
+      "decision": null,
+      "admission": {
+        "state": "admitted",
+        "reason": "Все четыре условия допуска подтверждены",
+        "conditions": [
+          {
+            "code": "software_subject",
+            "verdict": "yes",
+            "note": "Предмет — программное обеспечение"
+          },
+          {
+            "code": "nmc_limit",
+            "verdict": "yes",
+            "note": "НМЦ 215 000 ₽, в пределах лимита 1 000 000 ₽"
+          },
+          {
+            "code": "simplified_submission",
+            "verdict": "yes",
+            "note": "Достаточно КП с ценой и сроком поставки"
+          },
+          {
+            "code": "smb_open",
+            "verdict": "yes",
+            "note": "Участие открыто без ограничения по МСП"
+          }
+        ]
+      },
+      "score": 5,
+      "scoreConditions": [
+        {
+          "code": "prepayment",
+          "verdict": "yes",
+          "note": "Предоплата, срок 5 дн."
+        },
+        {
+          "code": "by_invoice",
+          "verdict": "yes",
+          "note": "Можно работать по счёту"
+        },
+        {
+          "code": "no_attached_spec",
+          "verdict": "yes",
+          "note": "Вложенного ТЗ нет"
+        },
+        {
+          "code": "time_to_submit",
+          "verdict": "yes",
+          "note": "На подготовку хватает времени"
+        },
+        {
+          "code": "time_to_deliver",
+          "verdict": "yes",
+          "note": "Поставим за 2 дн., требуется до 5"
+        }
+      ],
+      "scoreExplanation": "5/5. Предоплата, срок 5 дней. Подача 05.12.2026 в 13:00 МСК, на подготовку хватает времени. По счёту, без вложенного ТЗ, срок поставки подтверждён.",
+      "payment": {
+        "kind": "prepay",
+        "days": 5
+      },
+      "lotNumber": null,
+      "offerValidityDays": 30,
+      "requiredDeliveryDays": 5,
+      "quotePrep": "needs_data",
+      "recommendation": "submit",
+      "risks": [],
+      "vendors": [
+        "drweb"
+      ],
+      "paymentTerms": null,
+      "contractFormat": "by_invoice",
+      "hasTechSpec": false,
+      "smbOnly": false,
+      "simplifiedSubmission": true,
+      "mock": true
+    },
+    {
+      "id": "tnd-12",
+      "listings": [
+        {
+          "source": "tektorg",
+          "number": "964220",
+          "url": "https://example.test/tektorg/964220"
+        }
+      ],
+      "title": "Поставка неисключительных прав на КриптоПро CSP и КриптоПро ЭЦП Browser plug-in",
+      "customer": {
+        "name": "ФГБУ «Управление мелиорации»",
+        "region": "Ставропольский край"
+      },
+      "nmc": {
+        "amountRub": 64300,
+        "state": "known",
+        "vat": "incl"
+      },
+      "publishedAt": "2026-12-01T09:00:00+03:00",
+      "deadlineAt": "2026-12-04T13:00:00+03:00",
+      "deadlineTzVerified": true,
+      "mayExtend": false,
+      "status": "review",
+      "decision": {
+        "value": "later",
+        "reason": "Ждём ответа по количеству",
+        "at": "2026-12-01T12:00:00+03:00",
+        "by": "Юлиана"
+      },
+      "admission": {
+        "state": "admitted",
+        "reason": "Все четыре условия допуска подтверждены",
+        "conditions": [
+          {
+            "code": "software_subject",
+            "verdict": "yes",
+            "note": "Предмет — программное обеспечение"
+          },
+          {
+            "code": "nmc_limit",
+            "verdict": "yes",
+            "note": "НМЦ 64 300 ₽, в пределах лимита 1 000 000 ₽"
+          },
+          {
+            "code": "simplified_submission",
+            "verdict": "yes",
+            "note": "Достаточно КП с ценой и сроком поставки"
+          },
+          {
+            "code": "smb_open",
+            "verdict": "yes",
+            "note": "Участие открыто без ограничения по МСП"
+          }
+        ]
+      },
+      "score": 5,
+      "scoreConditions": [
+        {
+          "code": "prepayment",
+          "verdict": "yes",
+          "note": "Предоплата, срок 5 дн."
+        },
+        {
+          "code": "by_invoice",
+          "verdict": "yes",
+          "note": "Можно работать по счёту"
+        },
+        {
+          "code": "no_attached_spec",
+          "verdict": "yes",
+          "note": "Вложенного ТЗ нет"
+        },
+        {
+          "code": "time_to_submit",
+          "verdict": "yes",
+          "note": "На подготовку хватает времени"
+        },
+        {
+          "code": "time_to_deliver",
+          "verdict": "yes",
+          "note": "Поставим за 2 дн., требуется до 5"
+        }
+      ],
+      "scoreExplanation": "5/5. Предоплата, срок 5 дней. Подача 04.12.2026 в 13:00 МСК, на подготовку хватает времени. По счёту, без вложенного ТЗ, срок поставки подтверждён.",
+      "payment": {
+        "kind": "prepay",
+        "days": 5
+      },
+      "lotNumber": null,
+      "offerValidityDays": 30,
+      "requiredDeliveryDays": 5,
+      "quotePrep": "draft",
+      "recommendation": "submit",
+      "risks": [],
+      "vendors": [
+        "cryptopro"
+      ],
+      "paymentTerms": null,
+      "contractFormat": "by_invoice",
+      "hasTechSpec": false,
+      "smbOnly": false,
+      "simplifiedSubmission": true,
+      "mock": true
+    },
+    {
+      "id": "tnd-08",
+      "listings": [
+        {
+          "source": "click",
+          "number": "3911",
+          "url": "https://example.test/click/3911"
+        }
+      ],
+      "title": "Продление лицензий Dr.Web Desktop Security Suite",
+      "customer": {
+        "name": "МБОУ «Лицей №2»",
+        "region": "Тульская область"
+      },
+      "nmc": {
+        "amountRub": 47800,
+        "state": "known",
+        "vat": "incl"
+      },
+      "publishedAt": "2026-12-02T07:30:00+03:00",
+      "deadlineAt": "2026-12-02T18:00:00+03:00",
+      "deadlineTzVerified": true,
+      "mayExtend": false,
+      "status": "new",
+      "decision": null,
+      "admission": {
+        "state": "admitted",
+        "reason": "Все четыре условия допуска подтверждены",
+        "conditions": [
+          {
+            "code": "software_subject",
+            "verdict": "yes",
+            "note": "Предмет — программное обеспечение"
+          },
+          {
+            "code": "nmc_limit",
+            "verdict": "yes",
+            "note": "НМЦ 47 800 ₽, в пределах лимита 1 000 000 ₽"
+          },
+          {
+            "code": "simplified_submission",
+            "verdict": "yes",
+            "note": "Достаточно КП с ценой и сроком поставки"
+          },
+          {
+            "code": "smb_open",
+            "verdict": "yes",
+            "note": "Участие открыто без ограничения по МСП"
+          }
+        ]
+      },
+      "score": 4,
+      "scoreConditions": [
+        {
+          "code": "prepayment",
+          "verdict": "no",
+          "note": "Постоплата 7 дн."
+        },
+        {
+          "code": "by_invoice",
+          "verdict": "yes",
+          "note": "Можно работать по счёту"
+        },
+        {
+          "code": "no_attached_spec",
+          "verdict": "yes",
+          "note": "Вложенного ТЗ нет"
+        },
+        {
+          "code": "time_to_submit",
+          "verdict": "yes",
+          "note": "На подготовку хватает времени"
+        },
+        {
+          "code": "time_to_deliver",
+          "verdict": "yes",
+          "note": "Поставим за 2 дн., требуется до 5"
+        }
+      ],
+      "scoreExplanation": "4/5. Постоплата 7 дней. Подача сегодня в 18:00 МСК, на подготовку хватает времени. По счёту, без вложенного ТЗ, срок поставки подтверждён.",
+      "payment": {
+        "kind": "postpay",
+        "days": 7
+      },
+      "lotNumber": null,
+      "offerValidityDays": 30,
+      "requiredDeliveryDays": 5,
+      "quotePrep": "needs_data",
+      "recommendation": "submit",
+      "risks": [],
+      "vendors": [
+        "drweb"
+      ],
+      "paymentTerms": null,
+      "contractFormat": "by_invoice",
+      "hasTechSpec": false,
+      "smbOnly": false,
+      "simplifiedSubmission": true,
+      "mock": true
+    },
+    {
+      "id": "tnd-11",
+      "listings": [
+        {
+          "source": "roseltorg",
+          "number": "RT-5510233",
+          "url": "https://example.test/roseltorg/RT-5510233"
+        }
+      ],
+      "title": "Антивирусная защита рабочих станций, Kaspersky Plus",
+      "customer": {
+        "name": "ГКУ «Центр занятости населения»",
+        "region": "Республика Татарстан"
+      },
+      "nmc": {
+        "amountRub": 96500,
+        "state": "known",
+        "vat": "incl"
+      },
+      "publishedAt": "2026-12-01T16:20:00+03:00",
+      "deadlineAt": "2026-12-02T23:00:00+03:00",
+      "deadlineTzVerified": true,
+      "mayExtend": false,
+      "status": "quote_ready",
+      "decision": {
+        "value": "go",
+        "reason": "Ключевой вендор, быстрая поставка",
+        "at": "2026-12-01T17:00:00+03:00",
+        "by": "Юлиана"
+      },
+      "admission": {
+        "state": "admitted",
+        "reason": "Все четыре условия допуска подтверждены",
+        "conditions": [
+          {
+            "code": "software_subject",
+            "verdict": "yes",
+            "note": "Предмет — программное обеспечение"
+          },
+          {
+            "code": "nmc_limit",
+            "verdict": "yes",
+            "note": "НМЦ 96 500 ₽, в пределах лимита 1 000 000 ₽"
+          },
+          {
+            "code": "simplified_submission",
+            "verdict": "yes",
+            "note": "Достаточно КП с ценой и сроком поставки"
+          },
+          {
+            "code": "smb_open",
+            "verdict": "yes",
+            "note": "Участие открыто без ограничения по МСП"
+          }
+        ]
+      },
+      "score": 4,
+      "scoreConditions": [
+        {
+          "code": "prepayment",
+          "verdict": "no",
+          "note": "Постоплата 10 дн."
+        },
+        {
+          "code": "by_invoice",
+          "verdict": "yes",
+          "note": "Можно работать по счёту"
+        },
+        {
+          "code": "no_attached_spec",
+          "verdict": "yes",
+          "note": "Вложенного ТЗ нет"
+        },
+        {
+          "code": "time_to_submit",
+          "verdict": "yes",
+          "note": "На подготовку хватает времени"
+        },
+        {
+          "code": "time_to_deliver",
+          "verdict": "yes",
+          "note": "Поставим за 2 дн., требуется до 5"
+        }
+      ],
+      "scoreExplanation": "4/5. Постоплата 10 дней. Подача сегодня в 23:00 МСК, на подготовку хватает времени. По счёту, без вложенного ТЗ, срок поставки подтверждён.",
+      "payment": {
+        "kind": "postpay",
+        "days": 10
+      },
+      "lotNumber": null,
+      "offerValidityDays": 30,
+      "requiredDeliveryDays": 5,
+      "quotePrep": "final_review",
+      "recommendation": "submit",
+      "risks": [
+        "Отсрочка платежа 10 дн."
+      ],
+      "vendors": [
+        "kaspersky"
+      ],
+      "paymentTerms": null,
+      "contractFormat": "by_invoice",
+      "hasTechSpec": false,
+      "smbOnly": false,
+      "simplifiedSubmission": true,
+      "mock": true
+    },
+    {
+      "id": "tnd-27",
+      "listings": [
+        {
+          "source": "tektorg",
+          "number": "964318",
+          "url": "https://example.test/tektorg/964318"
+        }
+      ],
+      "title": "Лот 2. Лицензии Kaspersky Endpoint Security (отдельная подача по лотам)",
+      "customer": {
+        "name": "ФКУ «Центр обеспечения деятельности»",
+        "region": "Хабаровский край"
+      },
+      "nmc": {
+        "amountRub": 310000,
+        "state": "known",
+        "vat": "incl"
+      },
+      "publishedAt": "2026-12-01T12:00:00+03:00",
+      "deadlineAt": "2026-12-04T21:00:00+03:00",
+      "deadlineTzVerified": true,
+      "mayExtend": false,
+      "status": "new",
+      "decision": null,
+      "admission": {
+        "state": "admitted",
+        "reason": "Все четыре условия допуска подтверждены",
+        "conditions": [
+          {
+            "code": "software_subject",
+            "verdict": "yes",
+            "note": "Предмет — программное обеспечение"
+          },
+          {
+            "code": "nmc_limit",
+            "verdict": "yes",
+            "note": "НМЦ 310 000 ₽, в пределах лимита 1 000 000 ₽"
+          },
+          {
+            "code": "simplified_submission",
+            "verdict": "yes",
+            "note": "Достаточно КП с ценой и сроком поставки"
+          },
+          {
+            "code": "smb_open",
+            "verdict": "yes",
+            "note": "Участие открыто без ограничения по МСП"
+          }
+        ]
+      },
+      "score": 4,
+      "scoreConditions": [
+        {
+          "code": "prepayment",
+          "verdict": "no",
+          "note": "Постоплата 7 дн."
+        },
+        {
+          "code": "by_invoice",
+          "verdict": "yes",
+          "note": "Можно работать по счёту"
+        },
+        {
+          "code": "no_attached_spec",
+          "verdict": "yes",
+          "note": "Вложенного ТЗ нет"
+        },
+        {
+          "code": "time_to_submit",
+          "verdict": "yes",
+          "note": "На подготовку хватает времени"
+        },
+        {
+          "code": "time_to_deliver",
+          "verdict": "yes",
+          "note": "Поставим за 2 дн., требуется до 5"
+        }
+      ],
+      "scoreExplanation": "4/5. Постоплата 7 дней. Подача 04.12.2026 в 21:00 МСК, на подготовку хватает времени. По счёту, без вложенного ТЗ, срок поставки подтверждён.",
+      "payment": {
+        "kind": "postpay",
+        "days": 7
+      },
+      "lotNumber": "2",
+      "offerValidityDays": 30,
+      "requiredDeliveryDays": 5,
+      "quotePrep": "draft",
+      "recommendation": "submit",
+      "risks": [
+        "Лот 2: допуск и КП считаются по лоту"
+      ],
+      "vendors": [
+        "kaspersky"
+      ],
+      "paymentTerms": null,
+      "contractFormat": "by_invoice",
+      "hasTechSpec": false,
+      "smbOnly": false,
+      "simplifiedSubmission": true,
+      "mock": true
+    },
+    {
+      "id": "tnd-05",
+      "listings": [
+        {
+          "source": "rts",
+          "number": "10914444",
+          "url": "https://example.test/rts/10914444"
+        }
+      ],
+      "title": "Лицензии КриптоПро CSP (малая закупка)",
+      "customer": {
+        "name": "Заказчик (не указан)"
+      },
+      "nmc": {
+        "amountRub": 11100,
+        "state": "known",
+        "vat": "incl"
+      },
+      "publishedAt": "2026-12-01T15:00:00+03:00",
+      "deadlineAt": "2026-12-04T12:00:00+03:00",
+      "deadlineTzVerified": true,
+      "mayExtend": false,
+      "status": "new",
+      "decision": null,
+      "admission": {
+        "state": "admitted",
+        "reason": "Все четыре условия допуска подтверждены",
+        "conditions": [
+          {
+            "code": "software_subject",
+            "verdict": "yes",
+            "note": "Предмет — программное обеспечение"
+          },
+          {
+            "code": "nmc_limit",
+            "verdict": "yes",
+            "note": "НМЦ 11 100 ₽, в пределах лимита 1 000 000 ₽"
+          },
+          {
+            "code": "simplified_submission",
+            "verdict": "yes",
+            "note": "Достаточно КП с ценой и сроком поставки"
+          },
+          {
+            "code": "smb_open",
+            "verdict": "yes",
+            "note": "Участие открыто без ограничения по МСП"
+          }
+        ]
+      },
+      "score": 4,
+      "scoreConditions": [
+        {
+          "code": "prepayment",
+          "verdict": "no",
+          "note": "Постоплата 5 дн."
+        },
+        {
+          "code": "by_invoice",
+          "verdict": "yes",
+          "note": "Можно работать по счёту"
+        },
+        {
+          "code": "no_attached_spec",
+          "verdict": "yes",
+          "note": "Вложенного ТЗ нет"
+        },
+        {
+          "code": "time_to_submit",
+          "verdict": "yes",
+          "note": "На подготовку хватает времени"
+        },
+        {
+          "code": "time_to_deliver",
+          "verdict": "yes",
+          "note": "Поставим за 2 дн., требуется до 5"
+        }
+      ],
+      "scoreExplanation": "4/5. Постоплата 5 дней. Подача 04.12.2026 в 12:00 МСК, на подготовку хватает времени. По счёту, без вложенного ТЗ, срок поставки подтверждён.",
+      "payment": {
+        "kind": "postpay",
+        "days": 5
+      },
+      "lotNumber": null,
+      "offerValidityDays": 30,
+      "requiredDeliveryDays": 5,
+      "quotePrep": "not_started",
+      "recommendation": "submit",
+      "risks": [],
+      "vendors": [
+        "cryptopro"
+      ],
+      "paymentTerms": null,
+      "contractFormat": "by_invoice",
+      "hasTechSpec": false,
+      "smbOnly": false,
+      "simplifiedSubmission": true
+    },
+    {
+      "id": "tnd-25",
+      "listings": [
+        {
+          "source": "rts",
+          "number": "10921907",
+          "url": "https://example.test/rts/10921907"
+        }
+      ],
+      "title": "Поставка программного обеспечения для нужд образовательных учреждений: лицензии антивирусного ПО Kaspersky Endpoint Security для бизнеса Стандартный на 12 месяцев; лицензии Dr.Web Desktop Security Suite; неисключительные права на КриптоПро CSP 5.0 для рабочих мест; операционные системы Astra Linux Special Edition; операционные системы РЕД ОС для рабочих станций; офисные пакеты и средства резервного копирования; подписки на облачные сервисы электронной почты и хранения данных; сертификаты технической поддержки на 12 месяцев; услуги по активации и первичной настройке лицензий; комплект эксплуатационной документации в электронном виде; лицензии антивирусного ПО Kaspersky Endpoint Security для бизнеса Стандартный на 12 месяцев; лицензии Dr.Web Desktop Security Suite; неисключительные права на КриптоПро CSP 5.0 для рабочих мест; операционные системы Astra Linux Special Edition; операционные системы РЕД ОС для рабочих станций; офисные пакеты и средства резервного копирования; подписки на облачные сервисы электронной почты и хранения данных; сертификаты технической поддержки на 12 месяцев; услуги по активации и первичной настройке лицензий; комплект эксплуатационной документации в электронном виде по перечню приложения №1 к извещению",
+      "customer": {
+        "name": "Департамент образования города",
+        "region": "Республика Коми"
+      },
+      "nmc": {
+        "amountRub": 940000,
+        "state": "known",
+        "vat": "incl"
+      },
+      "publishedAt": "2026-12-01T10:30:00+03:00",
+      "deadlineAt": "2026-12-06T23:00:00+03:00",
+      "deadlineTzVerified": true,
+      "mayExtend": false,
+      "status": "new",
+      "decision": null,
+      "admission": {
+        "state": "admitted",
+        "reason": "Все четыре условия допуска подтверждены",
+        "conditions": [
+          {
+            "code": "software_subject",
+            "verdict": "yes",
+            "note": "Предмет — программное обеспечение"
+          },
+          {
+            "code": "nmc_limit",
+            "verdict": "yes",
+            "note": "НМЦ 940 000 ₽, в пределах лимита 1 000 000 ₽"
+          },
+          {
+            "code": "simplified_submission",
+            "verdict": "yes",
+            "note": "Достаточно КП с ценой и сроком поставки"
+          },
+          {
+            "code": "smb_open",
+            "verdict": "yes",
+            "note": "Участие открыто без ограничения по МСП"
+          }
+        ]
+      },
+      "score": 4,
+      "scoreConditions": [
+        {
+          "code": "prepayment",
+          "verdict": "no",
+          "note": "Постоплата 10 дн."
+        },
+        {
+          "code": "by_invoice",
+          "verdict": "yes",
+          "note": "Можно работать по счёту"
+        },
+        {
+          "code": "no_attached_spec",
+          "verdict": "yes",
+          "note": "Вложенного ТЗ нет"
+        },
+        {
+          "code": "time_to_submit",
+          "verdict": "yes",
+          "note": "На подготовку хватает времени"
+        },
+        {
+          "code": "time_to_deliver",
+          "verdict": "yes",
+          "note": "Поставим за 2 дн., требуется до 5"
+        }
+      ],
+      "scoreExplanation": "4/5. Постоплата 10 дней. Подача 06.12.2026 в 23:00 МСК, на подготовку хватает времени. По счёту, без вложенного ТЗ, срок поставки подтверждён.",
+      "payment": {
+        "kind": "postpay",
+        "days": 10
+      },
+      "lotNumber": null,
+      "offerValidityDays": 30,
+      "requiredDeliveryDays": 5,
+      "quotePrep": "needs_data",
+      "recommendation": "submit",
+      "risks": [
+        "Отсрочка платежа 10 дн."
+      ],
+      "vendors": [
+        "kaspersky",
+        "drweb",
+        "cryptopro",
+        "astra_rusbitech",
+        "redsoft"
+      ],
+      "paymentTerms": null,
+      "contractFormat": "by_invoice",
+      "hasTechSpec": false,
+      "smbOnly": false,
+      "simplifiedSubmission": true,
+      "mock": true
+    }
+  ],
+  "total": 38,
+  "counters": {
+    "newToday": 5,
+    "burning": 5,
+    "quotesFinalReview": 3
+  }
+}

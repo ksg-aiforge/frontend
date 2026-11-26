@@ -1,0 +1,123 @@
+{
+  "id": "tnd-27",
+  "listings": [
+    {
+      "source": "tektorg",
+      "number": "964318",
+      "url": "https://example.test/tektorg/964318"
+    }
+  ],
+  "title": "Лот 2. Лицензии Kaspersky Endpoint Security (отдельная подача по лотам)",
+  "customer": {
+    "name": "ФКУ «Центр обеспечения деятельности»",
+    "region": "Хабаровский край"
+  },
+  "nmc": {
+    "amountRub": 310000,
+    "state": "known",
+    "vat": "incl"
+  },
+  "publishedAt": "2026-12-01T12:00:00+03:00",
+  "deadlineAt": "2026-12-04T21:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "decision": null,
+  "admission": {
+    "state": "admitted",
+    "reason": "Все четыре условия допуска подтверждены",
+    "conditions": [
+      {
+        "code": "software_subject",
+        "verdict": "yes",
+        "note": "Предмет — программное обеспечение"
+      },
+      {
+        "code": "nmc_limit",
+        "verdict": "yes",
+        "note": "НМЦ 310 000 ₽, в пределах лимита 1 000 000 ₽"
+      },
+      {
+        "code": "simplified_submission",
+        "verdict": "yes",
+        "note": "Достаточно КП с ценой и сроком поставки"
+      },
+      {
+        "code": "smb_open",
+        "verdict": "yes",
+        "note": "Участие открыто без ограничения по МСП"
+      }
+    ]
+  },
+  "score": 4,
+  "scoreConditions": [
+    {
+      "code": "prepayment",
+      "verdict": "no",
+      "note": "Постоплата 7 дн."
+    },
+    {
+      "code": "by_invoice",
+      "verdict": "yes",
+      "note": "Можно работать по счёту"
+    },
+    {
+      "code": "no_attached_spec",
+      "verdict": "yes",
+      "note": "Вложенного ТЗ нет"
+    },
+    {
+      "code": "time_to_submit",
+      "verdict": "yes",
+      "note": "На подготовку хватает времени"
+    },
+    {
+      "code": "time_to_deliver",
+      "verdict": "yes",
+      "note": "Поставим за 2 дн., требуется до 5"
+    }
+  ],
+  "scoreExplanation": "4/5. Постоплата 7 дней. Подача 04.12.2026 в 21:00 МСК, на подготовку хватает времени. По счёту, без вложенного ТЗ, срок поставки подтверждён.",
+  "payment": {
+    "kind": "postpay",
+    "days": 7
+  },
+  "lotNumber": "2",
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "quotePrep": "draft",
+  "recommendation": "submit",
+  "risks": [
+    "Лот 2: допуск и КП считаются по лоту"
+  ],
+  "vendors": [
+    "kaspersky"
+  ],
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "mock": true,
+  "items": [
+    {
+      "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+      "qty": 80,
+      "unit": "шт.",
+      "catalogMatch": {
+        "sku": "KL4863RAPFS",
+        "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+        "priceRub": 3290
+      }
+    }
+  ],
+  "files": [
+    {
+      "name": "Извещение.pdf",
+      "url": "https://example.test/files/27/notice.pdf",
+      "sizeBytes": 207000
+    }
+  ],
+  "comments": [],
+  "decisionHistory": []
+}
