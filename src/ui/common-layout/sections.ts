@@ -1,4 +1,7 @@
-import { IconSearch, type TablerIconsProps } from '@tabler/icons-react';
+import { IconSearch } from '@tabler/icons-react';
+// Types only, in a separate `import type`: modularizeImports (next.config.js) rewrites every named
+// member of this package into a file path, and a type has no file.
+import type { TablerIconsProps } from '@tabler/icons-react';
 import type { ComponentType } from 'react';
 
 /*

@@ -3,9 +3,10 @@ const nextConfig = {
   reactStrictMode: true,
   // Self-contained server bundle for the Docker image.
   output: 'standalone',
-  // Keep the build inside the session memory budget.
-  experimental: { cpus: 1 },
-  // Import tabler icons one by one instead of the whole barrel.
+  // One build worker keeps a local build inside the memory budget; CI builds use all cores.
+  ...(process.env.CI ? {} : { experimental: { cpus: 1 } }),
+  // Import tabler icons one by one instead of the whole barrel. Every named import from the package
+  // becomes a file path, so a type must come through `import type { ... }` (it has no file).
   modularizeImports: {
     '@tabler/icons-react': {
       transform: '@tabler/icons-react/dist/esm/icons/{{member}}',
