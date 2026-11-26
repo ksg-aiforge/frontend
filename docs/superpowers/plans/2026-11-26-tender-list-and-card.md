@@ -2,157 +2,141 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A clickable prototype of the tender list and tender card on mock data, plus a data-contract document for the backend developer.
+**Goal:** A clickable prototype of the tender list and tender card on mock data, plus a data contract (schema, fixtures, document) for the backend developer.
 
-**Architecture:** One Next.js pages-router app. Screens talk only to `src/api/` (TanStack Query over a typed interface); the interface has one mock implementation (fixtures + `localStorage`). Pure domain rules (priority, urgency, status transitions, formatting) live in `src/domain/` and are unit-tested.
+**Architecture:** One Next.js pages-router app. Screens talk only to `src/api/` (TanStack Query over a typed `TenderApi`); it has a mock implementation (JSON fixtures + `localStorage`) and a switch for a future HTTP one. Types and the JSON Schema come from one zod schema. **The backend computes** score, factors, priority, recommendation and risks; the frontend only displays them. The mock adapter fakes that computation in `src/api/mock/enrich.ts` and nowhere else. Frontend-only rules (urgency, formatting, status transitions, counters over the mock list) live in `src/domain/`.
 
-**Tech Stack:** Next.js 13.4.1, React 18.2.0, Mantine ^8.3.9 (core, hooks, dates, notifications), Emotion 11.11.1, @tanstack/react-query ^4.35.7, @tanstack/react-table ^8.11.7, next-i18next ^14 (RU only), dayjs ^1.11.10, @tabler/icons-react ^2.32.0, pnpm 8.15.9, Jest + Testing Library.
+**Tech Stack:** Next.js 13.4.1 (pages router), React 18.2.0, Mantine ^8.3.9 (core, hooks, dates, notifications) with `postcss-preset-mantine` ^1.9.0 and CSS modules (as in Dealmate; no Emotion, no Storybook), @tanstack/react-query ^4.35.7, @tanstack/react-table ^8.11.7, zod + zod-to-json-schema, dayjs ^1.11.10, @tabler/icons-react ^2.32.0, pnpm 8.15.9, Jest (`next/jest`, jsdom) + Testing Library, `tsx` for scripts. UI strings in `src/i18n/ru.ts` (one language, no i18n library — our call, simpler than Dealmate's next-i18next).
 
-**Spec:** `docs/superpowers/specs/2026-11-26-tender-list-and-card-design.md` (read it, including "Calls made by the author").
+**Spec:** `docs/superpowers/specs/2026-11-26-tender-list-and-card-design.md` (read it, including "Calls made by the author"). This plan overrides the spec where they differ: the spec's single `source` becomes `listings[]`, and the list/card objects are split (see Task 3).
 
 ## Global Constraints
 
 - Code and comments in English; UI text in Russian.
-- Deadlines always rendered in Moscow time with the label "МСК"; stored as ISO UTC.
-- НМЦ is `amountRub: number | null` with `state: 'known' | 'absent' | 'unverified'`; never render null or 0-unknown as "0".
-- Urgency: ≤ 24 h to deadline = "burning" (red); ≤ 4 days = warning (amber).
-- Priority from score: high ≥ 70, medium 40–69, low < 40, `pending` when score is null.
-- Mock clock: fixed `2026-12-02T09:00:00+03:00`, overridable by `?now=<ISO>`.
+- Deadlines rendered in Moscow time with "МСК"; stored as ISO UTC; if `deadlineTzVerified` is false the label reads "МСК (пояс не подтверждён)".
+- НМЦ is `{ amountRub: number | null; state: 'known'|'absent'|'unverified'; vat: 'incl'|'excl'|'unknown' }`. A marketplace `0` is normalised to `state:'absent'` by the adapter; never render null/0-unknown as "0".
+- Urgency: ≤ 24 h to deadline = `burning` (red), ≤ 4 days = `warning` (amber), past = `expired` (shown "−N дн.", N = ceil of days overdue).
+- Priority (computed by the backend, mocked here): high ≥ 70, medium 40–69, low < 40, `pending` when score is null.
+- Mock clock: `2026-12-02T09:00:00+03:00`; `?now=<ISO>` applied only after mount (server and first client render use the default, avoids hydration mismatch).
+- "New today" = `publishedAt` on the same calendar date in Moscow time as the mock clock.
 - Table rows 46 px, header 36 px, filter bar in one row at 1440 px.
 - Vendors: closed list (Astra/Rusbitech, ContentAI, CryptoPro, Cyberprotect, Dr.Web, Kaspersky, Pro32, UserGate, Yandex, Basalt SPO, Positive Technologies, RedSoft) + "other".
-- Hackathon log: one commit per task (more is fine), real timestamps, no history rewriting or squashing. Anything copied from Dealmate goes in its own commit prefixed `ported from Dealmate:`. Push only with the owner's approval.
-- Do not run more than one browser or dev server at a time; dev server with `NODE_OPTIONS=--max-old-space-size=1024`; stop everything at the end.
-- Execution models: Sonnet for tasks; Haiku for fixture data (Task 3 step 3); Opus for the final review.
+- Hackathon log: commit per step group exactly as the tasks say, real timestamps, no history rewriting or squashing. Every fix after review is its own commit with an honest message. Dealmate-derived values only in commits prefixed `ported from Dealmate:`. Push only with the owner's approval.
+- Resources: dev server and `pnpm build` only in Task 9, with `NODE_OPTIONS=--max-old-space-size=1024`; per-task checks are `pnpm tsc --noEmit` and `pnpm test -- --maxWorkers=2`; run `bash ~/.claude/memcheck.sh` before Task 9; one browser, closed right after.
+- Models: Sonnet implements tasks; Haiku generates fixtures (Task 4 step 3); Opus does the final review.
 
 ## Review Focus
 
-1. Tender with `nmc.state === 'absent'` or `amountRub === 0` from a marketplace: shows the "no НМЦ" tag, never "0 ₽", never passes the "НМЦ ≤ 1 000 000" factor silently (Task 2, Task 5).
-2. Deadline already passed relative to the mock clock: urgency `expired`, shown as "−N d.", not counted as burning (Task 2).
-3. Title of 500+ characters or 25+ items (real RTS examples): truncates in the table with a tooltip, card wraps (Task 5, Task 6).
-4. Corrupt or missing `localStorage`, and server-side rendering without `window`: falls back to fixtures, no crash (Task 3).
-5. Invalid `?now=` value: ignored, default clock used (Task 3). Comment text containing HTML renders as text (Task 6).
+1. Marketplace НМЦ `0` or absent: becomes `absent`, shows "нет НМЦ", fails or is flagged on the НМЦ criterion, never "0 ₽" (Tasks 3, 5; Task 3 test).
+2. Deadline in the past, exactly 24 h and exactly 4 days: correct level at the boundaries (Task 3 tests).
+3. 500+ character title and 25+ items (real RTS examples): table truncates with tooltip, card shows all items in a scroll container (Tasks 6, 7).
+4. Corrupt, missing or unavailable `localStorage`, and rendering without `window` (Task 4).
+5. Invalid `?now=`; comment text with HTML shown as text; unknown card id; empty filter result (Tasks 4, 6, 7).
 
 ---
 
 ### Task 0: Isolated worktree
 
-- [ ] **Step 1:** from `~/work/ai_forge-frontend` run `git worktree add ../ai_forge-frontend-ui -b feat/tender-ui main`; all later work and commands run inside `../ai_forge-frontend-ui`; never switch the branch of the main checkout.
+- [ ] **Step 1:** in `~/work/ai_forge-frontend` run `git worktree add ../ai_forge-frontend-ui -b feat/tender-ui main`. All later work and commands run in `../ai_forge-frontend-ui`; never switch the branch of the main checkout.
 
 ### Task 1: Scaffold the app
 
-**Files:**
-- Create: `package.json`, `tsconfig.json`, `next.config.js`, `jest.config.ts`, `jest.setup.ts`, `.gitignore`, `README.md`, `next-i18next.config.js`, `public/locales/ru/common.json`, `src/pages/_app.tsx`, `src/pages/index.tsx`, `src/pages/tenders/index.tsx` (placeholder), `src/test/smoke.test.tsx`
+**Files:** Create `package.json`, `tsconfig.json`, `next.config.js`, `postcss.config.js`, `jest.config.js`, `jest.setup.ts`, `.gitignore`, `README.md`, `src/i18n/ru.ts`, `src/pages/_app.tsx`, `src/pages/index.tsx`, `src/pages/tenders/index.tsx` (empty page), `src/test/smoke.test.tsx`.
+
+**Interfaces:** Produces `pnpm dev|build|test|tsc`; `/` redirects to `/tenders`; `ru` strings object (`ru.list.title === 'Заявки'`); `_app.tsx` with `MantineProvider` and `QueryClientProvider`; `jest.setup.ts` mocks `window.matchMedia` and `ResizeObserver` and clears `localStorage` in `beforeEach`.
+
+- [ ] **Step 1:** install dependencies with the versions in the header; set `packageManager` pnpm 8.15.9; `.gitignore` excludes `node_modules`, `.next`, `.env*`; README states the hackathon logging rule and how to run.
+- [ ] **Step 2: Write the failing test** `smoke.test.tsx`: renders the `/tenders` page inside the providers and expects the text `ru.list.title` ("Заявки"). Run `pnpm test` — FAIL (page renders nothing).
+- [ ] **Step 3:** implement the minimal page and providers. Run `pnpm test && pnpm tsc --noEmit` — PASS.
+- [ ] **Step 4: Commit** `chore: scaffold Next.js app for tender UI drafts`.
+
+### Task 2: Theme tokens ported from Dealmate
+
+**Files:** Create `src/theme/theme.ts`, `src/theme/tokens.css`, `src/theme/PORTED.md`.
+
+**Interfaces:** Produces `theme` (Mantine `createTheme`): `--action-size: 36px`, `--row-height: 46px`, `--header-height: 36px`, priority tag colors (high red, medium amber, low green, pending neutral), tab style (bold, 3 px underline), link style (1 px underline, 4 px offset), font Onest.
+
+- [ ] **Step 1:** shallow-clone `https://git.limits.run/ksg/dealmate/application` into the session scratchpad (outside the worktree), read token values from `libs/shared-components` and `apps/dealmate` styles; re-type only the values listed above; delete the clone afterwards.
+- [ ] **Step 2:** write the files; `PORTED.md` lists each ported value with its source path in Dealmate.
+- [ ] **Step 3: Commit** `ported from Dealmate: design tokens, tab and link styles, Onest font` (only these three files).
+- [ ] **Step 4:** apply `theme` and `tokens.css` in `_app.tsx`; run `pnpm test && pnpm tsc --noEmit`; **Commit** `feat: apply theme in the app shell`.
+
+### Task 3: Model (zod) and pure rules
+
+**Files:** Create `src/model/tender.ts`, `src/domain/{urgency,status,format,counters,filters}.ts` with a `*.test.ts` beside each.
 
 **Interfaces:**
-- Produces: `pnpm dev | build | test`; `_app.tsx` with `MantineProvider`, `QueryClientProvider`, `appWithTranslation`; route `/` redirects to `/tenders`.
+- `TenderSchema`/`type Tender` (zod): `id`, `listings: {source: Source; number: string; url: string}[]` (first is primary), `title`, `customer {name, inn?, region?}`, `nmc` (see constraints), `publishedAt`, `deadlineAt`, `deadlineTzVerified: boolean`, `mayExtend: boolean`, `status`, `decision: {value:'go'|'no'|'later'; reason: string; at: string; by: string} | null`, `score: number | null`, `scoreFactors: {code:'nmc_limit'|'simplified_submission'|'not_smb_only'|'vendor_match'|'tech_spec'|'payment_terms'; label; passed: boolean|null; note?}[]`, `priority`, `recommendation: 'submit'|'check'|'skip'`, `risks: string[]`, `vendors: Vendor[]`, `paymentTerms: string|null`, `contractFormat`, `hasTechSpec: boolean|null`, `smbOnly: boolean|null`, `simplifiedSubmission: boolean|null`, `mock?: boolean`. `Source` = `'tektorg'|'click'|'bidzaar'|'rts'|'mosreg'|'sber'|'roseltorg'|'fabrikant'` (`rts` also covers RTS notices seen via B2B-Center; one tender, several `listings`).
+- `TenderSummary = Pick<Tender, ...list fields>`; `TenderDetail = Tender & { items: Item[]; files: FileRef[]; comments: Comment[]; decisionHistory: Decision[]; quoteDraft?: QuoteDraft }` where `Item {name; qty; unit; catalogMatch?: {sku; name; priceRub}}`.
+- `urgencyOf(deadlineAt: string, now: Date): { level: 'expired'|'burning'|'warning'|'normal'; hoursLeft: number; daysLeft: number }`
+- `normalizeNmc(raw: {amountRub: number|null; state?: ...; vat?: ...}): Tender['nmc']` (0 → `absent`)
+- `nextStatusOnDecision(s: TenderStatus, d: 'go'|'no'|'later', hasQuoteDraft: boolean): TenderStatus`; `allowedNextStatuses(s): TenderStatus[]` (forward order new → review → quote_ready → submitted → won|lost; `declined`, `archived` from any)
+- `formatRub(n: number|null, state): string`; `formatMsk(iso: string, verified: boolean): string`
+- `type Filters = { text?: string; source?: Source[]; status?: TenderStatus[]; priority?: Priority[]; deadlineFrom?: string; deadlineTo?: string; nmcMin?: number; nmcMax?: number; vendor?: Vendor[]; onlyEligible?: boolean; quick?: 'newToday'|'burning'|'review' }`; `type SortKey`; `applyFilters(ts: TenderSummary[], f: Filters, now: Date): TenderSummary[]`; `sortTenders(ts, sort: {key: SortKey; dir: 'asc'|'desc'} | null, now): TenderSummary[]` (default: priority, then deadline ascending)
+- `counters(ts, now): { newToday: number; burning: number; quotesOnReview: number }` over the full set (burning excludes `submitted|won|lost|declined|archived` and expired)
+- `isEligible(t): boolean` — true iff factors `nmc_limit`, `simplified_submission`, `not_smb_only` all have `passed === true`.
 
-- [ ] **Step 1: Write the failing test** `src/test/smoke.test.tsx`: renders the `/tenders` page component and expects text "Заявки".
-- [ ] **Step 2: Run** `pnpm test` — expect FAIL (no project).
-- [ ] **Step 3: Create the project** with the exact dependency versions from the header; `engines`/`packageManager` pnpm 8.15.9; `.gitignore` excludes `node_modules`, `.next`, `.env*`. README states the hackathon logging rule and how to run.
-- [ ] **Step 4: Run** `pnpm test && pnpm build` — expect PASS, build succeeds.
-- [ ] **Step 5: Commit** `chore: scaffold Next.js app for tender UI drafts`.
+- [ ] **Step 1: Write failing tests** with exact assertions: `urgencyOf` → `burning` at 24 h exactly and 23 h, `warning` at 4 days exactly, `normal` at 4 days + 1 h, `expired` at −1 h (and `daysLeft` −1 for 25 h overdue); `normalizeNmc({amountRub:0,state:'known'}).state==='absent'`; `nextStatusOnDecision('review','go',false)==='review'`, `('review','go',true)==='quote_ready'`, `('review','no',false)==='declined'`; `allowedNextStatuses('new')` excludes `won`; `formatRub(null,'absent')==='нет НМЦ'`; `formatMsk('2026-11-30T10:00:00Z', true)==='30.11.2026, 13:00 МСК'` and with `false` ends `МСК (пояс не подтверждён)`; `applyFilters` one assertion per filter field plus `quick` and empty result `[]`; `sortTenders` default order and a column sort; `counters` over a hand-made list (new today by Moscow date, burning excludes submitted and expired); `isEligible` false when any factor is false or null, and false for a tender with `nmc.state==='absent'` built through `normalizeNmc`; `TenderSchema.parse` rejects `score: 101`.
+- [ ] **Step 2:** run `pnpm test` — FAIL. **Step 3:** implement. **Step 4:** run `pnpm test && pnpm tsc --noEmit` — PASS.
+- [ ] **Step 5: Commit** `feat: tender model and pure domain rules`.
 
-### Task 2: Theme and styles ported from Dealmate
+### Task 4: Mock API, fixtures, switch for a real API
 
-**Files:**
-- Create: `src/theme/theme.ts`, `src/theme/tokens.css`, `src/theme/PORTED.md`
-- Modify: `src/pages/_app.tsx` (apply theme, Onest font)
-
-**Interfaces:**
-- Produces: `theme` (Mantine `createTheme`) with tokens `--action-size: 36px`, `--row-height: 46px`, `--header-height: 36px`, priority tag colors (high red, medium amber, low green, pending neutral), tab style (bold, 3 px underline), link style (1 px underline, 4 px offset); font Onest.
-
-- [ ] **Step 1: Read** `git.limits.run/ksg/dealmate/application` (`libs/shared-components`, `apps/dealmate` styles) for token values; do not copy components wholesale, re-type only the token values and rules the spec names.
-- [ ] **Step 2: Implement** the files above; `PORTED.md` lists each ported value and its source path.
-- [ ] **Step 3: Run** `pnpm test && pnpm build` — PASS.
-- [ ] **Step 4: Commit** `ported from Dealmate: design tokens, tab/link styles, Onest font`.
-
-### Task 3: Domain model, rules, and mock API
-
-**Files:**
-- Create: `src/model/tender.ts`, `src/domain/{priority,urgency,status,recommendation,format}.ts`, `src/api/{types,mockStore,mockClock,index}.ts`, `src/fixtures/tenders.ts`, tests beside each module (`*.test.ts`)
+**Files:** Create `src/api/{types,index,clock}.ts`, `src/api/mock/{store,enrich,adapter}.ts`, `src/api/http/index.ts` (stub that throws "not implemented"), `src/fixtures/tenders.json`, tests.
 
 **Interfaces:**
-- Consumes: spec "Data model".
-- Produces:
-  - `type Tender` (all fields of the spec model plus optional `mock?: boolean` for invented fixtures; `Source`, `TenderStatus`, `Decision`, `Vendor` string unions).
-  - `priorityOf(score: number | null): 'high'|'medium'|'low'|'pending'`
-  - `urgencyOf(deadlineAt: string, now: Date): { level: 'expired'|'burning'|'warning'|'normal'; hoursLeft: number; daysLeft: number }`
-  - `recommendationOf(t: Tender): 'submit'|'check'|'skip'` (`check` if НМЦ not `known`, `smbOnly` unknown, or `hasTechSpec` false)
-  - `isEligible(t: Tender): boolean` (НМЦ known ≤ 1 000 000, not smbOnly true, hard criteria passed)
-  - `nextStatusOnDecision(s: TenderStatus, d: Decision, hasQuoteDraft: boolean): TenderStatus`; `allowedNextStatuses(s): TenderStatus[]`
-  - `formatRub(n: number | null, state): string`; `formatMsk(iso: string): string` (e.g. `30.11.2026, 13:00 МСК`)
-  - `getNow(search: string): Date` (valid `?now=` else `2026-12-02T09:00:00+03:00`)
-  - `interface TenderApi { listTenders(): Promise<Tender[]>; getTender(id: string): Promise<Tender | null>; setDecision(id, d: Decision, reason: string): Promise<Tender>; setStatus(id, s): Promise<Tender>; addComment(id, text: string, author: string): Promise<Tender>; resetDemo(): Promise<void> }` and `export const api: TenderApi` (mock).
+- `type ListQuery = { filters: Filters; sort: ...|null; page: number; pageSize: number }`
+- `interface TenderApi { listTenders(q: ListQuery): Promise<{ items: TenderSummary[]; total: number; counters: Counters }>; getTender(id: string): Promise<TenderDetail | null>; setDecision(id: string, value: 'go'|'no'|'later', reason: string): Promise<TenderDetail>; setStatus(id: string, s: TenderStatus): Promise<TenderDetail>; addComment(id: string, text: string, author: string): Promise<TenderDetail>; resetDemo(): Promise<void> }`
+- `export const api: TenderApi` — mock unless `NEXT_PUBLIC_API_URL` is set, then the http stub.
+- `getNow(search: string): Date`; `DEFAULT_NOW = new Date('2026-12-02T09:00:00+03:00')`.
+- `enrichMock(raw): Tender` computes `score`, `scoreFactors`, `priority`, `recommendation`, `risks` for fixtures (mock only): `skip` when any hard factor is false or the deadline is expired, `check` when any is null or `nmc.state!=='known'`, else `submit`.
 
-- [ ] **Step 1: Write failing tests** with these exact assertions: `priorityOf(70)==='high'`, `priorityOf(69)==='medium'`, `priorityOf(40)==='medium'`, `priorityOf(39)==='low'`, `priorityOf(null)==='pending'`; `urgencyOf` returns `burning` at 23 h, `warning` at 3 days, `normal` at 5 days, `expired` at −1 h; `recommendationOf` is `check` for `nmc.state==='absent'`; `isEligible` false for НМЦ 1 000 001 and for `smbOnly===true`; `nextStatusOnDecision('review','go',false)==='review'`, `('review','go',true)==='quote_ready'`, `('review','no',false)==='declined'`; `formatRub(null,'absent')==='нет НМЦ'`, `formatRub(0,'absent')==='нет НМЦ'`; `formatMsk('2026-11-30T10:00:00Z')==='30.11.2026, 13:00 МСК'`; `getNow('?now=garbage')` equals the default; mock store: after `setDecision` and a fresh module load the decision persists; with corrupt `localStorage` JSON it falls back to fixtures; with `window` undefined it returns fixtures.
-- [ ] **Step 2: Run** `pnpm test` — FAIL.
-- [ ] **Step 3: Implement** the modules; mock store keeps state in `localStorage` key `aiforge.demo.v1`, defensive `try/catch`, SSR-safe.
-- [ ] **Step 4: Fixtures** (Haiku): about 30 `Tender` entries across `tektorg`, `click`, `bidzaar`, `rts`, `mosreg`, `sber`, `roseltorg`, `fabrikant`; real examples kept as is (TEKTORG 963863 UserGate, TEKTORG 956493 CryptoPro, Click 3724 Dr.Web, Bidzaar 401-604 Kaspersky, RTS 10914444 CryptoPro, Sber 56351262 CryptoPro without НМЦ); the rest plausible and marked `mock: true`; deadlines relative to the mock clock so that at least 3 are burning, 3 expired, 4 without НМЦ, 2 with a 500+ character title, 1 with 25 items; every score/decision invented; one fixture-sanity test asserts these counts.
-- [ ] **Step 5: Run** `pnpm test` — PASS.
-- [ ] **Step 6: Commit** `feat: tender model, domain rules, mock API and fixtures`.
+- [ ] **Step 1: Write failing tests:** `getNow('?now=garbage')` equals `DEFAULT_NOW`, `getNow('?now=2026-12-03T00:00:00Z')` is that date; after `setDecision` a fresh module load (`jest.isolateModules`) returns the stored decision with its reason and a history entry; corrupt `localStorage` JSON falls back to fixtures; with `window` undefined (`/** @jest-environment node */` file) `listTenders` returns fixtures; `resetDemo` restores fixtures; `listTenders` with a `burning` quick filter returns only burning ones; fixture sanity: every record passes `TenderSchema`, and the set has ≥ 3 burning, ≥ 3 expired, ≥ 4 with `nmc.state==='absent'`, ≥ 2 titles over 500 chars, one with 25 items, ≥ 1 `deadlineTzVerified:false`, ≥ 1 `mayExtend`, and every source of the eight appears at least once; `api` equals the http stub when `NEXT_PUBLIC_API_URL` is set.
+- [ ] **Step 2:** run — FAIL. **Step 3 (Haiku):** write `tenders.json`, about 30 raw entries; real ones kept (TEKTORG 963863 UserGate, TEKTORG 956493 CryptoPro, Click 3724 Dr.Web, Bidzaar 401-604 Kaspersky, RTS 10914444 CryptoPro, Sber 56351262 CryptoPro without НМЦ), the rest plausible with `mock: true`; deadlines relative to `DEFAULT_NOW`. **Step 4:** implement store (key `aiforge.demo.v1`, `try/catch`, SSR-safe), adapter, enrich, http stub.
+- [ ] **Step 5:** run `pnpm test && pnpm tsc --noEmit` — PASS. **Step 6: Commit** in two commits: `feat: mock API with persistence and clock` and `feat: mock fixtures from real marketplace examples`.
 
-### Task 4: Query layer
+### Task 5: Query hooks
 
-**Files:**
-- Create: `src/hooks/useTenders.ts`, `src/hooks/useTender.ts`, `src/hooks/useNow.ts`, tests
+**Files:** Create `src/hooks/{useTenders,useTender,useNow}.ts`, tests.
 
-**Interfaces:**
-- Consumes: `api`, `getNow`.
-- Produces: `useTenders(): UseQueryResult<Tender[]>`; `useTender(id): UseQueryResult<Tender|null>`; `useDecision()`, `useStatus()`, `useAddComment()` mutations that invalidate `['tenders']`; `useNow(): Date`.
+**Interfaces:** `useTenders(q: ListQuery)`, `useTender(id)`, `useDecision()`, `useStatus()`, `useAddComment()`, `useResetDemo()` (mutations invalidate `['tenders']`, `['tender', id]`), `useNow(): Date` (default on server and first render, `?now=` after mount).
 
-- [ ] **Step 1: Write failing tests** rendering a hook inside `QueryClientProvider`: `useTenders` resolves to fixtures; after `useDecision` mutate the list reflects the new decision.
-- [ ] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS.
-- [ ] **Step 5: Commit** `feat: query hooks over the tender API`.
+- [ ] **Step 1: Write failing tests** (in `QueryClientProvider`): `useTenders` resolves to fixtures; after `useDecision` the card query shows the new decision; `useNow` returns `DEFAULT_NOW` on first render and the `?now=` date after an effect tick.
+- [ ] **Step 2:** FAIL. **Step 3:** implement. **Step 4:** PASS. **Step 5: Commit** `feat: query hooks over the tender API`.
 
-### Task 5: Tender list page
+### Task 6: Tender list page
 
-**Files:**
-- Create: `src/features/list/{TenderTable,FilterBar,Counters,filters,csv}.ts(x)`, `src/features/list/*.test.ts(x)`, `src/components/{PriorityTag,DeadlineCell,NmcCell,SourceBadge,StatusTag}.tsx`
-- Modify: `src/pages/tenders/index.tsx`
+**Files:** Create `src/features/list/{TenderTable,FilterBar,Counters,csv}.tsx`, `src/components/{PriorityTag,DeadlineCell,NmcCell,SourceBadge,StatusTag}.tsx`, tests; modify `src/pages/tenders/index.tsx`.
 
-**Interfaces:**
-- Consumes: Task 3 rules, Task 4 hooks.
-- Produces: `applyFilters(ts: Tender[], f: Filters, now: Date): Tender[]`; `sortTenders(ts, now)` (priority, then deadline ascending); `counters(ts, now): { newToday: number; burning: number; quotesOnReview: number }` over the full set; `toCsv(ts): string`; click-through counters set the matching filter.
+**Interfaces:** Consumes Tasks 3–5. Produces `toCsv(ts: TenderSummary[]): string`; list URL state is held in component state (no router sync).
 
-- [ ] **Step 1: Write failing tests**: `applyFilters` by source, status, priority, deadline range, price range, vendor, text search, `onlyEligible`; empty result returns `[]`; `sortTenders` puts high before medium, then earlier deadline first; `counters` counts burning only for non-submitted, non-expired; `toCsv` escapes quotes and commas and writes "нет НМЦ" for absent; component test: the row of a tender with absent НМЦ shows the "нет НМЦ" tag and no "0 ₽"; expired deadline shows "−N дн."
-- [ ] **Step 2: Run** — FAIL. **Step 3: Implement** with TanStack Table (columns per spec: Priority, Source, Number and title with link to `url`, Customer, НМЦ, Deadline, Status, Vendor (≤ 2 tags + "+N"), Risks, Recommendation), row click navigates to `/tenders/[id]`, long titles truncated with `title` tooltip, empty state message "Ничего не найдено", CSV download button.
-- [ ] **Step 4: Run** `pnpm test && pnpm build` — PASS.
-- [ ] **Step 5: Commit** `feat: tender list with filters, counters and CSV`.
+- [ ] **Step 1: Write failing tests:** `toCsv` escapes quotes and commas and writes "нет НМЦ" for absent; the row of a tender with absent НМЦ shows the tag and no "0 ₽"; an expired deadline shows "−N дн."; clicking the "горит" counter applies the `burning` quick filter and only those rows remain; a filter with no matches shows `ru.list.empty`; a 500+ character title cell has a `title` attribute and truncation class; the priority tag has a tooltip listing the top failed or passed factors (reasons next to priority); clicking a column header toggles sort; the vendor cell shows at most two tags and "+N"; unverified НМЦ shows "?" with tooltip; `mayExtend` shows the note "может сдвинуться".
+- [ ] **Step 2:** FAIL. **Step 3:** implement with TanStack Table, columns per spec, row click → `/tenders/[id]`, CSV button, "Сбросить демо-данные" button.
+- [ ] **Step 4:** `pnpm test && pnpm tsc --noEmit` — PASS. **Step 5: Commit** `feat: tender list with filters, counters, sorting and CSV`.
 
-### Task 6: Tender card page
+### Task 7: Tender card page
 
-**Files:**
-- Create: `src/pages/tenders/[id].tsx`, `src/features/card/{CardHeader,SidePanel,OverviewTab,AnalysisTab,FilesTab,CommentsTab}.tsx`, tests
+**Files:** Create `src/pages/tenders/[id].tsx`, `src/features/card/{CardHeader,SidePanel,OverviewTab,AnalysisTab,FilesTab,CommentsTab,DecisionModal}.tsx`, tests.
 
-**Interfaces:**
-- Consumes: Tasks 3–5 components and hooks.
-- Produces: route `/tenders/[id]`; unknown id renders "Заявка не найдена" with a link back.
+**Interfaces:** Consumes Tasks 3–6. Produces route `/tenders/[id]`; unknown id renders `ru.card.notFound` ("Заявка не найдена") with a link back.
 
-- [ ] **Step 1: Write failing tests**: unknown id shows "Заявка не найдена"; clicking "Идём" calls `setDecision` and the status tag updates; a comment containing `<b>x</b>` renders as literal text; Analysis tab lists each `scoreFactors` entry with passed/failed mark; a tender with 25 items renders all in the Overview/Analysis items list without layout-breaking overflow (assert the list is scrollable container); Files tab shows the quote-draft stub when `quoteDraft` is absent.
-- [ ] **Step 2: Run** — FAIL. **Step 3: Implement** per spec "Card": header, sticky right panel (countdown, НМЦ, decision buttons, recommendation), four tabs.
-- [ ] **Step 4: Run** `pnpm test && pnpm build` — PASS.
-- [ ] **Step 5: Commit** `feat: tender card with overview, analysis, files and comments`.
+- [ ] **Step 1: Write failing tests:** unknown id → "Заявка не найдена"; fixture: a `review` tender with `quoteDraft` — "Идём" opens `DecisionModal` requiring a reason (empty reason keeps submit disabled), then status becomes `quote_ready` and the history tab shows the entry; a `review` tender without draft stays `review` after "Идём"; status select offers only `allowedNextStatuses`; a comment `<b>x</b>` renders as literal text; Analysis tab lists every factor with passed / failed / unknown mark; the 25-item tender renders all 25 rows inside the element `data-testid="items-scroll"`; Files tab shows the quote-draft stub when `quoteDraft` is absent; Overview shows every listing as a link.
+- [ ] **Step 2:** FAIL. **Step 3:** implement per spec "Card". **Step 4:** PASS. **Step 5: Commit** `feat: tender card with overview, analysis, files and comments`.
 
-### Task 7: Data contract document
+### Task 8: Data contract
 
-**Files:**
-- Create: `src/model/contractMeta.ts`, `scripts/gen-contract.ts`, `docs/data-contract.md`, `src/model/contractMeta.test.ts`
+**Files:** Create `src/model/contractMeta.ts`, `scripts/gen-contract.ts`, `docs/data-contract.md`, `docs/contract/tender.schema.json`, `docs/contract/fixtures/*.json`, `src/model/contractMeta.test.ts`.
 
-**Interfaces:**
-- Produces: `contractMeta: Record<keyof Tender, { type: string; required: boolean; origin: 'raw'|'computed'; sources: string; note?: string }>`; `pnpm contract` regenerates `docs/data-contract.md`.
+**Interfaces:** `contractMeta: Record<string, { required: boolean; origin: 'raw'|'computed'; sources: string; note?: string }>` keyed by dotted path (`nmc.amountRub`, `items[].name`); `pnpm contract` writes the schema (zod-to-json-schema), exports fixtures (list and detail shapes), regenerates the document.
 
-- [ ] **Step 1: Write failing test**: every key of a fixture `Tender` exists in `contractMeta` and vice versa.
-- [ ] **Step 2: Run** — FAIL. **Step 3: Implement** meta (per field: marketplace source field where known, e.g. Bidzaar "Прием предложений до", Click "Срок приема предложений", TEKTORG "Дата окончания приема заявок"), the generator, and a closing "Open questions for the backend" section (НМЦ=0 semantics, time zones, auto-extension, deduplication of RTS vs B2B-Center).
-- [ ] **Step 4: Run** `pnpm test && pnpm contract` — PASS; document regenerated.
-- [ ] **Step 5: Commit** `docs: data contract derived from the screens`.
+- [ ] **Step 1: Write failing test:** the set of dotted paths derived from the generated JSON Schema equals the key set of `contractMeta` (optional fields included).
+- [ ] **Step 2:** FAIL. **Step 3:** implement; `sources` names the marketplace field where known (Bidzaar "Прием предложений до", Click "Срок приема предложений", TEKTORG "Дата окончания приема заявок"); computed fields (`score`, `scoreFactors`, `priority`, `recommendation`, `risks`, `counters`) are marked backend-owned; document sections: endpoints implied by `TenderApi`, list vs card payloads, server-side filters/sort/pagination (РТС has 47 049 notices), time zones, НМЦ semantics, deduplication across listings, and open questions for the backend.
+- [ ] **Step 4:** `pnpm test && pnpm contract` — PASS, files regenerated. **Step 5: Commit** `docs: data contract, JSON schema and fixtures derived from the screens`.
 
-### Task 8: Verification, demo check, worklog
+### Task 9: Verification, review, log
 
-**Files:**
-- Modify: `README.md`; Create outside the repo: AID worklog entry (see step 4)
-
-- [ ] **Step 1: Run** `pnpm test -- --runInBand && pnpm build` — all pass.
-- [ ] **Step 2: Visual check** once: start `pnpm dev` with the memory limit, one headless browser at 1440 px, screenshots of `/tenders` and one card (burning, absent НМЦ, long title); fix visible defects; stop server and browser, run `bash ~/.claude/memcheck.sh`.
-- [ ] **Step 3: Review**: dispatch a critic and an architect (separate contexts, Opus) over the branch diff; confirm each finding against the code before changing.
-- [ ] **Step 4: Log** the work in the AID project (`customers/ksg/ai_forge/project-management/log/2026-11.md`, status regenerated).
-- [ ] **Step 5: Commit** `docs: README run notes and demo checklist`; fast-forward `main` to the branch (no squash); report to the owner; push only after approval.
+- [ ] **Step 1:** `bash ~/.claude/memcheck.sh`; run `NODE_OPTIONS=--max-old-space-size=1024 pnpm build` and `pnpm test -- --runInBand` — all pass.
+- [ ] **Step 2:** one visual check: `pnpm dev` with the memory limit, one headless browser at 1440 px, screenshots of `/tenders` and three cards (burning; absent НМЦ; long title and 25 items); fix visible defects, **each fix its own commit**; stop server and browser; memcheck again.
+- [ ] **Step 3:** dispatch a critic and an architect (separate Opus contexts) over `main..feat/tender-ui`; confirm each finding against the code; every accepted fix is its own commit.
+- [ ] **Step 4:** from the main checkout run `git merge --ff-only feat/tender-ui` (moves `main`, no squash, no branch switch); add the README run notes as a commit before it.
+- [ ] **Step 5:** write the work entry in AID (`customers/ksg/ai_forge/project-management/log/2026-11.md`, `status.md` regenerated); report to the owner; push only after approval.
