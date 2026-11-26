@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Anchor, Title } from '@mantine/core';
+import { DemoBadge } from '@/components/DemoNotice';
 import { SourceBadge } from '@/components/SourceBadge';
 import { StatusTag } from '@/components/StatusTag';
 import { ru } from '@/i18n/ru';
@@ -20,6 +21,7 @@ export function CardHeader({ tender }: { tender: TenderDetail }) {
         <span data-testid="card-status">
           <StatusTag status={tender.status} />
         </span>
+        {tender.mock && <DemoBadge />}
         {tender.listings.map((l) => (
           <span key={`${l.source}-${l.number}`} className={classes.meta}>
             <SourceBadge source={l.source} />

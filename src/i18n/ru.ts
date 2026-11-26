@@ -10,6 +10,10 @@ import type {
 } from '@/model/tender';
 
 export const ru = {
+  demo: {
+    notice: 'Демо-данные: часть заявок взята с площадок 26.11.2026, остальные и все оценки придуманы',
+    badge: 'демо',
+  },
   list: {
     title: 'Заявки',
     empty: 'Ничего не найдено',

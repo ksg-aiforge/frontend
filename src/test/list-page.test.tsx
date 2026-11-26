@@ -19,6 +19,14 @@ beforeEach(async () => {
 const rowsOf = () => screen.queryAllByRole('row').slice(1);
 
 describe('tenders list page', () => {
+  it('shows the demo-data notice and a "демо" badge on mock rows only', async () => {
+    renderUi(<TendersPage />);
+    expect(screen.getByText(/Демо-данные: часть заявок взята с площадок 26\.11\.2026/)).toBeInTheDocument();
+    await waitFor(() => expect(rowsOf().length).toBeGreaterThan(0));
+    const all = await api.listTenders({ ...base, filters: { admission: ['admitted'] } });
+    expect(screen.getAllByTestId('demo-badge')).toHaveLength(all.items.filter((t) => t.mock).length);
+  });
+
   it('shows loading, not the empty message, before the first response', async () => {
     renderUi(<TendersPage />);
     expect(screen.getByText('Загрузка…')).toBeInTheDocument();

@@ -29,6 +29,19 @@ const withDraft = (id: string) =>
   });
 
 describe('tender card page', () => {
+  it('shows the demo notice and badges only mock tenders', async () => {
+    const all = await api.listTenders({ filters: {}, sort: null, page: 1, pageSize: 1000, now: DEFAULT_NOW });
+    const mock = all.items.find((t) => t.mock)!;
+    const real = all.items.find((t) => !t.mock)!;
+    const view = open(mock.id);
+    expect(await screen.findByTestId('demo-notice')).toBeInTheDocument();
+    expect(screen.getByTestId('demo-badge')).toBeInTheDocument();
+    view.unmount();
+    open(real.id);
+    expect(await screen.findByTestId('demo-notice')).toBeInTheDocument();
+    expect(screen.queryByTestId('demo-badge')).not.toBeInTheDocument();
+  });
+
   it('shows loading, then the not-found message with a link back for an unknown id', async () => {
     open('nope');
     expect(screen.getByText('Загрузка…')).toBeInTheDocument();

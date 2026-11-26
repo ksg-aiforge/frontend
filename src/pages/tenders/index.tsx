@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { Button, Group, Pagination, Tabs, Text, Title } from '@mantine/core';
 import type { Filters } from '@/domain/filters';
 import type { SortKey } from '@/domain/queue';
+import { DemoNotice } from '@/components/DemoNotice';
 import { Counters } from '@/features/list/Counters';
 import { downloadCsv, fetchAllCsv } from '@/features/list/csv';
 import { FilterBar } from '@/features/list/FilterBar';
@@ -62,6 +63,7 @@ export default function TendersPage() {
 
   return (
     <Group align="stretch" gap="md" p="md" style={{ flexDirection: 'column', alignItems: 'stretch', minWidth: 0 }}>
+      <DemoNotice />
       <Group justify="space-between">
         <Group gap="sm" align="baseline">
           <Title order={1}>{ru.list.title}</Title>

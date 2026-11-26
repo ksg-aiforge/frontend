@@ -6,6 +6,7 @@ import {
   useReactTable,
 } from '@tanstack/react-table';
 import { DeadlineCell } from '@/components/DeadlineCell';
+import { DemoBadge } from '@/components/DemoNotice';
 import { NmcCell } from '@/components/NmcCell';
 import { PriorityTag } from '@/components/PriorityTag';
 import { SourceBadge } from '@/components/SourceBadge';
@@ -61,7 +62,9 @@ function columns(now: Date) {
       meta: { sortKey: 'title' } satisfies Meta,
       cell: ({ row: { original: t } }) => (
         <div>
-          <div className={classes.number}>{t.listings[0].number}</div>
+          <div className={classes.number}>
+            {t.listings[0].number} {t.mock && <DemoBadge />}
+          </div>
           {isHttpUrl(t.listings[0].url) ? (
             <Anchor
               href={t.listings[0].url}

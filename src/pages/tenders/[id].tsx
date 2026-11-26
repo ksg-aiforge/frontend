@@ -1,6 +1,7 @@
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { Anchor, Button, Group, Loader, Tabs } from '@mantine/core';
+import { DemoNotice } from '@/components/DemoNotice';
 import { AnalysisTab } from '@/features/card/AnalysisTab';
 import { CardHeader } from '@/features/card/CardHeader';
 import { CommentsTab } from '@/features/card/CommentsTab';
@@ -41,6 +42,7 @@ function CardView({ id }: { id: string }) {
   return (
     <Group p="md" className={classes.layout}>
       <div className={classes.main}>
+        <DemoNotice />
         <CardHeader tender={data} />
         <Tabs defaultValue="overview" mt="md" keepMounted={false}>
           <Tabs.List>
