@@ -7,6 +7,9 @@ const nextConfig = {
   ...(process.env.CI ? {} : { experimental: { cpus: 1 } }),
   // Import tabler icons one by one instead of the whole barrel. Every named import from the package
   // becomes a file path, so a type must come through `import type { ... }` (it has no file).
+  // The per-icon files are ES modules; transpiling them lets webpack bundle them for the server build too
+  // (Node 18, used by the Docker image, cannot require() an ES module).
+  transpilePackages: ['@tabler/icons-react'],
   modularizeImports: {
     '@tabler/icons-react': {
       transform: '@tabler/icons-react/dist/esm/icons/{{member}}',
