@@ -82,6 +82,28 @@ describe('CommentsDrawer', () => {
     expect(isOpen()).toBe(false);
   });
 
+  it('the outside click that closes the drawer does not also act on what is under it', async () => {
+    const onRow = jest.fn();
+    wrap(
+      <>
+        <button data-testid="under" onClick={onRow}>
+          row
+        </button>
+        <Harness />
+      </>,
+    );
+    const icons = await screen.findAllByRole('button', { name: /Комментарии:/ });
+    fireEvent.click(icons[0]);
+    const under = screen.getByTestId('under');
+    fireEvent.mouseDown(under);
+    fireEvent.click(under);
+    expect(isOpen()).toBe(false);
+    expect(onRow).not.toHaveBeenCalled();
+    // Only that one click: the next one goes through.
+    fireEvent.click(under);
+    expect(onRow).toHaveBeenCalledTimes(1);
+  });
+
   it('a click inside the panel does not close it', async () => {
     wrap(<Harness />);
     const icons = await screen.findAllByRole('button', { name: /Комментарии:/ });

@@ -34,6 +34,15 @@ export function CommentsDrawer({ tenderId, opened, onClose, ignoreOutsideSelecto
       if (!target || panel.current?.contains(target)) return;
       if (ignoreOutsideSelector && target.closest?.(ignoreOutsideSelector)) return;
       onCloseRef.current();
+      // The click that closes the drawer must not also act on what lies under it (open a row).
+      const swallow = (ev: MouseEvent) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+        window.clearTimeout(timer);
+      };
+      // No click may follow (drag, release elsewhere): stop waiting soon.
+      const timer = window.setTimeout(() => window.removeEventListener('click', swallow, true), 600);
+      window.addEventListener('click', swallow, { capture: true, once: true });
     };
     document.addEventListener('keydown', onKey);
     document.addEventListener('mousedown', onDown);
