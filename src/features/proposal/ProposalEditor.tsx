@@ -119,7 +119,7 @@ function SkuCell({
 const TABLE_MIN_WIDTH = 22 + 96 + 190 + 56 + 92 + 100 + 84 + 36;
 
 export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
-  const { draft, state, canSave, error } = ctl;
+  const { draft, state, canSave, error, today } = ctl;
   const { data: catalog = [] } = useCatalog();
   const locked = state === 'generating';
   const totals = proposalTotals(draft.rows);
@@ -256,6 +256,7 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
           placeholder={p.datePlaceholder}
           valueFormat="DD.MM.YYYY"
           value={draft.deliveryDate}
+          minDate={today}
           disabled={locked}
           onChange={(v) => ctl.setDeliveryDate((v as string | null) || null)}
         />
@@ -266,6 +267,7 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
           placeholder={p.datePlaceholder}
           valueFormat="DD.MM.YYYY"
           value={draft.validUntil}
+          minDate={today}
           disabled={locked}
           onChange={(v) => ctl.setValidUntil((v as string | null) || null)}
         />

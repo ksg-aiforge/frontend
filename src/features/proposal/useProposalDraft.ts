@@ -39,6 +39,24 @@ export function deliveryDateFromTender(
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
+/** Same rows (in order), payment and dates; `savedAt` is not compared. */
+export const sameDraft = (a: ProposalDraft, b: ProposalDraft): boolean =>
+  a.payment === b.payment &&
+  a.deliveryDate === b.deliveryDate &&
+  a.validUntil === b.validUntil &&
+  a.rows.length === b.rows.length &&
+  a.rows.every((r, i) => {
+    const o = b.rows[i];
+    return (
+      r.id === o.id &&
+      r.sku === o.sku &&
+      r.name === o.name &&
+      r.qty === o.qty &&
+      r.priceRub === o.priceRub &&
+      r.vatRate === o.vatRate
+    );
+  });
+
 /** The row a catalogue item makes: name, price and VAT rate come from the catalogue. */
 export const rowWithCatalogItem = (row: ProposalRow, item: CatalogItem): ProposalRow => ({
   ...row,
@@ -155,13 +173,17 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
     [edit],
   );
 
-  /** «Обновить»: back to what the system proposed. Client only, no API call. */
+  /**
+   * «Обновить»: back to what the system proposed. Client only, no API call. The КП is dirty only when
+   * the result differs from what is stored (the saved version, or the system proposal itself).
+   */
   const reset = useCallback(() => {
     if (stateRef.current === 'generating') return;
-    setDraft(systemDraft());
-    setState('dirty');
+    const next = systemDraft();
+    setDraft(next);
+    setState(!saved ? 'clean' : sameDraft(next, saved) ? 'saved' : 'dirty');
     setError(null);
-  }, [systemDraft]);
+  }, [systemDraft, saved]);
 
   const canSave = (state === 'clean' || state === 'dirty') && isProposalComplete(draft);
 
@@ -194,6 +216,7 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
     save,
     reset,
     saved,
+    today: todayMsk(now),
     setRows,
     updateRow,
     addRow,

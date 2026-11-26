@@ -186,9 +186,29 @@ describe('useProposalDraft', () => {
     act(() => result.current.moveRow(0, 2));
     act(() => result.current.reset());
     expect(result.current.draft).toEqual(system);
-    expect(result.current.state).toBe('dirty');
+    // Back to the system proposal with nothing saved: nothing is left to lose.
+    expect(result.current.state).toBe('clean');
     expect(save).not.toHaveBeenCalled();
     expect(get).not.toHaveBeenCalled();
+  });
+
+  it('reset is dirty only when the system proposal differs from the saved version', () => {
+    const same = { ...system, savedAt: '2026-11-25T12:00:00Z' };
+    const a = setup(tenderWith({ saved: same }));
+    act(() => a.result.current.updateRow('r1', { qty: 2 }));
+    expect(a.result.current.state).toBe('dirty');
+    act(() => a.result.current.reset());
+    expect(a.result.current.state).toBe('saved');
+
+    const other = { ...system, rows: [system.rows[0]], savedAt: '2026-11-25T12:00:00Z' };
+    const b = setup(tenderWith({ saved: other }));
+    act(() => b.result.current.reset());
+    expect(b.result.current.draft).toEqual(system);
+    expect(b.result.current.state).toBe('dirty');
+  });
+
+  it('offers today on the demo clock (Moscow) as the earliest date', () => {
+    expect(setup().result.current.today).toBe('2026-12-02');
   });
 
   it('reset keeps the saved version intact (downloads always use saved)', () => {

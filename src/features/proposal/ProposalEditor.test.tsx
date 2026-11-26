@@ -126,6 +126,18 @@ describe('ProposalEditor', () => {
     expect(screen.getByRole('button', { name: 'Сохранить' })).toBeEnabled();
   });
 
+  it('the date pickers do not offer days before the demo today', async () => {
+    const user = userEvent.setup();
+    const t = tender();
+    renderUi(<Harness tender={{ ...t, proposal: { ...t.proposal, system: { ...t.proposal.system, deliveryDate: '2026-12-10', validUntil: '2026-12-10' } } }} />);
+    await user.click(screen.getByRole('button', { name: /Срок поставки/ }));
+    const days = () => [...document.querySelectorAll('.mantine-DatePickerInput-day')] as HTMLElement[];
+    await waitFor(() => expect(days().length).toBeGreaterThan(0));
+    const disabled = days().filter((d) => d.hasAttribute('data-disabled')).map((d) => d.textContent);
+    expect(disabled).toContain('1'); // 1 December is before the demo today (2 December)
+    expect(disabled).not.toContain('5');
+  });
+
   it('Сохранить: preloader, then the saved text; an edit brings Сохранить back', async () => {
     const user = userEvent.setup();
     let finish!: () => void;
