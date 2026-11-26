@@ -5,8 +5,9 @@ import { getDetail, saveDetail } from '@/api/mock/store';
 import { renderUi } from '@/test/render';
 import CardPage from '@/pages/tenders/[id]';
 
-const mockRouter: { query: { id?: string }; isReady: boolean; push: jest.Mock } = {
+const mockRouter: { query: { id?: string }; pathname: string; isReady: boolean; push: jest.Mock } = {
   query: {},
+  pathname: '/tenders/[id]',
   isReady: true,
   push: jest.fn(),
 };

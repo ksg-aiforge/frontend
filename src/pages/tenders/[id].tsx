@@ -13,6 +13,8 @@ import { useListHref } from '@/hooks/useListHref';
 import { useNow } from '@/hooks/useNow';
 import { useTender } from '@/hooks/useTender';
 import { ru } from '@/i18n/ru';
+import { CommonLayout } from '@/ui/common-layout';
+import { ScrollBody } from '@/ui/common-layout/scroll-body';
 
 function CardView({ id }: { id: string }) {
   const now = useNow();
@@ -80,10 +82,20 @@ function Loading() {
   );
 }
 
-export default function CardPage() {
+function CardRoute() {
   const { query, isReady } = useRouter();
   const id = typeof query.id === 'string' ? query.id : null;
   // The dynamic route param is empty during the first render on the client.
   if (!isReady || !id) return <Loading />;
   return <CardView id={id} />;
+}
+
+export default function CardPage() {
+  return (
+    <CommonLayout bleed>
+      <ScrollBody>
+        <CardRoute />
+      </ScrollBody>
+    </CommonLayout>
+  );
 }

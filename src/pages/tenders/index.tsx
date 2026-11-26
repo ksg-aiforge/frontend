@@ -10,6 +10,8 @@ import { downloadCsv, fetchAllCsv } from '@/features/list/csv';
 import { FilterBar } from '@/features/list/FilterBar';
 import { DEFAULT_LIST_STATE, mergeQuery, parseListState, saveListQuery, type ListState, type Tab } from '@/features/list/urlState';
 import { TenderTable } from '@/features/list/TenderTable';
+import { CommonLayout } from '@/ui/common-layout';
+import { ScrollBody } from '@/ui/common-layout/scroll-body';
 import { useNow } from '@/hooks/useNow';
 import { useResetDemo } from '@/hooks/useTender';
 import { useTenders } from '@/hooks/useTenders';
@@ -78,6 +80,8 @@ export default function TendersPage() {
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
+    <CommonLayout bleed>
+      <ScrollBody>
     <Group align="stretch" gap="md" p="md" style={{ flexDirection: 'column', alignItems: 'stretch', minWidth: 0 }}>
       <DemoNotice />
       <Group justify="space-between">
@@ -144,5 +148,7 @@ export default function TendersPage() {
 
       {pages > 1 && <Pagination total={pages} value={page} onChange={(p) => setState((st) => ({ ...st, page: p }))} />}
     </Group>
+      </ScrollBody>
+    </CommonLayout>
   );
 }

@@ -17,6 +17,6 @@ describe('tenders page smoke', () => {
         </MantineProvider>
       </QueryClientProvider>,
     );
-    expect(screen.getByText(ru.list.title)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: ru.list.title })).toBeInTheDocument();
   });
 });
