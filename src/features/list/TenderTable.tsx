@@ -1,0 +1,201 @@
+import { Anchor } from '@mantine/core';
+import {
+  createColumnHelper,
+  flexRender,
+  getCoreRowModel,
+  useReactTable,
+} from '@tanstack/react-table';
+import { DeadlineCell } from '@/components/DeadlineCell';
+import { NmcCell } from '@/components/NmcCell';
+import { PriorityTag } from '@/components/PriorityTag';
+import { SourceBadge } from '@/components/SourceBadge';
+import { StatusTag } from '@/components/StatusTag';
+import type { SortKey } from '@/domain/queue';
+import { RECOMMENDATION_LABEL, ru, VENDOR_LABEL } from '@/i18n/ru';
+import type { TenderSummary } from '@/model/tender';
+import classes from './list.module.css';
+
+export type Sort = { key: SortKey; dir: 'asc' | 'desc' } | null;
+
+type Props = {
+  items: TenderSummary[];
+  now: Date;
+  sort: Sort;
+  onSort: (key: SortKey) => void;
+  onOpen: (id: string) => void;
+};
+
+const MAX_VENDOR_TAGS = 2;
+const col = createColumnHelper<TenderSummary>();
+
+type Meta = { sortKey?: SortKey; width: number };
+
+function columns(now: Date) {
+  const c = ru.list.columns;
+  return [
+    col.display({
+      id: 'score',
+      header: c.score,
+      meta: { sortKey: 'score', width: 92 } satisfies Meta,
+      cell: ({ row: { original: t } }) => (
+        <PriorityTag
+          score={t.score}
+          conditions={t.scoreConditions}
+          explanation={t.scoreExplanation}
+        />
+      ),
+    }),
+    col.display({
+      id: 'source',
+      header: c.source,
+      meta: { width: 110 } satisfies Meta,
+      cell: ({ row: { original: t } }) => <SourceBadge source={t.listings[0].source} />,
+    }),
+    col.display({
+      id: 'title',
+      header: c.title,
+      meta: { sortKey: 'title', width: 300 } satisfies Meta,
+      cell: ({ row: { original: t } }) => (
+        <div>
+          <div className={classes.number}>{t.listings[0].number}</div>
+          <Anchor
+            href={t.listings[0].url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className={classes.truncate}
+            display="block"
+            title={t.title}
+          >
+            {t.title}
+          </Anchor>
+        </div>
+      ),
+    }),
+    col.display({
+      id: 'customer',
+      header: c.customer,
+      meta: { width: 170 } satisfies Meta,
+      cell: ({ row: { original: t } }) => (
+        <div className={classes.truncate} title={t.customer.name}>
+          {t.customer.name}
+        </div>
+      ),
+    }),
+    col.display({
+      id: 'nmc',
+      header: c.nmc,
+      meta: { sortKey: 'nmc', width: 130 } satisfies Meta,
+      cell: ({ row: { original: t } }) => <NmcCell nmc={t.nmc} />,
+    }),
+    col.display({
+      id: 'deadline',
+      header: c.deadline,
+      meta: { sortKey: 'deadline', width: 170 } satisfies Meta,
+      cell: ({ row: { original: t } }) => (
+        <DeadlineCell
+          deadlineAt={t.deadlineAt}
+          verified={t.deadlineTzVerified}
+          mayExtend={t.mayExtend}
+          now={now}
+        />
+      ),
+    }),
+    col.display({
+      id: 'status',
+      header: c.status,
+      meta: { sortKey: 'status', width: 110 } satisfies Meta,
+      cell: ({ row: { original: t } }) => <StatusTag status={t.status} />,
+    }),
+    col.display({
+      id: 'vendors',
+      header: c.vendors,
+      meta: { width: 190 } satisfies Meta,
+      cell: ({ row: { original: t } }) => (
+        <div className={classes.vendors} data-testid="vendors-cell">
+          {t.vendors.slice(0, MAX_VENDOR_TAGS).map((v) => (
+            <span key={v} className={classes.number}>
+              {VENDOR_LABEL[v]}
+            </span>
+          ))}
+          {t.vendors.length > MAX_VENDOR_TAGS && (
+            <span className={classes.number}>
+              {ru.list.vendorMore(t.vendors.length - MAX_VENDOR_TAGS)}
+            </span>
+          )}
+        </div>
+      ),
+    }),
+    col.display({
+      id: 'risks',
+      header: c.risks,
+      meta: { width: 170 } satisfies Meta,
+      cell: ({ row: { original: t } }) =>
+        t.risks.length > 0 ? (
+          <div className={classes.truncate} title={t.risks.join('; ')}>
+            {t.risks[0]}
+            {t.risks.length > 1 && ` ${ru.list.vendorMore(t.risks.length - 1)}`}
+          </div>
+        ) : null,
+    }),
+    col.display({
+      id: 'recommendation',
+      header: c.recommendation,
+      meta: { width: 120 } satisfies Meta,
+      cell: ({ row: { original: t } }) => RECOMMENDATION_LABEL[t.recommendation],
+    }),
+  ];
+}
+
+const ARROW = { asc: ' ↑', desc: ' ↓' } as const;
+
+export function TenderTable({ items, now, sort, onSort, onOpen }: Props) {
+  const table = useReactTable({
+    data: items,
+    columns: columns(now),
+    getCoreRowModel: getCoreRowModel(),
+    getRowId: (t) => t.id,
+    manualSorting: true,
+  });
+
+  return (
+    <>
+      <table className={classes.table}>
+        <thead>
+          {table.getHeaderGroups().map((hg) => (
+            <tr key={hg.id}>
+              {hg.headers.map((h) => {
+                const meta = h.column.columnDef.meta as Meta;
+                const active = meta.sortKey && sort?.key === meta.sortKey ? sort.dir : null;
+                return (
+                  <th
+                    key={h.id}
+                    style={{ width: meta.width }}
+                    data-sortable={meta.sortKey ? '' : undefined}
+                    aria-sort={
+                      active ? (active === 'asc' ? 'ascending' : 'descending') : undefined
+                    }
+                    onClick={meta.sortKey ? () => onSort(meta.sortKey!) : undefined}
+                  >
+                    {flexRender(h.column.columnDef.header, h.getContext())}
+                    {active && ARROW[active]}
+                  </th>
+                );
+              })}
+            </tr>
+          ))}
+        </thead>
+        <tbody>
+          {table.getRowModel().rows.map((row) => (
+            <tr key={row.id} className={classes.row} onClick={() => onOpen(row.original.id)}>
+              {row.getVisibleCells().map((cell) => (
+                <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {items.length === 0 && <div className={classes.empty}>{ru.list.empty}</div>}
+    </>
+  );
+}

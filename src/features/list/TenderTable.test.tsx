@@ -1,0 +1,78 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { normalizeNmc } from '@/model/tender';
+import { makeTender } from '@/test/factory';
+import { renderUi } from '@/test/render';
+import { TenderTable } from './TenderTable';
+
+const NOW = new Date('2026-12-02T09:00:00+03:00');
+
+function setup(items = [makeTender()], over: Partial<Parameters<typeof TenderTable>[0]> = {}) {
+  const onSort = jest.fn();
+  const onOpen = jest.fn();
+  renderUi(
+    <TenderTable items={items} now={NOW} sort={null} onSort={onSort} onOpen={onOpen} {...over} />,
+  );
+  return { onSort, onOpen };
+}
+
+describe('TenderTable', () => {
+  it('shows the "нет НМЦ" tag and no "0 ₽" for absent НМЦ', () => {
+    setup([makeTender({ nmc: normalizeNmc({ amountRub: 0 }) })]);
+    expect(screen.getByText('нет НМЦ')).toBeInTheDocument();
+    expect(screen.queryByText(/0 ₽/)).not.toBeInTheDocument();
+  });
+
+  it('truncates a long title and exposes the full text in a title attribute', () => {
+    const title = 'Поставка лицензий '.repeat(40);
+    expect(title.length).toBeGreaterThan(500);
+    setup([makeTender({ title })]);
+    const el = document.querySelector(`[title="${title}"]`)!;
+    expect(el).toBeTruthy();
+    expect(el.className).toContain('truncate');
+  });
+
+  it('links the title to the first listing url in a new tab without opening the card', async () => {
+    const { onOpen } = setup([makeTender({ title: 'Антивирус' })]);
+    const link = screen.getByRole('link', { name: /Антивирус/ });
+    expect(link).toHaveAttribute('href', 'https://example.test/100');
+    expect(link).toHaveAttribute('target', '_blank');
+    await userEvent.click(link);
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('opens the card on row click', async () => {
+    const { onOpen } = setup([makeTender({ id: 'abc', customer: { name: 'Заказчик Х' } })]);
+    await userEvent.click(screen.getByText('Заказчик Х'));
+    expect(onOpen).toHaveBeenCalledWith('abc');
+  });
+
+  it('toggles sort by clicking a header and shows aria-sort', async () => {
+    const { onSort } = setup([makeTender()], { sort: { key: 'deadline', dir: 'asc' } });
+    const th = screen.getByRole('columnheader', { name: /Срок подачи/ });
+    expect(th).toHaveAttribute('aria-sort', 'ascending');
+    await userEvent.click(th);
+    expect(onSort).toHaveBeenCalledWith('deadline');
+    expect(screen.getByRole('columnheader', { name: /Заказчик/ })).not.toHaveAttribute('aria-sort');
+  });
+
+  it('shows at most two vendor tags plus "+N"', () => {
+    setup([makeTender({ vendors: ['kaspersky', 'drweb', 'yandex', 'usergate'] })]);
+    const cell = screen.getByTestId('vendors-cell');
+    expect(within(cell).getByText('Kaspersky')).toBeInTheDocument();
+    expect(within(cell).getByText('Dr.Web')).toBeInTheDocument();
+    expect(within(cell).queryByText('Яндекс')).not.toBeInTheDocument();
+    expect(within(cell).getByText('+2')).toBeInTheDocument();
+  });
+
+  it('shows the empty state', () => {
+    setup([]);
+    expect(screen.getByText('Ничего не найдено')).toBeInTheDocument();
+  });
+
+  it('shows the recommendation as given and the mayExtend note', () => {
+    setup([makeTender({ recommendation: 'skip', mayExtend: true })]);
+    expect(screen.getByText('Пропустить')).toBeInTheDocument();
+    expect(screen.getByText('может сдвинуться')).toBeInTheDocument();
+  });
+});
