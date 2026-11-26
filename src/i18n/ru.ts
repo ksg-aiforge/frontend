@@ -4,7 +4,6 @@ export const ru = {
   list: {
     title: 'Заявки',
     empty: 'Ничего не найдено',
-    loading: 'Загрузка…',
     exportCsv: 'Экспорт CSV',
     resetDemo: 'Сбросить демо-данные',
     mayExtend: 'может сдвинуться',
@@ -43,8 +42,6 @@ export const ru = {
     },
     scoreNone: '—',
     scoreMarks: { yes: 'да', no: 'нет', unknown: 'нет данных' },
-    prev: 'Назад',
-    next: 'Вперёд',
   },
   csv: {
     headers: [

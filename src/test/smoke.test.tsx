@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import TendersPage from '@/pages/tenders';
+
+jest.mock('next/router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 import { ru } from '@/i18n/ru';
 
 describe('tenders page smoke', () => {
