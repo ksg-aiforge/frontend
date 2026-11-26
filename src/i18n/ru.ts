@@ -57,7 +57,7 @@ export const ru = {
       vendors: 'Вендор',
       customer: 'Заказчик',
       source: 'Площадка',
-      deadline: 'Срок подачи',
+      deadline: 'Срок подачи, МСК',
       nmc: 'НМЦ',
       offer: 'Предложение',
       status: 'Статус',
@@ -227,6 +227,13 @@ export const SOURCE_LABEL: Record<Source, string> = {
   sber: 'Сбербанк-АСТ',
   roseltorg: 'Росэлторг',
   fabrikant: 'Фабрикант',
+};
+
+/** Short names for the narrow «Площадка» column (the full name stays in the tooltip). */
+export const SOURCE_SHORT: Record<Source, string> = {
+  ...SOURCE_LABEL,
+  rts: 'РТС',
+  sber: 'Сбербанк',
 };
 
 export const STATUS_LABEL: Record<TenderStatus, string> = {

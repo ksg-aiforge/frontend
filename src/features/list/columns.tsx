@@ -2,9 +2,9 @@ import Link from 'next/link';
 import { createContext, useContext } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { NmcCell } from './NmcCell';
-import { formatMsk, formatRub } from '@/domain/format';
+import { formatMskShort, formatRub } from '@/domain/format';
 import type { SortKey } from '@/domain/queue';
-import { ru, SOURCE_LABEL, STATUS_LABEL, VENDOR_LABEL } from '@/i18n/ru';
+import { ru, SOURCE_LABEL, SOURCE_SHORT, STATUS_LABEL, VENDOR_LABEL } from '@/i18n/ru';
 import type { TenderStatus, TenderSummary } from '@/model/tender';
 import type { TableColumnMeta } from '@/ui/table';
 import { DeadlineCell } from './DeadlineCell';
@@ -30,6 +30,8 @@ export type ListColumnSpec = {
   id: ListColumnId;
   header: string;
   width?: number;
+  /** For the flexible column: it never gets narrower than this. */
+  minWidth?: number;
   sortKey?: SortKey;
   /** The value as the table shows it, as plain text (used by the xlsx export). */
   text: (t: TenderSummary) => string;
@@ -39,15 +41,15 @@ const c = ru.list.columns;
 
 /** The columns in table order (R5). Single source for the table header, the sort keys and the export. */
 export const LIST_COLUMNS: ListColumnSpec[] = [
-  { id: 'score', header: c.score, width: 72, sortKey: 'score', text: (t) => scoreText(t.score) },
-  { id: 'title', header: c.title, sortKey: 'title', text: (t) => `${t.listings[0].number} ${t.title}` },
-  { id: 'vendors', header: c.vendors, width: 112, text: (t) => t.vendors.map((v) => VENDOR_LABEL[v]).join(', ') },
-  { id: 'customer', header: c.customer, width: 120, text: (t) => t.customer.name },
-  { id: 'source', header: c.source, width: 96, text: (t) => SOURCE_LABEL[t.listings[0].source] },
-  { id: 'deadline', header: c.deadline, width: 148, sortKey: 'deadline', text: (t) => formatMsk(t.deadlineAt, t.deadlineTzVerified) },
+  { id: 'score', header: c.score, width: 84, sortKey: 'score', text: (t) => scoreText(t.score) },
+  { id: 'title', header: c.title, minWidth: 220, sortKey: 'title', text: (t) => `${t.listings[0].number} ${t.title}` },
+  { id: 'vendors', header: c.vendors, width: 100, text: (t) => t.vendors.map((v) => VENDOR_LABEL[v]).join(', ') },
+  { id: 'customer', header: c.customer, width: 112, text: (t) => t.customer.name },
+  { id: 'source', header: c.source, width: 104, text: (t) => SOURCE_SHORT[t.listings[0].source] },
+  { id: 'deadline', header: c.deadline, width: 150, sortKey: 'deadline', text: (t) => formatMskShort(t.deadlineAt) },
   { id: 'nmc', header: c.nmc, width: 96, sortKey: 'nmc', text: (t) => formatRub(t.nmc.amountRub, t.nmc.state) },
-  { id: 'offer', header: c.offer, width: 112, text: (t) => (t.offerRub === null ? '' : formatRub(t.offerRub, 'known')) },
-  { id: 'status', header: c.status, width: 204, sortKey: 'status', text: (t) => STATUS_LABEL[t.status] },
+  { id: 'offer', header: c.offer, width: 120, text: (t) => (t.offerRub === null ? '' : formatRub(t.offerRub, 'known')) },
+  { id: 'status', header: c.status, width: 200, sortKey: 'status', text: (t) => STATUS_LABEL[t.status] },
 ];
 
 export const SORT_KEY_BY_COLUMN: Partial<Record<string, SortKey>> = Object.fromEntries(
@@ -122,7 +124,9 @@ const CELLS: Record<ListColumnId, (t: TenderSummary) => React.ReactNode> = {
       {t.customer.name}
     </div>
   ),
-  source: (t) => <div className={classes.truncate}>{SOURCE_LABEL[t.listings[0].source]}</div>,
+  source: (t) => <div className={classes.truncate} title={SOURCE_LABEL[t.listings[0].source]}>
+      {SOURCE_SHORT[t.listings[0].source]}
+    </div>,
   deadline: (t) => <DeadlineConnected t={t} />,
   nmc: (t) => <NmcCell nmc={t.nmc} />,
   offer: (t) => (t.offerRub === null ? null : <span data-testid="offer-cell">{formatRub(t.offerRub, 'known')}</span>),
@@ -139,3 +143,6 @@ export function buildTableColumns(): ColumnDef<TenderSummary, unknown>[] {
   }));
 }
 
+
+/** The table never gets narrower than its fixed columns plus the minimum of the flexible one. */
+export const LIST_MIN_WIDTH = LIST_COLUMNS.reduce((sum, c) => sum + (c.width ?? c.minWidth ?? 0), 0);

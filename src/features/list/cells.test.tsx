@@ -15,7 +15,7 @@ describe('DeadlineCell', () => {
 
   it('shows the МСК date and «N дн.» with the tone of the urgency', () => {
     cell('2026-12-10T10:00:00+03:00');
-    expect(screen.getByText('10.12.2026, 10:00 МСК')).toBeInTheDocument();
+    expect(screen.getByText('10.12.2026 10:00')).toBeInTheDocument();
     expect(screen.getByText('8 дн.')).toHaveAttribute('data-tone', 'ok');
   });
 

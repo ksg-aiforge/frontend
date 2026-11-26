@@ -8,7 +8,7 @@ import type { Filters } from '@/domain/filters';
 import { formatMsk } from '@/domain/format';
 import type { SortKey } from '@/domain/queue';
 import { AddRequestModal } from '@/features/list/AddRequestModal';
-import { buildTableColumns, LIST_COLUMNS, ListColumnContext, SORT_KEY_BY_COLUMN } from '@/features/list/columns';
+import { buildTableColumns, LIST_COLUMNS, LIST_MIN_WIDTH, ListColumnContext, SORT_KEY_BY_COLUMN } from '@/features/list/columns';
 import { ListFilters } from '@/features/list/ListFilters';
 import { DEFAULT_LIST_STATE, mergeQuery, parseListState, saveListQuery, serializeListState, type ListState } from '@/features/list/urlState';
 import { exportTendersXlsx } from '@/features/export/xlsx';
@@ -203,6 +203,7 @@ export function TendersPage() {
             onRowClick={(t) => router.push(`/tenders/${t.id}`)}
             sort={sort ? { id: COLUMN_BY_SORT_KEY[sort.key] ?? sort.key, dir: sort.dir } : null}
             onSort={onSort}
+            minWidth={LIST_MIN_WIDTH}
           />
           </ListColumnContext.Provider>
         </div>
