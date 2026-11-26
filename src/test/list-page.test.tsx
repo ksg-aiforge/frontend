@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api, DEFAULT_NOW } from '@/api';
 import { renderUi } from '@/test/render';
-import TendersPage from '@/pages/tenders';
+import { TendersPage } from '@/pages/tenders';
 
 const push = jest.fn();
 const replace = jest.fn();

@@ -37,8 +37,9 @@ export const CommonLayout: FC<CommonLayoutProps> = ({ children, header, fluid, b
 
   /**
    * Состояние сайдбара — в localStorage, читается синхронно (getInitialValueInEffect: false),
-   * чтобы не было кадра «развёрнут → свёрнут». Безопасно, пока все страницы ssr:false —
-   * SSR-страниц в приложении нет (спека §8.2).
+   * чтобы не было кадра «развёрнут → свёрнут». Безопасно только пока страницы, использующие
+   * CommonLayout, рендерятся без SSR (`dynamic(..., { ssr: false })`, см. src/pages/tenders/*):
+   * иначе HTML с сервера (развёрнут) разойдётся с первым клиентским рендером (свёрнут).
    */
   const [collapsed, setCollapsed] = useLocalStorage<boolean>({ key: SIDEBAR_STORAGE_KEY, defaultValue: false, getInitialValueInEffect: false });
   // Тоже синхронно: оболочка монтируется каждой страницей заново, и чтение в эффекте
@@ -49,9 +50,9 @@ export const CommonLayout: FC<CommonLayoutProps> = ({ children, header, fluid, b
     router.push(href);
   };
 
-  // Mock logout (no auth yet): back to the root.
+  // Mock logout (no auth yet): the «Вы вышли» stub page.
   const logout = () => {
-    router.push('/');
+    router.push('/auth');
   };
 
   const sidebarCollapsed = forceCollapsed || collapsed;

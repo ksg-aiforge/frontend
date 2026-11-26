@@ -1,3 +1,4 @@
+import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { Alert, Button, Group, Pagination, Tabs, Text, Title } from '@mantine/core';
@@ -21,7 +22,7 @@ import { ru, SOURCE_LABEL } from '@/i18n/ru';
 const PAGE_SIZE = 50;
 const DESC_FIRST: SortKey[] = ['score', 'nmc', 'published'];
 
-export default function TendersPage() {
+export function TendersPage() {
   const router = useRouter();
   const now = useNow();
   const reset = useResetDemo();
@@ -152,3 +153,6 @@ export default function TendersPage() {
     </CommonLayout>
   );
 }
+
+// Client-only: the shell reads localStorage and matchMedia synchronously, which would mismatch the prerendered HTML.
+export default dynamic(() => Promise.resolve(TendersPage), { ssr: false });

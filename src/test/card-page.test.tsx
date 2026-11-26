@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { api, DEFAULT_NOW } from '@/api';
 import { getDetail, saveDetail } from '@/api/mock/store';
 import { renderUi } from '@/test/render';
-import CardPage from '@/pages/tenders/[id]';
+import { CardPage } from '@/pages/tenders/[id]';
 
 const mockRouter: { query: { id?: string }; pathname: string; isReady: boolean; push: jest.Mock } = {
   query: {},

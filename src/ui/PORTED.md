@@ -17,8 +17,8 @@ unless a deviation is listed below. Tests and stories were not ported.
 - **App shell (Task 2).** `common-layout`, `sidebar` (collapse, tooltips, flyout), `context-row`, `context-title` and `logo` are verbatim
   except: `useSidebarModel`, cookies, react-query clear, unsaved-changes context, debugger and admin-access hooks are replaced by
   `common-layout/sections.ts` (data-driven `SECTIONS`, `children`, `adminOnly`, `icon`; `buildSidebarModel`) and a mock logout
-  (`router.push('/')`); `sidebar-icons.ts` is dropped (icons live in `sections.ts`); storage key `aiforge-sidebar-collapsed`;
-  the logo links to `/tenders`; `ContextTitle` styles moved to `context-title.module.css`. `scroll-body.tsx` and `sections.ts` are new.
+  (`router.push('/auth')`); `sidebar-icons.ts` is dropped (icons live in `sections.ts`); storage key `aiforge-sidebar-collapsed`;
+  the logo links to `/tenders`; `ContextTitle` styles moved to `context-title.module.css`. `Sidebar` keeps the `debugPanel` and `loading` props, unused here. `scroll-body.tsx`, `sections.ts` and `pages/auth.tsx` (logout stub) are new; the pages that use the shell are `dynamic({ssr:false})`.
 - **Icons.** `assets/icons/index.tsx` exports every icon (Dealmate exports a subset); `logo` is ported separately with the app shell.
 - `multi-select-checkbox.tsx`: `IOption` is declared locally instead of imported from `@dealmate/dto`.
 - `dropzone.tsx`: `humanFileSize` comes from `utils/fileSize.ts` (copy of `@dealmate/utilities`).

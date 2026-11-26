@@ -1,3 +1,4 @@
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { Anchor, Button, Group, Loader, Tabs } from '@mantine/core';
@@ -90,7 +91,7 @@ function CardRoute() {
   return <CardView id={id} />;
 }
 
-export default function CardPage() {
+export function CardPage() {
   return (
     <CommonLayout bleed>
       <ScrollBody>
@@ -99,3 +100,6 @@ export default function CardPage() {
     </CommonLayout>
   );
 }
+
+// Client-only: the shell reads localStorage and matchMedia synchronously, which would mismatch the prerendered HTML.
+export default dynamic(() => Promise.resolve(CardPage), { ssr: false });
