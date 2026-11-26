@@ -1,7 +1,7 @@
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
-import '@fontsource-variable/onest/wght.css';
+import '@fontsource-variable/onest';
 import '../theme/tokens.css';
 import type { AppProps } from 'next/app';
 import { useState } from 'react';
