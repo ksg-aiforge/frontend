@@ -64,30 +64,6 @@
   color: var(--color-ink-muted);
 }
 
-.counters {
-  display: flex;
-  gap: 12px;
-}
-.counter {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 8px 14px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--mantine-radius-sm);
-  background: #fff;
-  font: inherit;
-  cursor: pointer;
-}
-.counter[data-active] {
-  border-color: var(--color-ink);
-  background: var(--color-accent);
-}
-.counterValue {
-  font-size: var(--mantine-font-size-xl);
-  font-weight: 700;
-}
-
 .filterBar {
   display: flex;
   flex-wrap: nowrap;

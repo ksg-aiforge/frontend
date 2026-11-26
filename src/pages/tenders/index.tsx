@@ -5,11 +5,11 @@ import { Alert, Button, Group, Pagination, Tabs, Text, Title } from '@mantine/co
 import type { Filters } from '@/domain/filters';
 import type { SortKey } from '@/domain/queue';
 import { isMockApi } from '@/api';
+import type { Admission } from '@/model/tender';
 import { DemoNotice } from '@/components/DemoNotice';
-import { Counters } from '@/features/list/Counters';
 import { downloadCsv, fetchAllCsv } from '@/features/list/csv';
 import { FilterBar } from '@/features/list/FilterBar';
-import { DEFAULT_LIST_STATE, mergeQuery, parseListState, saveListQuery, type ListState, type Tab } from '@/features/list/urlState';
+import { DEFAULT_LIST_STATE, mergeQuery, parseListState, saveListQuery, type ListState } from '@/features/list/urlState';
 import { TenderTable } from '@/features/list/TenderTable';
 import { CommonLayout } from '@/ui/common-layout';
 import { ScrollBody } from '@/ui/common-layout/scroll-body';
@@ -26,10 +26,12 @@ export function TendersPage() {
   const router = useRouter();
   const now = useNow();
   const reset = useResetDemo();
-  // Tab, filters, sort and page live in the URL query so Back from the card restores the list.
+  // Filters (admission included), sort and page live in the URL query so Back from the card restores the list.
   const [state, setState] = useState<ListState>(DEFAULT_LIST_STATE);
   const [hydrated, setHydrated] = useState(false);
-  const { tab, filters, sort, page } = state;
+  const { filters, sort, page } = state;
+  // Round-1 tabs mirror a single admission value; Task 3 replaces them with a column filter.
+  const tab = filters.admission?.length === 1 ? filters.admission[0] : null;
 
   useEffect(() => {
     if (!router.isReady || hydrated) return;
@@ -46,7 +48,7 @@ export function TendersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, hydrated]);
 
-  const query = { filters: { ...filters, admission: [tab] }, sort, page, pageSize: PAGE_SIZE };
+  const query = { filters, sort, page, pageSize: PAGE_SIZE };
   const { data, isError, refetch } = useTenders(query, hydrated);
   const [exporting, setExporting] = useState(false);
 
@@ -75,7 +77,7 @@ export function TendersPage() {
     }));
   };
 
-  const changeFilters = (f: Omit<Filters, 'admission'>) => setState((st) => ({ ...st, filters: f, page: 1 }));
+  const changeFilters = (f: Filters) => setState((st) => ({ ...st, filters: f, page: 1 }));
 
   const failedSources = data?.sources.filter((s) => !s.ok) ?? [];
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
@@ -118,15 +120,11 @@ export function TendersPage() {
         </Alert>
       )}
 
-      <Counters
-        counters={data?.counters}
-        active={filters.quick}
-        onToggle={(quick) => changeFilters({ ...filters, quick })}
-      />
-
       <Tabs
         value={tab}
-        onChange={(v) => setState((st) => ({ ...st, tab: v as Tab, page: 1 }))}
+        onChange={(v) =>
+          setState((st) => ({ ...st, filters: { ...st.filters, admission: [v as Admission['state']] }, page: 1 }))
+        }
       >
         <Tabs.List>
           <Tabs.Tab value="admitted">{ru.list.tabs.admitted}</Tabs.Tab>

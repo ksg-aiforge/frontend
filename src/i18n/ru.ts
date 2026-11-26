@@ -31,11 +31,6 @@ export const ru = {
     daysOverdue: (n: number) => `−${n} дн.`,
     hoursShort: (n: number) => `${n} ч`,
     tabs: { admitted: 'Допущены', review: 'На проверке', excluded: 'Исключены' },
-    counters: {
-      newToday: 'Новые сегодня',
-      burning: 'Горит ≤ 24 ч',
-      finalReview: 'КП на финальной проверке',
-    },
     filters: {
       text: 'Поиск по названию, заказчику, номеру',
       source: 'Площадка',

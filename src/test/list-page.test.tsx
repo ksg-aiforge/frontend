@@ -59,17 +59,17 @@ describe('tenders list page', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('restores tab, filters, sort and page from the URL query', async () => {
+  it('restores the legacy tab link (as admission), filters, sort and page from the URL query', async () => {
     mockRouter.query = { tab: 'review', quick: 'burning', sort: 'title:asc' };
     renderUi(<TendersPage />);
     expect(screen.getByRole('tab', { name: 'На проверке' })).toHaveAttribute('aria-selected', 'true');
     const expected = await api.listTenders({
       ...base,
-      filters: { admission: ['review'], quick: 'burning' },
+      filters: { admission: ['review'] },
       sort: { key: 'title', dir: 'asc' },
     });
     await waitFor(() => expect(rowsOf()).toHaveLength(expected.items.length));
-    expect(screen.getByRole('button', { name: /Горит/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: /Горит/ })).not.toBeInTheDocument();
   });
 
   it('ignores an invalid URL query', async () => {
@@ -85,7 +85,7 @@ describe('tenders list page', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Исключены' }));
     await waitFor(() =>
       expect(replace).toHaveBeenLastCalledWith(
-        { pathname: '/tenders', query: { tab: 'excluded' } },
+        { pathname: '/tenders', query: { admission: 'excluded' } },
         undefined,
         { shallow: true },
       ),
@@ -140,20 +140,6 @@ describe('tenders list page', () => {
     }
   });
 
-  it('applies the burning quick filter when its counter is clicked', async () => {
-    renderUi(<TendersPage />);
-    const expected = await api.listTenders({
-      ...base,
-      filters: { admission: ['admitted'], quick: 'burning' },
-    });
-    const all = await api.listTenders({ ...base, filters: { admission: ['admitted'] } });
-    expect(expected.total).toBeGreaterThan(0);
-    expect(expected.total).toBeLessThan(all.total);
-    await waitFor(() => expect(rowsOf()).toHaveLength(all.total));
-    await userEvent.click(screen.getByRole('button', { name: /горит/i }));
-    await waitFor(() => expect(rowsOf()).toHaveLength(expected.total));
-  });
-
   it('shows the empty state when nothing matches', async () => {
     renderUi(<TendersPage />);
     await waitFor(() => expect(rowsOf().length).toBeGreaterThan(0));
@@ -196,6 +182,6 @@ describe('tenders list page', () => {
     renderUi(<TendersPage />);
     await waitFor(() => expect(rowsOf().length).toBeGreaterThan(0));
     await userEvent.click(screen.getByRole('tab', { name: /На проверке/ }));
-    await waitFor(() => expect(window.sessionStorage.getItem('aiforge.list.query.v1')).toBe('tab=review'));
+    await waitFor(() => expect(window.sessionStorage.getItem('aiforge.list.query.v1')).toBe('admission=review'));
   });
 });
