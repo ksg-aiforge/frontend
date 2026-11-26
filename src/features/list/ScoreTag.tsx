@@ -7,7 +7,7 @@ import classes from './list.module.css';
 const MARK: Record<ScoreCondition['verdict'], string> = { yes: '✓', no: '✗', unknown: '?' };
 
 /** Dealmate tag tone by score: 4-5 green, 3 amber, 0-2 neutral (Dealmate `.priority` tags). */
-const toneOf = (score: number): 'low' | 'medium' | undefined =>
+export const toneOf = (score: number): 'low' | 'medium' | undefined =>
   score >= 4 ? 'low' : score === 3 ? 'medium' : undefined;
 
 export const scoreText = (score: Tender['score']): string => (score === null ? ru.list.scoreNone : String(score));

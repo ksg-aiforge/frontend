@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Tooltip, VisuallyHidden } from '@mantine/core';
-import { DeadlineCell } from '@/components/DeadlineCell';
-import { NmcCell } from '@/components/NmcCell';
+import { DeadlineCell } from '@/features/list/DeadlineCell';
+import { NmcCell } from '@/features/list/NmcCell';
 import { formatRub } from '@/domain/format';
-import { scoreText } from '@/features/list/ScoreTag';
-import { priorityOf } from '@/domain/priority';
+import { scoreText, toneOf } from '@/features/list/ScoreTag';
+import cellClasses from '@/ui/table/cell.module.css';
 import { isHttpUrl } from '@/domain/url';
 import { useNow } from '@/hooks/useNow';
 import {
@@ -131,8 +131,8 @@ export function AnalysisBlock({ tender: t }: { tender: TenderDetail }) {
         <h2 className={classes.subTitle}>{a.title}</h2>
         <Tooltip label={t.scoreExplanation} disabled={!t.scoreExplanation} multiline maw={320} withArrow>
           <span
-            className={classes.score}
-            data-priority={priorityOf(t.score)}
+            className={t.score === null ? classes.scoreNone : cellClasses.priority}
+            data-priority={t.score === null ? undefined : toneOf(t.score)}
             data-testid="score-digit"
             tabIndex={t.scoreExplanation ? 0 : undefined}
           >

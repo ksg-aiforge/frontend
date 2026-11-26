@@ -4,7 +4,7 @@ Hackathon prototype of the tender list / tender card UI. Stack: Next.js (pages r
 
 ## Hackathon logging rule
 
-All hackathon work is done in this repository, and its history is complete and honest: no rewriting, no squashing, every fix after review is its own commit. The spec and the plan live in `docs/superpowers/`. Everything taken from Dealmate is isolated in commits prefixed `ported from Dealmate:` and listed in `src/theme/PORTED.md`.
+All hackathon work is done in this repository, and its history is complete and honest: no rewriting, no squashing, every fix after review is its own commit. The spec and the plan live in `docs/superpowers/`. Everything taken from Dealmate is isolated in commits prefixed `ported from Dealmate:` and listed in `src/ui/PORTED.md`.
 
 ## Run
 

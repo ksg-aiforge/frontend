@@ -81,6 +81,16 @@ describe('AnalysisBlock', () => {
     expect(screen.getByTestId('matched-line')).toHaveTextContent('Подобрано в каталоге: 1 поз.');
   });
 
+  it('colours the score like the list tag: 4-5 green, 3 amber, 0-2 neutral', () => {
+    const tone = (score: 0 | 3 | 5) => {
+      const { unmount } = renderUi(<AnalysisBlock tender={makeDetail({ score })} />);
+      const v = screen.getByTestId('score-digit').getAttribute('data-priority');
+      unmount();
+      return v;
+    };
+    expect([tone(5), tone(3), tone(0)]).toEqual(['low', 'medium', null]);
+  });
+
   it('keeps the long score explanation and condition notes in tooltips', async () => {
     renderUi(<AnalysisBlock tender={t} />);
     await userEvent.hover(screen.getByTestId('score-digit'));

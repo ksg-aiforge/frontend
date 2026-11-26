@@ -194,13 +194,13 @@
   flex: none;
 }
 .mark[data-verdict='yes'] {
-  color: var(--tag-low-text);
+  color: var(--dealmate-color-ok-tag-text);
 }
 .mark[data-verdict='no'] {
-  color: var(--tag-high-text);
+  color: var(--dealmate-color-danger-tag-text);
 }
 .mark[data-verdict='unknown'] {
-  color: var(--tag-pending-text);
+  color: var(--mantine-color-ink-5);
 }
 .tipList {
   list-style: none;
@@ -267,17 +267,7 @@
   color: var(--mantine-color-ink-4);
 }
 
-/* Score 0-5 beside «Анализ» (same colours as the list's priority tag). */
-.score {
-  display: inline-block;
-  min-width: 40px;
-  padding: 2px 8px;
-  border-radius: 5px;
-  font-weight: 600;
-  font-size: 13px;
-  text-align: center;
+/* Score beside «Анализ»: the list's priority tag (ui/table/cell.module.css); a muted dash when there is none. */
+.scoreNone {
+  color: var(--mantine-color-ink-4);
 }
-.score[data-priority='high'] { background: var(--tag-high-bg); color: var(--tag-high-text); }
-.score[data-priority='medium'] { background: var(--tag-medium-bg); color: var(--tag-medium-text); }
-.score[data-priority='low'] { background: var(--tag-low-bg); color: var(--tag-low-text); }
-.score[data-priority='pending'] { background: var(--tag-pending-bg); color: var(--tag-pending-text); }
