@@ -39,7 +39,7 @@ export async function fetchAllCsv(q: ListQuery): Promise<string> {
 
 export function downloadCsv(csv: string, filename = 'tenders.csv'): void {
   // BOM so Excel opens UTF-8 Cyrillic correctly.
-  const blob = new Blob(['﻿', toCsv(ts)], { type: 'text/csv;charset=utf-8' });
+  const blob = new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
