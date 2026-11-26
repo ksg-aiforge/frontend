@@ -237,6 +237,53 @@ describe('useProposalDraft', () => {
       expect(() => Router.events.emit('routeChangeStart', '/tenders')).not.toThrow();
     });
 
+    describe('browser Back', () => {
+      type Bps = (state: unknown) => boolean;
+      let bps: Bps | null;
+      const fakeRouter = {
+        asPath: '/tenders/tnd-x',
+        beforePopState: (cb: Bps) => {
+          bps = cb;
+        },
+      };
+      beforeEach(() => {
+        bps = null;
+        (Router as unknown as { router: unknown }).router = fakeRouter;
+      });
+      afterEach(() => {
+        (Router as unknown as { router: unknown }).router = null;
+      });
+
+      it('a cancelled Back puts the card URL back, as a Next history entry', () => {
+        const { result } = setup();
+        act(() => result.current.updateRow('r1', { qty: 2 }));
+        jest.spyOn(window, 'confirm').mockReturnValue(false);
+        const push = jest.spyOn(window.history, 'pushState');
+        expect(bps?.({})).toBe(false);
+        expect(push).toHaveBeenCalledTimes(1);
+        const [state, , url] = push.mock.calls[0];
+        expect(url).toBe('/tenders/tnd-x');
+        expect(state).toMatchObject({ url: '/tenders/tnd-x', as: '/tenders/tnd-x', __N: true });
+        expect(window.location.pathname).toBe('/tenders/tnd-x');
+      });
+
+      it('a confirmed Back goes through and is not asked about twice', () => {
+        const { result } = setup();
+        act(() => result.current.updateRow('r1', { qty: 2 }));
+        const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
+        expect(bps?.({})).toBe(true);
+        expect(() => Router.events.emit('routeChangeStart', '/tenders')).not.toThrow();
+        expect(confirm).toHaveBeenCalledTimes(1);
+      });
+
+      it('the hook releases the popstate handler when the КП is clean again', () => {
+        const { result, unmount } = setup();
+        act(() => result.current.updateRow('r1', { qty: 2 }));
+        unmount();
+        expect(bps?.({})).toBe(true);
+      });
+    });
+
     it('lets go after saving', async () => {
       jest.spyOn(api, 'saveProposal').mockImplementation(async (_id, d) => savedResult(d));
       const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
