@@ -28,6 +28,13 @@
 .deadline {
   line-height: 1.25;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.date {
+  font-size: var(--mantine-font-size-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .deadline[data-urgency='burning'] .left,
 .deadline[data-urgency='expired'] .left {

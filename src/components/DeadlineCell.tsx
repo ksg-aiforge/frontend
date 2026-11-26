@@ -15,7 +15,9 @@ export function DeadlineCell({ deadlineAt, verified, mayExtend, now }: Props) {
         : ru.list.daysShort(u.daysLeft);
   return (
     <div className={classes.deadline} data-testid="deadline-cell" data-urgency={u.level}>
-      <div>{formatMsk(deadlineAt, verified)}</div>
+      <div className={classes.date} title={formatMsk(deadlineAt, verified)}>
+        {formatMsk(deadlineAt, verified)}
+      </div>
       <div className={classes.left}>{left}</div>
       {mayExtend && <div className={classes.note}>{ru.list.mayExtend}</div>}
     </div>

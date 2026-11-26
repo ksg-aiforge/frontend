@@ -2,6 +2,7 @@ import { MultiSelect, NumberInput, TextInput } from '@mantine/core';
 import type { Filters } from '@/domain/filters';
 import { ru, SOURCE_LABEL, STATUS_LABEL, VENDOR_LABEL } from '@/i18n/ru';
 import { SOURCES, STATUSES, VENDORS, type Source, type TenderStatus, type Vendor } from '@/model/tender';
+import { FILTER_WIDTHS as W } from './layout';
 import classes from './list.module.css';
 
 type Props = { value: Filters; onChange: (f: Filters) => void };
@@ -21,7 +22,7 @@ export function FilterBar({ value, onChange }: Props) {
         aria-label={f.text}
         value={value.text ?? ''}
         onChange={(e) => set({ text: e.currentTarget.value || undefined })}
-        style={{ flex: '1 1 220px', minWidth: 180 }}
+        style={{ flex: `1 1 ${W.text}px`, minWidth: W.text }}
       />
       <MultiSelect
         placeholder={f.source}
@@ -30,7 +31,7 @@ export function FilterBar({ value, onChange }: Props) {
         value={value.source ?? []}
         onChange={(v) => set({ source: v.length ? (v as Source[]) : undefined })}
         clearable
-        style={{ flex: '0 1 140px', minWidth: 110 }}
+        style={{ flex: `0 0 ${W.source}px`, minWidth: W.source }}
       />
       <MultiSelect
         placeholder={f.status}
@@ -39,7 +40,7 @@ export function FilterBar({ value, onChange }: Props) {
         value={value.status ?? []}
         onChange={(v) => set({ status: v.length ? (v as TenderStatus[]) : undefined })}
         clearable
-        style={{ flex: '0 1 140px', minWidth: 110 }}
+        style={{ flex: `0 0 ${W.status}px`, minWidth: W.status }}
       />
       <TextInput
         type="date"
@@ -47,7 +48,7 @@ export function FilterBar({ value, onChange }: Props) {
         title={f.deadlineFrom}
         value={value.deadlineFrom ?? ''}
         onChange={(e) => set({ deadlineFrom: e.currentTarget.value || undefined })}
-        style={{ flex: '0 0 130px' }}
+        style={{ flex: `0 0 ${W.deadlineFrom}px`, minWidth: W.deadlineFrom }}
       />
       <TextInput
         type="date"
@@ -55,7 +56,7 @@ export function FilterBar({ value, onChange }: Props) {
         title={f.deadlineTo}
         value={value.deadlineTo ?? ''}
         onChange={(e) => set({ deadlineTo: e.currentTarget.value || undefined })}
-        style={{ flex: '0 0 130px' }}
+        style={{ flex: `0 0 ${W.deadlineTo}px`, minWidth: W.deadlineTo }}
       />
       <NumberInput
         placeholder={f.nmcMin}
@@ -65,7 +66,7 @@ export function FilterBar({ value, onChange }: Props) {
         thousandSeparator=" "
         value={value.nmcMin ?? ''}
         onChange={(v) => set({ nmcMin: num(v) })}
-        style={{ flex: '0 0 100px' }}
+        style={{ flex: `0 0 ${W.nmcMin}px`, minWidth: W.nmcMin }}
       />
       <NumberInput
         placeholder={f.nmcMax}
@@ -75,7 +76,7 @@ export function FilterBar({ value, onChange }: Props) {
         thousandSeparator=" "
         value={value.nmcMax ?? ''}
         onChange={(v) => set({ nmcMax: num(v) })}
-        style={{ flex: '0 0 100px' }}
+        style={{ flex: `0 0 ${W.nmcMax}px`, minWidth: W.nmcMax }}
       />
       <MultiSelect
         placeholder={f.vendor}
@@ -84,7 +85,7 @@ export function FilterBar({ value, onChange }: Props) {
         value={value.vendor ?? []}
         onChange={(v) => set({ vendor: v.length ? (v as Vendor[]) : undefined })}
         clearable
-        style={{ flex: '0 1 140px', minWidth: 110 }}
+        style={{ flex: `0 0 ${W.vendor}px`, minWidth: W.vendor }}
       />
     </div>
   );

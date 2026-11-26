@@ -61,7 +61,7 @@ export default function TendersPage() {
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
-    <Group align="stretch" gap="md" p="md" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+    <Group align="stretch" gap="md" p="md" style={{ flexDirection: 'column', alignItems: 'stretch', minWidth: 0 }}>
       <Group justify="space-between">
         <Group gap="sm" align="baseline">
           <Title order={1}>{ru.list.title}</Title>

@@ -13,6 +13,7 @@ import { StatusTag } from '@/components/StatusTag';
 import type { SortKey } from '@/domain/queue';
 import { RECOMMENDATION_LABEL, ru, VENDOR_LABEL } from '@/i18n/ru';
 import type { TenderSummary } from '@/model/tender';
+import { COLUMN_WIDTHS } from './layout';
 import classes from './list.module.css';
 
 export type Sort = { key: SortKey; dir: 'asc' | 'desc' } | null;
@@ -30,7 +31,7 @@ type Props = {
 const MAX_VENDOR_TAGS = 2;
 const col = createColumnHelper<TenderSummary>();
 
-type Meta = { sortKey?: SortKey; width: number };
+type Meta = { sortKey?: SortKey; width?: number };
 
 function columns(now: Date) {
   const c = ru.list.columns;
@@ -38,7 +39,7 @@ function columns(now: Date) {
     col.display({
       id: 'score',
       header: c.score,
-      meta: { sortKey: 'score', width: 92 } satisfies Meta,
+      meta: { sortKey: 'score', width: COLUMN_WIDTHS.score } satisfies Meta,
       cell: ({ row: { original: t } }) => (
         <PriorityTag
           score={t.score}
@@ -50,13 +51,13 @@ function columns(now: Date) {
     col.display({
       id: 'source',
       header: c.source,
-      meta: { width: 110 } satisfies Meta,
+      meta: { width: COLUMN_WIDTHS.source } satisfies Meta,
       cell: ({ row: { original: t } }) => <SourceBadge source={t.listings[0].source} />,
     }),
     col.display({
       id: 'title',
       header: c.title,
-      meta: { sortKey: 'title', width: 300 } satisfies Meta,
+      meta: { sortKey: 'title' } satisfies Meta,
       cell: ({ row: { original: t } }) => (
         <div>
           <div className={classes.number}>{t.listings[0].number}</div>
@@ -77,7 +78,7 @@ function columns(now: Date) {
     col.display({
       id: 'customer',
       header: c.customer,
-      meta: { width: 170 } satisfies Meta,
+      meta: { width: COLUMN_WIDTHS.customer } satisfies Meta,
       cell: ({ row: { original: t } }) => (
         <div className={classes.truncate} title={t.customer.name}>
           {t.customer.name}
@@ -87,13 +88,13 @@ function columns(now: Date) {
     col.display({
       id: 'nmc',
       header: c.nmc,
-      meta: { sortKey: 'nmc', width: 130 } satisfies Meta,
+      meta: { sortKey: 'nmc', width: COLUMN_WIDTHS.nmc } satisfies Meta,
       cell: ({ row: { original: t } }) => <NmcCell nmc={t.nmc} />,
     }),
     col.display({
       id: 'deadline',
       header: c.deadline,
-      meta: { sortKey: 'deadline', width: 170 } satisfies Meta,
+      meta: { sortKey: 'deadline', width: COLUMN_WIDTHS.deadline } satisfies Meta,
       cell: ({ row: { original: t } }) => (
         <DeadlineCell
           deadlineAt={t.deadlineAt}
@@ -106,13 +107,13 @@ function columns(now: Date) {
     col.display({
       id: 'status',
       header: c.status,
-      meta: { sortKey: 'status', width: 110 } satisfies Meta,
+      meta: { sortKey: 'status', width: COLUMN_WIDTHS.status } satisfies Meta,
       cell: ({ row: { original: t } }) => <StatusTag status={t.status} />,
     }),
     col.display({
       id: 'vendors',
       header: c.vendors,
-      meta: { width: 190 } satisfies Meta,
+      meta: { width: COLUMN_WIDTHS.vendors } satisfies Meta,
       cell: ({ row: { original: t } }) => (
         <div className={classes.vendors} data-testid="vendors-cell">
           {t.vendors.slice(0, MAX_VENDOR_TAGS).map((v) => (
@@ -131,7 +132,7 @@ function columns(now: Date) {
     col.display({
       id: 'risks',
       header: c.risks,
-      meta: { width: 170 } satisfies Meta,
+      meta: { width: COLUMN_WIDTHS.risks } satisfies Meta,
       cell: ({ row: { original: t } }) =>
         t.risks.length > 0 ? (
           <div className={classes.truncate} title={t.risks.join('; ')}>
@@ -143,8 +144,12 @@ function columns(now: Date) {
     col.display({
       id: 'recommendation',
       header: c.recommendation,
-      meta: { width: 120 } satisfies Meta,
-      cell: ({ row: { original: t } }) => RECOMMENDATION_LABEL[t.recommendation],
+      meta: { width: COLUMN_WIDTHS.recommendation } satisfies Meta,
+      cell: ({ row: { original: t } }) => (
+        <div className={classes.truncate} title={RECOMMENDATION_LABEL[t.recommendation]}>
+          {RECOMMENDATION_LABEL[t.recommendation]}
+        </div>
+      ),
     }),
   ];
 }
