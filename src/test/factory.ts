@@ -1,4 +1,4 @@
-import { normalizeNmc, type Tender } from '@/model/tender';
+import { normalizeNmc, type Tender, type TenderDetail } from '@/model/tender';
 
 export function makeTender(over: Partial<Tender> = {}): Tender {
   return {
@@ -30,6 +30,17 @@ export function makeTender(over: Partial<Tender> = {}): Tender {
     hasTechSpec: null,
     smbOnly: null,
     simplifiedSubmission: null,
+    ...over,
+  };
+}
+
+export function makeDetail(over: Partial<TenderDetail> = {}): TenderDetail {
+  return {
+    ...makeTender(),
+    items: [],
+    files: [],
+    comments: [],
+    decisionHistory: [],
     ...over,
   };
 }

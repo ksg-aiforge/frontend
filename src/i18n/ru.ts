@@ -1,4 +1,13 @@
-import type { ScoreCondition, Source, TenderStatus, Tender, Vendor } from '@/model/tender';
+import type {
+  Admission,
+  DecisionValue,
+  Nmc,
+  ScoreCondition,
+  Source,
+  TenderStatus,
+  Tender,
+  Vendor,
+} from '@/model/tender';
 
 export const ru = {
   list: {
@@ -45,6 +54,90 @@ export const ru = {
     },
     scoreNone: '—',
     scoreMarks: { yes: 'да', no: 'нет', unknown: 'нет данных' },
+  },
+  card: {
+    back: 'Назад к списку',
+    notFound: 'Заявка не найдена',
+    loading: 'Загрузка…',
+    error: 'Не удалось загрузить заявку',
+    retry: 'Повторить',
+    original: 'Оригинал на площадке',
+    listingsTitle: 'Площадки',
+    me: 'Менеджер',
+    panel: {
+      deadline: 'Срок подачи',
+      nmc: 'НМЦ',
+      decision: 'Решение',
+      recommendation: 'Рекомендация',
+      status: 'Статус',
+      statusChange: 'Сменить статус…',
+    },
+    decision: {
+      go: 'Идём',
+      no: 'Нет',
+      later: 'Позже',
+      reasonLabel: 'Причина решения',
+      reasonPlaceholder: 'Коротко: почему так',
+      submit: 'Подтвердить',
+      cancel: 'Отмена',
+      titleGo: 'Идём в закупку',
+      titleNo: 'Отказ от закупки',
+    },
+    tabs: {
+      overview: 'Обзор',
+      analysis: 'Анализ',
+      files: 'Файлы',
+      comments: 'Комментарии и решение',
+    },
+    overview: {
+      number: 'Номер',
+      lot: 'Лот',
+      published: 'Опубликована',
+      deadline: 'Срок подачи',
+      customer: 'Заказчик',
+      inn: 'ИНН',
+      region: 'Регион',
+      nmc: 'НМЦ',
+      vat: 'НДС',
+      paymentTerms: 'Условия оплаты',
+      vendors: 'Вендоры',
+      risks: 'Риски',
+      none: '—',
+    },
+    analysis: {
+      admission: 'Допуск',
+      score: 'Приоритет',
+      scoreConditions: 'Условия приоритета',
+      payment: 'Оплата',
+      paymentDays: (n: number) => `${n} дн.`,
+      paymentBasis: 'Основание',
+      contractFormat: 'Формат договора',
+      quotePrep: 'Подготовка КП',
+      requiredDelivery: 'Срок поставки по закупке',
+      offerValidity: 'Срок действия КП',
+      days: (n: number) => `${n} дн.`,
+      unknown: 'не указано',
+      items: 'Позиции',
+      itemName: 'Наименование',
+      itemQty: 'Кол-во',
+      itemMatch: 'Позиция каталога',
+      noMatch: 'нет совпадения',
+    },
+    files: {
+      empty: 'Файлов нет',
+      parsed: 'разобрано',
+      quoteDraft: 'Черновик КП',
+      quoteDraftStub: 'Черновик КП ещё не подготовлен',
+      quoteTotal: 'Итого',
+    },
+    comments: {
+      history: 'История решений',
+      historyEmpty: 'Решений пока нет',
+      comments: 'Комментарии',
+      commentsEmpty: 'Комментариев пока нет',
+      placeholder: 'Добавить комментарий',
+      add: 'Добавить',
+    },
   },
   csv: {
     headers: [
@@ -120,4 +213,44 @@ export const SCORE_CONDITION_LABEL: Record<ScoreCondition['code'], string> = {
   no_attached_spec: 'Без приложенного ТЗ',
   time_to_submit: 'Успеваем подать',
   time_to_deliver: 'Успеваем поставить',
+};
+
+export const ADMISSION_CONDITION_LABEL: Record<Admission['conditions'][number]['code'], string> = {
+  software_subject: 'Предмет — программное обеспечение',
+  nmc_limit: 'НМЦ не выше 1 000 000 ₽',
+  simplified_submission: 'Упрощённая подача КП',
+  smb_open: 'Открыта не только для МСП',
+};
+
+export const PAYMENT_KIND_LABEL: Record<Tender['payment']['kind'], string> = {
+  prepay: 'Предоплата',
+  postpay: 'Постоплата',
+  mixed: 'Смешанная',
+  unknown: 'Не указано',
+};
+
+export const CONTRACT_FORMAT_LABEL: Record<Tender['contractFormat'], string> = {
+  by_invoice: 'По счёту',
+  supplier_template: 'Шаблон поставщика',
+  customer_template: 'Шаблон заказчика',
+  unknown: 'Не указан',
+};
+
+export const QUOTE_PREP_LABEL: Record<Tender['quotePrep'], string> = {
+  not_started: 'Не начата',
+  needs_data: 'Нужны данные',
+  draft: 'Черновик',
+  final_review: 'Финальная проверка',
+};
+
+export const VAT_LABEL: Record<Nmc['vat'], string> = {
+  incl: 'включён',
+  excl: 'не включён',
+  unknown: 'не указан',
+};
+
+export const DECISION_LABEL: Record<DecisionValue, string> = {
+  go: 'Идём',
+  no: 'Нет',
+  later: 'Позже',
 };

@@ -1,0 +1,37 @@
+import Link from 'next/link';
+import { Anchor, Title } from '@mantine/core';
+import { SourceBadge } from '@/components/SourceBadge';
+import { StatusTag } from '@/components/StatusTag';
+import { ru } from '@/i18n/ru';
+import type { TenderDetail } from '@/model/tender';
+import { isHttpUrl } from './links';
+import classes from './card.module.css';
+
+export function CardHeader({ tender }: { tender: TenderDetail }) {
+  return (
+    <header>
+      <Anchor component={Link} href="/tenders" size="sm">
+        {ru.card.back}
+      </Anchor>
+      <Title order={1} size="h2" mt="xs" className={classes.title} data-testid="card-title">
+        {tender.title}
+      </Title>
+      <div className={classes.meta} style={{ marginTop: 8 }}>
+        <span data-testid="card-status">
+          <StatusTag status={tender.status} />
+        </span>
+        {tender.listings.map((l) => (
+          <span key={`${l.source}-${l.number}`} className={classes.meta}>
+            <SourceBadge source={l.source} />
+            <span>{l.number}</span>
+            {isHttpUrl(l.url) && (
+              <Anchor href={l.url} target="_blank" rel="noopener noreferrer" size="sm">
+                {ru.card.original}
+              </Anchor>
+            )}
+          </span>
+        ))}
+      </div>
+    </header>
+  );
+}
