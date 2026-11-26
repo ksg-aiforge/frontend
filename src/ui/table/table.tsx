@@ -1,424 +1,248 @@
-import { Box, Table as MantineTable, ScrollArea } from '@mantine/core';
-import { Header as HeaderType } from '@tanstack/react-table';
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { TableProps } from './table.types';
-import { Row } from './components/row/row';
-import { Checkbox } from '../checkbox';
-import { Skeleton } from '../skeleton';
-import { Text } from '../text';
-import { Header } from './components/header/header';
-import classes from './table.module.css';
-import { TableCell } from './components/cell/table-cell';
-import { TableContextProvider, useTableContext } from './context/table-context';
-import { useScrollContainerHeight } from '../utils/useScrollContainerHeight';
-import { useClickOutside } from '@mantine/hooks';
-import { ColumnDataType, ColumnInputType } from '../dto';
+import React, { useCallback } from 'react';
+import cx from 'clsx';
+import {
+  ColumnDef,
+  flexRender,
+  getCoreRowModel,
+  useReactTable,
+} from '@tanstack/react-table';
+import { Box, ScrollArea, Table as MantineTable } from '@mantine/core';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
-import { HeaderDndPlaceholder } from './components/header/header-dnd-placeholder';
-import { isFixedWidthColumn, resolveCellVariant } from './helpers';
+import { IconGripVertical } from '@tabler/icons-react';
+import { Text } from '../text';
+import { Skeleton } from '../skeleton';
+import { useRowDnD, DropPosition } from './useRowDnD';
+import classes from './table.module.css';
+import headerClasses from './header.module.css';
+import rowClasses from './row.module.css';
+import cellClasses from './cell.module.css';
 
-const TableInner: React.FC<TableProps> = React.memo((props) => {
-  const {
-    columns,
-    table,
-    filter,
-    fetchMore,
-    filters,
-    onFilterChange,
-    onFetchFilterValues,
-    columnFilters,
-    setSelectedCells,
-    selectedCells,
-    editingCell,
-    emptyText,
-    onBlur,
-    updateEditingCell,
-    setLastCreatedRowId,
-    setLocalRowId,
-    isLoading,
-    mode,
-    enableRowSelection,
-    rowSelection,
-    isRowSelected,
-    toggleRowSelected,
-    toggleAllCurrentPageSelected,
-  } = useTableContext();
-  const { reorderRow, dndMode, pinFirstColumn, entitiesToAppend, onAddClick } =
-    props;
-  const containerRef = useRef<HTMLDivElement>(null);
-  const prevPositionRef = useRef({ x: 0, y: 0 });
-  // autoHeight/fillHeight отдают высоту самому ScrollArea; хук не форсит высоту контейнера.
-  useScrollContainerHeight(containerRef, props.fillHeight || props.autoHeight);
+/**
+ * Markup + CSS ported from Dealmate `libs/shared-components/src/lib/table` (table, header, row,
+ * cell modules, class names, `data-density`, grip gutter, sticky totals footer); logic
+ * re-implemented as a thin generic TanStack table (see src/ui/PORTED.md, Amendment A item 1).
+ */
+export interface TableColumnMeta {
+  alignRight?: boolean;
+  /** Fixed width in px; columns without it share the rest (layout="fixed"). */
+  width?: number;
+}
 
-  const [autocompleteRef, setAutocompleteRef] = useState<HTMLDivElement | null>(
-    null,
-  );
-  const [tableRef, setTableRef] = useState<HTMLDivElement | null>(null);
-  const [addMenuRef, setAddMenuRef] = useState<HTMLDivElement | null>(null);
+export interface TableProps<T> {
+  columns: ColumnDef<T, any>[];
+  data: T[];
+  getRowId: (row: T) => string;
+  density?: 'compact';
+  onRowClick?: (row: T) => void;
+  /** Called with the indices after the drop (the row moves from `fromIndex` to `toIndex`). */
+  reorderRow?: (fromIndex: number, toIndex: number) => void;
+  totalsRow?: {
+    label: string;
+    values: Record<string, string>;
+    labelColspan: number;
+  };
+  emptyText: string;
+  loading?: boolean;
+}
 
-  useClickOutside(
-    () => {
-      if (
-        selectedCells?.length &&
-        editingCell &&
-        selectedCells.includes(editingCell)
-      ) {
-        const [rowId] = editingCell.split('_');
-        const currentRow = table
-          .getRowModel()
-          .rows.find(({ id }) => id === rowId);
-        const currentCell: any = currentRow
-          ?.getVisibleCells()
-          ?.find((cell) => cell.id === editingCell);
+const metaOf = (def: ColumnDef<any, any>) => (def.meta ?? {}) as TableColumnMeta;
 
-        currentCell && onBlur?.(currentCell);
-        if (
-          currentCell?.column?.columnDef?.input_type === ColumnInputType.SELECT
-        ) {
-          return;
-        }
-      }
-      setSelectedCells([]);
-      updateEditingCell(null);
-      setLastCreatedRowId('');
-      setLocalRowId('');
+interface BodyRowProps {
+  id: string;
+  index: number;
+  children: React.ReactNode;
+  reorderRow?: (fromIndex: number, toIndex: number) => void;
+  onClick?: () => void;
+}
+
+const BodyRow = ({ id, index, children, reorderRow, onClick }: BodyRowProps) => {
+  const handleDrop = useCallback(
+    (from: number, target: number, position: DropPosition) => {
+      if (!reorderRow) return;
+      const to =
+        position === 'before'
+          ? from < target ? target - 1 : target
+          : from < target ? target : target + 1;
+      if (to !== from) reorderRow(from, to);
     },
-    ['click', 'touchend'],
-    [
-      ...(autocompleteRef ? [autocompleteRef] : []),
-      ...(addMenuRef ? [addMenuRef] : []),
-      tableRef,
-    ],
+    [reorderRow],
   );
-
-  const handleSortClick = useCallback(
-    (header: HeaderType<any, any>) => header.column.getToggleSortingHandler(),
-    [],
+  const { combinedRef, isOver, isAfter, isBefore, dragRef, isDragging } = useRowDnD(
+    { id, index },
+    handleDrop,
   );
-
-  const { rows } = table.getRowModel();
-  // Списковые таблицы (спека §8.5): строки-ссылки — все или ни одной, поэтому
-  // достаточно проверить текущую страницу, чтобы решить, что колонка «номер»
-  // может определяться href-ом, а не только цветом BFF.
-  const rowHasHref = useMemo(
-    () => rows.some((row) => !!(row.original as any)?.meta?.href),
-    [rows],
-  );
-
-  // Ширина контейнера — нужна, чтобы гибкие колонки не гнали таблицу за край
-  // (P1-3 финального ревью 17.09, см. ниже).
-  const [containerWidth, setContainerWidth] = useState<number>();
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setContainerWidth(entry.contentRect.width);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  // Минимальная ширина списковой таблицы (V5 ревью волны 2, решение
-  // контроллера): сумма фикс-колонок (number/date/mono — те же, что получают
-  // ширину в header.tsx через общий isFixedWidthColumn, C2, P2-2 финального
-  // ревью) + 100 на каждую гибкую (text/secondary). Раньше гибкие колонки
-  // тоже считались по своему `minWidth` — у текстовых колонок это иногда
-  // полный размер содержимого, и таблица требовала горизонтальную прокрутку
-  // там, где по концепции её быть не должно (списки подборов и спецификаций
-  // на 1440).
-  // Бейдж/статус — тоже фикс-колонка (S7, задача 17, тот же критерий, что в
-  // header.tsx).
-  // `actions` в сумму не входит (P1-3 финального ревью): её ширину header.tsx
-  // задаёт колонке отдельно и независимо от этой суммы, а сами действия часто
-  // рисуются оверлеем при hover — раздувать минимальную ширину таблицы под
-  // пустую служебную колонку не нужно.
-  // Когда фикс + 100·гибких не помещается в контейнер (плотные таблицы вроде
-  // «Спецификации» на 1440 при развёрнутом сайдбаре), 100px на гибкую колонку
-  // не берём вовсе — они делят между собой остаток ширины через сам
-  // `layout="fixed"`, а не гонят таблицу за край горизонтальной прокруткой.
-  const FLEXIBLE_COLUMN_MIN_WIDTH = 100;
-  const minTableWidth: any = useMemo(() => {
-    if (!columns) return undefined;
-    let fixedWidthSum = 0;
-    let flexibleColumnCount = 0;
-    columns.forEach((column, index) => {
-      if (column.id === 'actions') return;
-      const variant = resolveCellVariant(column, {
-        rowHasHref,
-        isFirstDataColumn: index === 0,
-      });
-      if (!isFixedWidthColumn(column, variant)) {
-        flexibleColumnCount += 1;
-        return;
-      }
-      const isBadgeColumn =
-        column.data_type === ColumnDataType.BADGE ||
-        column.data_type === ColumnDataType.STATUS;
-      // Бейдж/статус у́же остальных фикс-колонок (150 — тот же дефолт, что
-      // у `accessBadge`/`accessStatus` в helpers.ts); у остальных
-      // фикс-колонок формула (170) не трогаем — они и так помещались.
-      fixedWidthSum += column.minWidth || (isBadgeColumn ? 150 : 170);
-    });
-
-    const withFlexible =
-      fixedWidthSum + flexibleColumnCount * FLEXIBLE_COLUMN_MIN_WIDTH;
-    if (containerWidth && withFlexible > containerWidth) {
-      return fixedWidthSum || undefined;
-    }
-    return withFlexible || undefined;
-  }, [columns, rowHasHref, containerWidth]);
-  const handleScroll = useCallback(
-    (position: { x: number; y: number }) => {
-      const prevPosition = prevPositionRef.current;
-
-      // Проверяем, что изменилась ТОЛЬКО Y позиция (вертикальный скролл)
-      // Если X тоже изменился - это горизонтальный или диагональный скролл
-      if (position.x !== prevPosition.x) {
-        prevPositionRef.current = position;
-        return; // Игнорируем если есть горизонтальное движение
-      }
-
-      // Проверяем что скроллим вниз
-      if (position.y <= prevPosition.y) {
-        prevPositionRef.current = position;
-        return; // Игнорируем скролл вверх
-      }
-
-      prevPositionRef.current = position;
-
-      const container = containerRef.current?.querySelector(
-        '.mantine-ScrollArea-viewport',
-      );
-      if (!container) return;
-
-      const { scrollHeight, clientHeight, scrollTop } = container;
-
-      const offset = 2;
-      if (scrollHeight - scrollTop - clientHeight < offset) {
-        fetchMore && fetchMore();
-      }
-    },
-    [fetchMore],
-  );
-
-  const handleDragStart = useCallback(() => {
-    setSelectedCells([]);
-    updateEditingCell(null);
-  }, [updateEditingCell, setSelectedCells]);
-
   return (
-    <DndProvider backend={HTML5Backend}>
-      <div
-        className={
-          props.fillHeight
-            ? `${classes.ScrollContainer} ${classes.contained}`
-            : classes.ScrollContainer
-        }
-        ref={containerRef}
-        style={{ height: props.fillHeight ? '100%' : undefined }}
-      >
-        <ScrollArea
-          h={props.autoHeight ? undefined : '100%'}
-          onScrollPositionChange={handleScroll}
-        >
-          <MantineTable
-            layout="fixed"
-            withRowBorders={false}
-            verticalSpacing="md"
-            // Режим ресайза (детали спецификаций) отмечаем на самой таблице:
-            // cell.module.css возвращает по нему вертикальный отступ, который
-            // был у ячеек до задачи 5 (P2-9 ревью волны 1).
-            data-resize={props.enableColumnResize || undefined}
-            data-density={props.density}
-            style={{
-              width: 'calc(100% - 1px)',
-              // C2 плана: min-width — только у списковых таблиц. В режиме ресайза
-              // (детали спецификаций) ширины ведёт header.tsx через onColumnResize,
-              // и растягивание таблицы под сумму minWidth расходится с сохранённой
-              // шириной колонок (P1-2 ревью волны 1).
-              minWidth:
-                !props.enableColumnResize && minTableWidth
-                  ? `${minTableWidth}px`
-                  : undefined,
-            }}
-          >
-            <MantineTable.Thead className={classes.tableHeader}>
-              <MantineTable.Tr>
-                {enableRowSelection && (
-                  <MantineTable.Th
-                    w={30}
-                    style={{ backgroundColor: 'var(--mantine-color-surface-2)' }}
-                  >
-                    <Checkbox
-                      checked={
-                        rows.length > 0 &&
-                        rows.every((row) => isRowSelected(row.id))
-                      }
-                      indeterminate={
-                        rows.some((row) => isRowSelected(row.id)) &&
-                        !rows.every((row) => isRowSelected(row.id))
-                      }
-                      onChange={(e) => {
-                        e.stopPropagation();
-                        toggleAllCurrentPageSelected(rows);
-                      }}
-                    />
-                  </MantineTable.Th>
-                )}
-                {reorderRow && <HeaderDndPlaceholder />}
-                {table.getFlatHeaders().map((header, index, headers) => (
-                  <Header
-                    onClick={handleSortClick}
-                    key={header.id}
-                    filters={filters}
-                    filter={filter}
-                    onFilterChange={onFilterChange}
-                    onFetchFilterValues={onFetchFilterValues}
-                    columnFilters={columnFilters}
-                    setSelectedCells={setSelectedCells}
-                    enableColumnResize={props.enableColumnResize}
-                    isFirstDataColumn={index === 0}
-                    isLastDataColumn={index === headers.length - 1}
-                    rowHasHref={rowHasHref}
-                    {...header}
-                  />
-                ))}
-              </MantineTable.Tr>
-            </MantineTable.Thead>
-            <MantineTable.Tbody
-              ref={setTableRef}
-              style={{ borderTop: '1px solid var(--table-border-color)' }}
-            >
-              {rows.map((row) => (
-                <Row
-                  key={row.id}
-                  table={table}
-                  mode={mode}
-                  {...row}
-                  reorderRow={reorderRow}
-                  dndMode={dndMode}
-                  onDragStart={handleDragStart}
-                  onRowHover={props.onRowHover}
-                  pinFirstColumn={pinFirstColumn}
-                  isSelected={
-                    enableRowSelection ? isRowSelected(row.id) : undefined
-                  }
-                  onToggleSelected={
-                    enableRowSelection
-                      ? () => toggleRowSelected(row.id)
-                      : undefined
-                  }
-                >
-                  {row.getVisibleCells().map((cell, index) => (
-                    <TableCell
-                      cell={cell}
-                      index={index}
-                      key={cell.id}
-                      row={row}
-                      setAutocompleteRef={setAutocompleteRef}
-                    />
-                  ))}
-                </Row>
-              ))}
-              {entitiesToAppend && rows.length === 0 && (
-                <MantineTable.Tr
-                  onClick={() => {
-                    if (entitiesToAppend.length > 0 && onAddClick) {
-                      onAddClick(entitiesToAppend[0]);
-                    }
-                  }}
-                  style={{
-                    cursor: 'pointer',
-                  }}
-                  className={classes.list}
-                >
-                  {reorderRow && (
-                    <MantineTable.Td className={classes.dndGutterCover} />
-                  )}
-                  <MantineTable.Td colSpan={table.getFlatHeaders().length}>
-                    <Text size="m" c="var(--mantine-color-dark-2)">
-                      Создать новую
-                    </Text>
-                  </MantineTable.Td>
-                </MantineTable.Tr>
-              )}
-              {isLoading && rows.length === 0 && (
-                <>
-                  {Array.from({ length: 6 }).map((_, index) => (
-                    <MantineTable.Tr
-                      key={`skeleton-${index}`}
-                      className={classes.skeletonRow}
-                    >
-                      <MantineTable.Td colSpan={columns.length}>
-                        {/*
-                          Skeleton не пробрасывает пропсы (skeleton.tsx: ...rest
-                          нигде не читается) и растягивается на h="100%" —
-                          внутри td проценты могут схлопнуться в 0. Оборачиваем
-                          в блок с явной пиксельной высотой, чтобы 100% было от
-                          чего считать.
-                        */}
-                        <div className={classes.skeletonBar}>
-                          <Skeleton />
-                        </div>
-                      </MantineTable.Td>
-                    </MantineTable.Tr>
-                  ))}
-                </>
-              )}
-            </MantineTable.Tbody>
-            {props.totalsRow && (
-              <MantineTable.Tfoot className={classes.footer}>
-                <MantineTable.Tr>
-                  {/* лидирующие колонки (выбор строк / reorder) — чтобы футер не съезжал */}
-                  {enableRowSelection && <MantineTable.Td />}
-                  {reorderRow && (
-                    <MantineTable.Td className={classes.dndGutterCover} />
-                  )}
-                  <MantineTable.Td colSpan={props.totalsRow.labelColspan ?? 1}>
-                    <Text size="m" fw={600}>
-                      {props.totalsRow.label}
-                    </Text>
-                  </MantineTable.Td>
-                  {columns
-                    .slice(props.totalsRow.labelColspan ?? 1)
-                    .map((col) => (
-                      <MantineTable.Td
-                        key={col.id}
-                        style={{ textAlign: col.alignRight ? 'right' : 'left' }}
-                      >
-                        <Text size="m" fw={600}>
-                          {props.totalsRow?.values[col.id] ?? ''}
-                        </Text>
-                      </MantineTable.Td>
-                    ))}
-                </MantineTable.Tr>
-              </MantineTable.Tfoot>
-            )}
-          </MantineTable>
-          {!rows?.length && filter && !isLoading && (
-            <Box className={classes.emptyState} w={'100%'}>
-              <Text size="xl" style={{ whiteSpace: 'pre-line' }}>
-                {emptyText}
-              </Text>
-            </Box>
-          )}
-        </ScrollArea>
-      </div>
-    </DndProvider>
-  );
-});
-
-export const Table = (props: TableProps) => {
-  return (
-    <TableContextProvider {...props}>
-      <TableInner {...props} />
-    </TableContextProvider>
+    <MantineTable.Tr
+      ref={combinedRef}
+      tabIndex={0}
+      onClick={onClick}
+      className={cx(rowClasses.row, onClick && rowClasses.list, {
+        [rowClasses.highlightFull]: isDragging,
+        [rowClasses.highlightBorders]: !isDragging && isOver && !isAfter && !isBefore,
+        [rowClasses.highlightTop]: !isDragging && isOver && isBefore,
+        [rowClasses.highlightBottom]: !isDragging && isOver && isAfter,
+        [rowClasses.dragging]: isDragging,
+      })}
+    >
+      {reorderRow && (
+        // data-dnd-grip: hook for cell.module.css (first data cell must not add its own inset).
+        <MantineTable.Td data-dnd-grip className={rowClasses.dndGrip}>
+          <div ref={(el) => { dragRef(el); }}>
+            <IconGripVertical stroke={1} width={16} />
+          </div>
+        </MantineTable.Td>
+      )}
+      {children}
+    </MantineTable.Tr>
   );
 };
+
+export function Table<T>({
+  columns,
+  data,
+  getRowId,
+  density,
+  onRowClick,
+  reorderRow,
+  totalsRow,
+  emptyText,
+  loading,
+}: TableProps<T>) {
+  const table = useReactTable({ columns, data, getRowId, getCoreRowModel: getCoreRowModel() });
+  const rows = table.getRowModel().rows;
+  const headers = table.getFlatHeaders();
+  const labelColspan = totalsRow?.labelColspan ?? 1;
+
+  const content = (
+    <div className={classes.ScrollContainer}>
+      <ScrollArea h="100%">
+        <MantineTable
+          layout="fixed"
+          withRowBorders={false}
+          verticalSpacing="md"
+          data-density={density}
+          style={{ width: 'calc(100% - 1px)' }}
+        >
+          <MantineTable.Thead className={classes.tableHeader}>
+            <MantineTable.Tr>
+              {reorderRow && (
+                <MantineTable.Th data-dnd-grip className={classes.headerDndPlaceholder} />
+              )}
+              {headers.map((header, index) => {
+                const meta = metaOf(header.column.columnDef);
+                return (
+                  <MantineTable.Th
+                    key={header.id}
+                    className={cx(headerClasses.header, {
+                      [headerClasses.firstDataColumn]: index === 0,
+                      [headerClasses.lastDataColumn]: index === headers.length - 1,
+                    })}
+                    style={{ width: meta.width ? `${meta.width}px` : undefined }}
+                  >
+                    <Box
+                      className={headerClasses.titleContainer}
+                      style={{ marginLeft: meta.alignRight ? 'auto' : 'unset' }}
+                    >
+                      <Box
+                        className={headerClasses.titleLabel}
+                        style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                      >
+                        <Text
+                          size="s"
+                          fw={500}
+                          c="var(--mantine-color-ink-3)"
+                          style={{
+                            display: 'inline',
+                            fontSize: '11.5px',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.04em',
+                          }}
+                        >
+                          {header.isPlaceholder
+                            ? null
+                            : flexRender(header.column.columnDef.header, header.getContext())}
+                        </Text>
+                      </Box>
+                    </Box>
+                  </MantineTable.Th>
+                );
+              })}
+            </MantineTable.Tr>
+          </MantineTable.Thead>
+          <MantineTable.Tbody style={{ borderTop: '1px solid var(--table-border-color)' }}>
+            {rows.map((row) => (
+              <BodyRow
+                key={row.id}
+                id={row.id}
+                index={row.index}
+                reorderRow={reorderRow}
+                onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+              >
+                {row.getVisibleCells().map((cell, index, cells) => {
+                  const meta = metaOf(cell.column.columnDef);
+                  return (
+                    <MantineTable.Td
+                      key={cell.id}
+                      className={cx(cellClasses.cell, {
+                        [cellClasses.firstDataCell]: index === 0,
+                        [cellClasses.lastDataCell]: index === cells.length - 1,
+                      })}
+                      style={{ textAlign: meta.alignRight ? 'right' : undefined }}
+                    >
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </MantineTable.Td>
+                  );
+                })}
+              </BodyRow>
+            ))}
+            {loading &&
+              rows.length === 0 &&
+              Array.from({ length: 6 }).map((_, i) => (
+                <MantineTable.Tr key={`skeleton-${i}`} className={classes.skeletonRow}>
+                  <MantineTable.Td colSpan={headers.length + (reorderRow ? 1 : 0)}>
+                    <div className={classes.skeletonBar}>
+                      <Skeleton />
+                    </div>
+                  </MantineTable.Td>
+                </MantineTable.Tr>
+              ))}
+          </MantineTable.Tbody>
+          {totalsRow && (
+            <MantineTable.Tfoot className={classes.footer}>
+              <MantineTable.Tr>
+                {reorderRow && <MantineTable.Td className={classes.dndGutterCover} />}
+                <MantineTable.Td colSpan={labelColspan}>
+                  <Text size="m" fw={600}>
+                    {totalsRow.label}
+                  </Text>
+                </MantineTable.Td>
+                {headers.slice(labelColspan).map((header) => (
+                  <MantineTable.Td
+                    key={header.id}
+                    style={{
+                      textAlign: metaOf(header.column.columnDef).alignRight ? 'right' : 'left',
+                    }}
+                  >
+                    <Text size="m" fw={600}>
+                      {totalsRow.values[header.column.id] ?? ''}
+                    </Text>
+                  </MantineTable.Td>
+                ))}
+              </MantineTable.Tr>
+            </MantineTable.Tfoot>
+          )}
+        </MantineTable>
+        {!rows.length && !loading && (
+          <Box className={classes.emptyState} w="100%">
+            <Text size="xl" style={{ whiteSpace: 'pre-line' }}>
+              {emptyText}
+            </Text>
+          </Box>
+        )}
+      </ScrollArea>
+    </div>
+  );
+
+  return reorderRow ? <DndProvider backend={HTML5Backend}>{content}</DndProvider> : content;
+}

@@ -1,7 +1,7 @@
 import { useMantineTheme } from '@mantine/core';
 import React, { ComponentProps } from 'react';
-import { InputSize } from '../../../../input';
-import classes from '../cell.module.css';
+import { InputSize } from '../input';
+import classes from './cell.module.css';
 
 export type InputCellProps = Omit<
   React.InputHTMLAttributes<HTMLInputElement>,

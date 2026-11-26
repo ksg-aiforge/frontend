@@ -1,2 +1,3 @@
-export * from './table'
-export * from './table.types'
+export * from './table';
+export * from './deadline-priority-cells';
+export * from './InputCell';

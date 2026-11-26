@@ -1,4 +1,11 @@
-import { SELECTION_PRIORITIES } from '../../../dto';
+// Dealmate: SELECTION_PRIORITIES from @dealmate/dto (libs/dto/src/interfaces/column.interface.ts).
+export const SELECTION_PRIORITIES = [
+  { value: 'estimate', label: 'Оценка' },
+  { value: 'high', label: 'Высокий' },
+  { value: 'medium', label: 'Средний' },
+  { value: 'low', label: 'Низкий' },
+] as const;
+
 import classes from './cell.module.css';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
