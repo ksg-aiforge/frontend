@@ -142,6 +142,10 @@ export const TenderSchema = z.object({
   hasTechSpec: z.boolean().nullable(),
   smbOnly: z.boolean().nullable(),
   simplifiedSubmission: z.boolean().nullable(),
+  /** Number of comments on the card (list column). */
+  commentsCount: z.number().int().nonnegative(),
+  /** Total of the saved КП in rubles with VAT; null while no КП has been saved. */
+  offerRub: z.number().nullable(),
   mock: z.boolean().optional(),
 });
 export type Tender = z.infer<typeof TenderSchema>;
@@ -176,19 +180,55 @@ export const CommentSchema = z.object({
 });
 export type Comment = z.infer<typeof CommentSchema>;
 
-export const QuoteDraftSchema = z.object({
-  lines: z.array(z.object({ name: z.string(), qty: z.number(), priceRub: z.number() })),
-  totalRub: z.number(),
-  createdAt: z.string(),
+export const VAT_RATES = [0, 22] as const;
+export const VatRateSchema = z.union([z.literal(0), z.literal(22)]);
+export type VatRate = z.infer<typeof VatRateSchema>;
+
+export const ProposalRowSchema = z.object({
+  id: z.string(),
+  sku: z.string(),
+  name: z.string(),
+  qty: z.number(),
+  /** Unit price in rubles, VAT included. */
+  priceRub: z.number(),
+  vatRate: VatRateSchema,
 });
-export type QuoteDraft = z.infer<typeof QuoteDraftSchema>;
+export type ProposalRow = z.infer<typeof ProposalRowSchema>;
+
+export const ProposalDraftSchema = z.object({
+  rows: z.array(ProposalRowSchema),
+  payment: z.enum(['prepay', 'postpay']).nullable(),
+  deliveryDate: z.string().nullable(),
+  validUntil: z.string().nullable(),
+});
+export type ProposalDraft = z.infer<typeof ProposalDraftSchema>;
+
+export const SavedProposalSchema = ProposalDraftSchema.extend({
+  savedAt: z.string().datetime({ offset: true }),
+});
+export type SavedProposal = z.infer<typeof SavedProposalSchema>;
+
+/** `system` is built by the backend from the tender items; `saved` is what the manager stored. */
+export const ProposalSchema = z.object({
+  system: ProposalDraftSchema,
+  saved: SavedProposalSchema.nullable(),
+});
+export type Proposal = z.infer<typeof ProposalSchema>;
+
+export const CatalogItemSchema = z.object({
+  sku: z.string(),
+  name: z.string(),
+  priceRub: z.number(),
+  vatRate: VatRateSchema,
+});
+export type CatalogItem = z.infer<typeof CatalogItemSchema>;
 
 export const TenderDetailSchema = TenderSchema.extend({
   items: z.array(ItemSchema),
   files: z.array(FileRefSchema),
   comments: z.array(CommentSchema),
   decisionHistory: z.array(DecisionSchema),
-  quoteDraft: QuoteDraftSchema.optional(),
+  proposal: ProposalSchema,
 });
 export type TenderDetail = z.infer<typeof TenderDetailSchema>;
 
