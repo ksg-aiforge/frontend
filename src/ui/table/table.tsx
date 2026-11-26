@@ -46,6 +46,12 @@ export interface TableProps<T> {
   loading?: boolean;
 }
 
+/** Index the dragged row ends up at when dropped before/after `target`. */
+export const moveTarget = (from: number, target: number, position: 'before' | 'after') =>
+  position === 'before'
+    ? from < target ? target - 1 : target
+    : from < target ? target : target + 1;
+
 const metaOf = (def: ColumnDef<any, any>) => (def.meta ?? {}) as TableColumnMeta;
 
 interface BodyRowProps {
@@ -60,10 +66,7 @@ const BodyRow = ({ id, index, children, reorderRow, onClick }: BodyRowProps) => 
   const handleDrop = useCallback(
     (from: number, target: number, position: DropPosition) => {
       if (!reorderRow) return;
-      const to =
-        position === 'before'
-          ? from < target ? target - 1 : target
-          : from < target ? target : target + 1;
+      const to = moveTarget(from, target, position);
       if (to !== from) reorderRow(from, to);
     },
     [reorderRow],
@@ -77,6 +80,17 @@ const BodyRow = ({ id, index, children, reorderRow, onClick }: BodyRowProps) => 
       ref={combinedRef}
       tabIndex={0}
       onClick={onClick}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              // Only when the row itself has focus, not an input/button inside it.
+              if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
       className={cx(rowClasses.row, onClick && rowClasses.list, {
         [rowClasses.highlightFull]: isDragging,
         [rowClasses.highlightBorders]: !isDragging && isOver && !isAfter && !isBefore,
@@ -87,7 +101,11 @@ const BodyRow = ({ id, index, children, reorderRow, onClick }: BodyRowProps) => 
     >
       {reorderRow && (
         // data-dnd-grip: hook for cell.module.css (first data cell must not add its own inset).
-        <MantineTable.Td data-dnd-grip className={rowClasses.dndGrip}>
+        <MantineTable.Td
+          data-dnd-grip
+          className={rowClasses.dndGrip}
+          onClick={(e) => e.stopPropagation()}
+        >
           <div ref={(el) => { dragRef(el); }}>
             <IconGripVertical stroke={1} width={16} />
           </div>
@@ -244,5 +262,6 @@ export function Table<T>({
     </div>
   );
 
-  return reorderRow ? <DndProvider backend={HTML5Backend}>{content}</DndProvider> : content;
+  // The row hook always runs, so the provider is always mounted (rows without reorderRow render no grip).
+  return <DndProvider backend={HTML5Backend}>{content}</DndProvider>;
 }

@@ -24,6 +24,10 @@ unless a deviation is listed below. Tests and stories were not ported.
 - `dropzone.tsx`: `humanFileSize` comes from `utils/fileSize.ts` (copy of `@dealmate/utilities`).
 - `row.module.css`/`header.module.css`/`cell.module.css`/`table.module.css` were moved next to `table.tsx` (flat folder).
 
+- **Fonts.** JetBrains Mono (`fontFamilyMonospace`) comes from `@fontsource/jetbrains-mono` (400, 500), imported in `theme-provider.tsx`, so SKU, badge and number text keep Dealmate's look.
+- **Download icon.** Dealmate has no download glyph in its icon set (it uses tabler `IconFileDownload` inline). `assets/icons/icon-download.tsx` is new, same props as the other custom icons (tabler "download" paths).
+- **Table fixes after review.** `DndProvider` is always mounted (the row hook always runs); a click on the grip does not open the row; Enter/Space on a focused row calls `onRowClick`.
+
 ## Files
 
 | Here | Dealmate source (under `libs/shared-components/src/lib` unless a path says otherwise) |
@@ -166,3 +170,4 @@ unless a deviation is listed below. Tests and stories were not ported.
 | `src/ui/assets/icons/logo.tsx` | `libs/shared-components/src/assets/icons/logo.tsx` |
 | `src/ui/assets/images/logo.png`, `logo@2x.png` | `libs/shared-components/src/assets/images/` |
 | `src/ui/utils/fileSize.ts` | `libs/utilities/src/common/fileSize.ts` |
+| `src/ui/assets/icons/icon-download.tsx` | (new, not in Dealmate; see Deviations) |

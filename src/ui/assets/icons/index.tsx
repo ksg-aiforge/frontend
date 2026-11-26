@@ -28,3 +28,4 @@ export * from './icon-task';
 export * from './icon-up-circle';
 export * from './icon-update';
 export * from './icon-upload';
+export * from './icon-download';

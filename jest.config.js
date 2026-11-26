@@ -8,7 +8,7 @@ const config = createJestConfig({
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
     // Font packages resolve to a .css entry that jest cannot parse.
-    '^@fontsource-variable/.+$': '<rootDir>/scripts/stubs/empty.js',
+    '^@fontsource(-variable)?/.+$': '<rootDir>/scripts/stubs/empty.js',
     '^react-pdf$': '<rootDir>/scripts/stubs/react-pdf.js',
   },
 });

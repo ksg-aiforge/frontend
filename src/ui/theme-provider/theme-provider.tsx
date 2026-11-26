@@ -2,6 +2,8 @@ import { MantineProvider } from '@mantine/core';
 import { theme } from './theme';
 
 import '@fontsource-variable/onest';
+import '@fontsource/jetbrains-mono/400';
+import '@fontsource/jetbrains-mono/500';
 import '@mantine/core/styles.layer.css';
 import '@mantine/dates/styles.css';
 // Deviation: Next 13 pages router only allows first-party global CSS from _app; global.css is imported there.
