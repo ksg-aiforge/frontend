@@ -33,8 +33,9 @@ export const mockApi: TenderApi = {
     return {
       items: sorted.slice(start, start + q.pageSize),
       total: sorted.length,
-      // Counters describe the whole queue, independent of the current filters.
-      counters: counters(all, now),
+      // Counters describe what the quick filters will show inside the requested admission tab;
+      // other filters (text, source, ...) do not change them.
+      counters: counters(q.filters.admission ? applyFilters(all, { admission: q.filters.admission }, now) : all, now),
     };
   },
 

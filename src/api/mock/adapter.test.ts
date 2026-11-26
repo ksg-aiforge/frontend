@@ -1,5 +1,5 @@
 import { TenderDetailSchema, type TenderDetail } from '@/model/tender';
-import { isBurning } from '@/domain/counters';
+import { counters, isBurning } from '@/domain/counters';
 import { DEFAULT_NOW } from '../clock';
 import type { TenderApi } from '../types';
 import { STORAGE_KEY } from './store';
@@ -34,6 +34,19 @@ describe('mock adapter', () => {
     expect(full.counters).toEqual(
       expect.objectContaining({ newToday: expect.any(Number), burning: expect.any(Number) }),
     );
+  });
+
+  it('computes counters over the same admission tab as the request, ignoring other filters', async () => {
+    const api = freshApi();
+    const everything = await api.listTenders(all);
+    for (const state of ['admitted', 'review', 'excluded'] as const) {
+      const tab = everything.items.filter((t) => t.admission.state === state);
+      const res = await api.listTenders({ ...all, filters: { admission: [state], quick: 'burning', text: 'zzz-no-match' } });
+      expect(res.counters).toEqual(counters(tab, DEFAULT_NOW));
+    }
+    const review = await api.listTenders({ ...all, filters: { admission: ['review'] } });
+    expect(review.counters).not.toEqual(everything.counters);
+    expect(everything.counters).toEqual(counters(everything.items, DEFAULT_NOW));
   });
 
   it('summaries carry no detail fields', async () => {
