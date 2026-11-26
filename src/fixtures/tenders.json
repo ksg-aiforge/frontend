@@ -1,169 +1,2993 @@
 [
-  {
-    "customer": {
-      "name": "ООО Заказчик"
-    },
-    "nmc": {
-      "amountRub": 100000,
-      "vat": "incl"
-    },
-    "publishedAt": "2026-12-01T10:00:00+03:00",
-    "deadlineTzVerified": true,
-    "mayExtend": false,
-    "status": "new",
-    "vendors": [
-      "kaspersky"
-    ],
-    "payment": {
-      "kind": "prepay",
-      "days": 5
-    },
-    "paymentTerms": null,
-    "contractFormat": "by_invoice",
-    "hasTechSpec": false,
-    "smbOnly": false,
-    "simplifiedSubmission": true,
-    "softwareSubject": true,
-    "lotNumber": null,
-    "offerValidityDays": null,
-    "requiredDeliveryDays": 5,
-    "deliveryDaysConfirmed": 2,
-    "quotePrep": "not_started",
-    "mock": true,
-    "id": "tmp-1",
-    "title": "Временная закупка 1",
-    "listings": [
-      {
-        "source": "tektorg",
-        "number": "1",
-        "url": "https://example.test/1"
-      }
-    ],
-    "deadlineAt": "2026-12-02T20:00:00+03:00"
+ {
+  "id": "tnd-01",
+  "listings": [
+   {
+    "source": "tektorg",
+    "number": "963863",
+    "url": "https://example.test/tektorg/963863"
+   }
+  ],
+  "title": "Поставка лицензии UserGate D200 (право на использование программного обеспечения)",
+  "customer": {
+   "name": "Министерство сельского хозяйства Красноярского края",
+   "region": "Красноярский край"
   },
-  {
-    "customer": {
-      "name": "ООО Заказчик"
-    },
-    "nmc": {
-      "amountRub": 100000,
-      "vat": "incl"
-    },
-    "publishedAt": "2026-12-01T10:00:00+03:00",
-    "deadlineTzVerified": true,
-    "mayExtend": false,
-    "status": "new",
-    "vendors": [
-      "kaspersky"
-    ],
-    "payment": {
-      "kind": "prepay",
-      "days": 5
-    },
-    "paymentTerms": null,
-    "contractFormat": "by_invoice",
-    "hasTechSpec": false,
-    "smbOnly": false,
-    "simplifiedSubmission": true,
-    "softwareSubject": true,
-    "lotNumber": null,
-    "offerValidityDays": null,
-    "requiredDeliveryDays": 5,
-    "deliveryDaysConfirmed": 2,
-    "quotePrep": "not_started",
-    "mock": true,
-    "id": "tmp-2",
-    "title": "Временная закупка 2",
-    "listings": [
-      {
-        "source": "tektorg",
-        "number": "2",
-        "url": "https://example.test/2"
-      }
-    ],
-    "deadlineAt": "2026-12-10T12:00:00+03:00"
+  "nmc": {
+   "amountRub": 0,
+   "vat": "incl",
+   "state": "absent"
   },
-  {
-    "customer": {
-      "name": "ООО Заказчик"
-    },
-    "nmc": {
-      "amountRub": 100000,
-      "vat": "incl"
-    },
-    "publishedAt": "2026-12-01T10:00:00+03:00",
-    "deadlineTzVerified": true,
-    "mayExtend": false,
-    "status": "submitted",
-    "vendors": [
-      "kaspersky"
-    ],
-    "payment": {
-      "kind": "prepay",
-      "days": 5
-    },
-    "paymentTerms": null,
-    "contractFormat": "by_invoice",
-    "hasTechSpec": false,
-    "smbOnly": false,
-    "simplifiedSubmission": true,
-    "softwareSubject": true,
-    "lotNumber": null,
-    "offerValidityDays": null,
-    "requiredDeliveryDays": 5,
-    "deliveryDaysConfirmed": 2,
-    "quotePrep": "not_started",
-    "mock": true,
-    "id": "tmp-3",
-    "title": "Временная закупка 3",
-    "listings": [
-      {
-        "source": "tektorg",
-        "number": "3",
-        "url": "https://example.test/3"
-      }
-    ],
-    "deadlineAt": "2026-12-12T12:00:00+03:00"
+  "publishedAt": "2026-11-25T11:00:00+03:00",
+  "deadlineAt": "2026-11-30T23:59:00+03:00",
+  "deadlineTzVerified": false,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "usergate"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 7,
+   "basis": "7 рабочих дней"
   },
-  {
-    "customer": {
-      "name": "ООО Заказчик"
-    },
-    "nmc": {
-      "amountRub": 0
-    },
-    "publishedAt": "2026-12-01T10:00:00+03:00",
-    "deadlineTzVerified": true,
-    "mayExtend": false,
-    "status": "new",
-    "vendors": [
-      "kaspersky"
-    ],
-    "payment": {
-      "kind": "prepay",
-      "days": 5
-    },
-    "paymentTerms": null,
-    "contractFormat": "by_invoice",
-    "hasTechSpec": false,
-    "smbOnly": false,
-    "simplifiedSubmission": true,
-    "softwareSubject": true,
-    "lotNumber": null,
-    "offerValidityDays": null,
-    "requiredDeliveryDays": 5,
-    "deliveryDaysConfirmed": 2,
-    "quotePrep": "not_started",
-    "mock": true,
-    "id": "tmp-4",
-    "title": "Временная закупка 4",
-    "listings": [
-      {
-        "source": "tektorg",
-        "number": "4",
-        "url": "https://example.test/4"
-      }
-    ],
-    "deadlineAt": "2026-12-12T12:00:00+03:00"
+  "paymentTerms": "Оплата в течение 7 рабочих дней",
+  "contractFormat": "customer_template",
+  "hasTechSpec": true,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": null,
+  "deliveryDaysConfirmed": null,
+  "quotePrep": "needs_data",
+  "items": [
+   {
+    "name": "UserGate Next-Generation Firewall D200, лицензия",
+    "qty": 1,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "UG-D200-LIC",
+     "name": "UserGate Next-Generation Firewall D200, лицензия",
+     "priceRub": 118000
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Техническое задание.pdf",
+    "url": "https://example.test/files/963863/tz.pdf",
+    "sizeBytes": 210000
+   },
+   {
+    "name": "Условия контракта.pdf",
+    "url": "https://example.test/files/963863/contract.pdf",
+    "sizeBytes": 340000
+   }
+  ],
+  "comments": [
+   {
+    "id": "c-seed-1",
+    "author": "Юлиана",
+    "at": "2026-11-26T10:30:00+03:00",
+    "text": "НМЦ не установлена, нужно запросить у заказчика."
+   }
+  ]
+ },
+ {
+  "id": "tnd-02",
+  "listings": [
+   {
+    "source": "tektorg",
+    "number": "956493",
+    "url": "https://example.test/tektorg/956493"
+   }
+  ],
+  "title": "Поставка лицензии КриптоПро CSP",
+  "customer": {
+   "name": "Заказчик по торгам TEKTORG"
+  },
+  "nmc": {
+   "amountRub": 18843.36,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-10-12T10:00:00+03:00",
+  "deadlineAt": "2026-10-19T12:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "archived",
+  "vendors": [
+   "cryptopro"
+  ],
+  "payment": {
+   "kind": "prepay",
+   "days": 5
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "final_review",
+  "items": [
+   {
+    "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+    "qty": 7,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "CP-CSP-50",
+     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+     "priceRub": 2700
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/2/notice.pdf",
+    "sizeBytes": 182000
+   }
+  ],
+  "comments": [],
+  "decision": {
+   "value": "go",
+   "reason": "Простая закупка, ключевой вендор",
+   "at": "2026-10-13T09:30:00+03:00",
+   "by": "Юлиана"
+  },
+  "decisionHistory": [
+   {
+    "value": "go",
+    "reason": "Простая закупка, ключевой вендор",
+    "at": "2026-10-13T09:30:00+03:00",
+    "by": "Юлиана"
+   }
+  ],
+  "quoteDraft": {
+   "lines": [
+    {
+     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+     "qty": 7,
+     "priceRub": 2700
+    }
+   ],
+   "totalRub": 18900,
+   "createdAt": "2026-10-13T09:30:00+03:00"
   }
+ },
+ {
+  "id": "tnd-03",
+  "listings": [
+   {
+    "source": "click",
+    "number": "3724",
+    "url": "https://example.test/click/3724"
+   }
+  ],
+  "title": "Приобретение антивирусного ПО Dr.Web Desktop Security Suite (44-ФЗ, п.5 ч.1 ст.93)",
+  "customer": {
+   "name": "Заказчик по закупке у единственного поставщика"
+  },
+  "nmc": {
+   "amountRub": 12232.17,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-10T09:00:00+03:00",
+  "deadlineAt": "2026-11-17T12:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "archived",
+  "vendors": [
+   "drweb"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 7
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "not_started",
+  "items": [
+   {
+    "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+    "qty": 10,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "LBW-BC-12M",
+     "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+     "priceRub": 1150
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/3/notice.pdf",
+    "sizeBytes": 183000
+   }
+  ],
+  "comments": [],
+  "closed": true,
+  "closedReason": "Закупка завершена: контракт с единственным поставщиком уже заключён"
+ },
+ {
+  "id": "tnd-04",
+  "listings": [
+   {
+    "source": "bidzaar",
+    "number": "401-604",
+    "url": "https://example.test/bidzaar/401-604"
+   }
+  ],
+  "title": "Лицензии Kaspersky Plus (250 шт.) и Kaspersky Secure Mail Gateway",
+  "customer": {
+   "name": "Заказчик по торгам Bidzaar"
+  },
+  "nmc": {
+   "amountRub": 480000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-23T10:00:00+03:00",
+  "deadlineAt": "2026-11-27T16:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": true,
+  "status": "submitted",
+  "vendors": [
+   "kaspersky"
+  ],
+  "payment": {
+   "kind": "unknown",
+   "days": null
+  },
+  "paymentTerms": "Условия оплаты оговариваются",
+  "contractFormat": "unknown",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "final_review",
+  "items": [
+   {
+    "name": "Kaspersky Plus, 12 мес.",
+    "qty": 250,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL1050RAPFS",
+     "name": "Kaspersky Plus",
+     "priceRub": 1450
+    }
+   },
+   {
+    "name": "Kaspersky Secure Mail Gateway",
+    "qty": 1,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4713RAPFS",
+     "name": "Kaspersky Secure Mail Gateway",
+     "priceRub": 62000
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/4/notice.pdf",
+    "sizeBytes": 184000
+   }
+  ],
+  "comments": [],
+  "notes": {
+   "time_to_submit": "Срок 27.11 в 16:00 МСК, продлевается автоматически на 15 минут"
+  },
+  "decision": {
+   "value": "go",
+   "reason": "Подаём, срок автоматически продлевается на 15 минут",
+   "at": "2026-11-24T10:00:00+03:00",
+   "by": "Юлиана"
+  },
+  "decisionHistory": [
+   {
+    "value": "go",
+    "reason": "Подаём, срок автоматически продлевается на 15 минут",
+    "at": "2026-11-24T10:00:00+03:00",
+    "by": "Юлиана"
+   }
+  ],
+  "quoteDraft": {
+   "lines": [
+    {
+     "name": "Kaspersky Plus, 12 мес.",
+     "qty": 250,
+     "priceRub": 1450
+    },
+    {
+     "name": "Kaspersky Secure Mail Gateway",
+     "qty": 1,
+     "priceRub": 62000
+    }
+   ],
+   "totalRub": 424500,
+   "createdAt": "2026-11-24T10:00:00+03:00"
+  }
+ },
+ {
+  "id": "tnd-05",
+  "listings": [
+   {
+    "source": "rts",
+    "number": "10914444",
+    "url": "https://example.test/rts/10914444"
+   }
+  ],
+  "title": "Лицензии КриптоПро CSP (малая закупка)",
+  "customer": {
+   "name": "Заказчик по малым закупкам РТС"
+  },
+  "nmc": {
+   "amountRub": 11100,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-12-01T15:00:00+03:00",
+  "deadlineAt": "2026-12-04T12:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "cryptopro"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 5
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "not_started",
+  "items": [
+   {
+    "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+    "qty": 5,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "CP-CSP-50",
+     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+     "priceRub": 2700
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/5/notice.pdf",
+    "sizeBytes": 185000
+   }
+  ],
+  "comments": []
+ },
+ {
+  "id": "tnd-06",
+  "listings": [
+   {
+    "source": "sber",
+    "number": "56351262",
+    "url": "https://example.test/sber/56351262"
+   }
+  ],
+  "title": "Право использования КриптоПро CSP (Без НМЦ)",
+  "customer": {
+   "name": "Заказчик по торгам Сбербанк-АСТ"
+  },
+  "nmc": {
+   "amountRub": 0,
+   "vat": "incl",
+   "state": "absent"
+  },
+  "publishedAt": "2026-11-24T12:00:00+03:00",
+  "deadlineAt": "2026-11-30T17:01:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "cryptopro"
+  ],
+  "payment": {
+   "kind": "unknown",
+   "days": null
+  },
+  "paymentTerms": null,
+  "contractFormat": "unknown",
+  "hasTechSpec": true,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": null,
+  "deliveryDaysConfirmed": null,
+  "quotePrep": "needs_data",
+  "items": [
+   {
+    "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+    "qty": 3,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "CP-CSP-50",
+     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+     "priceRub": 2700
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/6/notice.pdf",
+    "sizeBytes": 186000
+   },
+   {
+    "name": "Техническое задание.docx",
+    "url": "https://example.test/files/6/tz.docx",
+    "sizeBytes": 64000
+   }
+  ],
+  "comments": []
+ },
+ {
+  "id": "tnd-07",
+  "listings": [
+   {
+    "source": "tektorg",
+    "number": "964101",
+    "url": "https://example.test/tektorg/964101"
+   }
+  ],
+  "title": "Поставка лицензий Kaspersky Endpoint Security для бизнеса",
+  "customer": {
+   "name": "ГБУЗ «Городская поликлиника №4»",
+   "region": "Новосибирская область"
+  },
+  "nmc": {
+   "amountRub": 186000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-12-02T07:15:00+03:00",
+  "deadlineAt": "2026-12-02T14:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "kaspersky"
+  ],
+  "payment": {
+   "kind": "prepay",
+   "days": 5
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "draft",
+  "items": [
+   {
+    "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+    "qty": 60,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4863RAPFS",
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "priceRub": 3290
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/7/notice.pdf",
+    "sizeBytes": 187000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-08",
+  "listings": [
+   {
+    "source": "click",
+    "number": "3911",
+    "url": "https://example.test/click/3911"
+   }
+  ],
+  "title": "Продление лицензий Dr.Web Desktop Security Suite",
+  "customer": {
+   "name": "МБОУ «Лицей №2»",
+   "region": "Тульская область"
+  },
+  "nmc": {
+   "amountRub": 47800,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-12-02T07:30:00+03:00",
+  "deadlineAt": "2026-12-02T18:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "drweb"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 7
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "needs_data",
+  "items": [
+   {
+    "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+    "qty": 40,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "LBW-BC-12M",
+     "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+     "priceRub": 1150
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/8/notice.pdf",
+    "sizeBytes": 188000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-09",
+  "listings": [
+   {
+    "source": "mosreg",
+    "number": "MR-220481",
+    "url": "https://example.test/mosreg/MR-220481"
+   }
+  ],
+  "title": "Поставка лицензий на Astra Linux Special Edition",
+  "customer": {
+   "name": "Администрация городского округа Мытищи",
+   "region": "Московская область"
+  },
+  "nmc": {
+   "amountRub": 412500,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-12-02T07:05:00+03:00",
+  "deadlineAt": "2026-12-03T07:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "review",
+  "vendors": [
+   "astra_rusbitech"
+  ],
+  "payment": {
+   "kind": "prepay",
+   "days": 5
+  },
+  "paymentTerms": null,
+  "contractFormat": "customer_template",
+  "hasTechSpec": true,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "needs_data",
+  "items": [
+   {
+    "name": "Astra Linux Special Edition, лицензия",
+    "qty": 25,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "AL-SE-174",
+     "name": "Astra Linux Special Edition, лицензия",
+     "priceRub": 14500
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/9/notice.pdf",
+    "sizeBytes": 189000
+   },
+   {
+    "name": "Техническое задание.docx",
+    "url": "https://example.test/files/9/tz.docx",
+    "sizeBytes": 64000
+   },
+   {
+    "name": "Проект договора.docx",
+    "url": "https://example.test/files/9/contract.docx",
+    "sizeBytes": 91000
+   }
+  ],
+  "comments": [],
+  "mock": true,
+  "decision": {
+   "value": "go",
+   "reason": "Берём в работу, проверить поставку",
+   "at": "2026-12-02T08:10:00+03:00",
+   "by": "Юлиана"
+  },
+  "decisionHistory": [
+   {
+    "value": "go",
+    "reason": "Берём в работу, проверить поставку",
+    "at": "2026-12-02T08:10:00+03:00",
+    "by": "Юлиана"
+   }
+  ]
+ },
+ {
+  "id": "tnd-10",
+  "listings": [
+   {
+    "source": "fabrikant",
+    "number": "FB-77120",
+    "url": "https://example.test/fabrikant/FB-77120"
+   }
+  ],
+  "title": "Лицензии Яндекс 360 для бизнеса",
+  "customer": {
+   "name": "АО «Региональный энергосбыт»",
+   "region": "Свердловская область"
+  },
+  "nmc": {
+   "amountRub": 142000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-12-02T07:45:00+03:00",
+  "deadlineAt": "2026-12-02T11:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "review",
+  "vendors": [
+   "yandex"
+  ],
+  "payment": {
+   "kind": "prepay",
+   "days": 3
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": true,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "draft",
+  "items": [
+   {
+    "name": "Яндекс 360 для бизнеса, подписка на 12 мес.",
+    "qty": 40,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "Y360-BIZ-12",
+     "name": "Яндекс 360 для бизнеса, подписка на 12 мес.",
+     "priceRub": 3600
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/10/notice.pdf",
+    "sizeBytes": 190000
+   },
+   {
+    "name": "Техническое задание.docx",
+    "url": "https://example.test/files/10/tz.docx",
+    "sizeBytes": 64000
+   }
+  ],
+  "comments": [],
+  "mock": true,
+  "decision": {
+   "value": "go",
+   "reason": "Срок сжатый, готовим КП сразу",
+   "at": "2026-12-02T08:15:00+03:00",
+   "by": "Юлиана"
+  },
+  "decisionHistory": [
+   {
+    "value": "go",
+    "reason": "Срок сжатый, готовим КП сразу",
+    "at": "2026-12-02T08:15:00+03:00",
+    "by": "Юлиана"
+   }
+  ]
+ },
+ {
+  "id": "tnd-11",
+  "listings": [
+   {
+    "source": "roseltorg",
+    "number": "RT-5510233",
+    "url": "https://example.test/roseltorg/RT-5510233"
+   }
+  ],
+  "title": "Антивирусная защита рабочих станций, Kaspersky Plus",
+  "customer": {
+   "name": "ГКУ «Центр занятости населения»",
+   "region": "Республика Татарстан"
+  },
+  "nmc": {
+   "amountRub": 96500,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-12-01T16:20:00+03:00",
+  "deadlineAt": "2026-12-02T23:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "quote_ready",
+  "vendors": [
+   "kaspersky"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 10
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "final_review",
+  "items": [
+   {
+    "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+    "qty": 50,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4863RAPFS",
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "priceRub": 3290
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/11/notice.pdf",
+    "sizeBytes": 191000
+   }
+  ],
+  "comments": [],
+  "mock": true,
+  "decision": {
+   "value": "go",
+   "reason": "Ключевой вендор, быстрая поставка",
+   "at": "2026-12-01T17:00:00+03:00",
+   "by": "Юлиана"
+  },
+  "decisionHistory": [
+   {
+    "value": "go",
+    "reason": "Ключевой вендор, быстрая поставка",
+    "at": "2026-12-01T17:00:00+03:00",
+    "by": "Юлиана"
+   }
+  ],
+  "quoteDraft": {
+   "lines": [
+    {
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "qty": 50,
+     "priceRub": 3290
+    }
+   ],
+   "totalRub": 164500,
+   "createdAt": "2026-12-01T17:00:00+03:00"
+  }
+ },
+ {
+  "id": "tnd-12",
+  "listings": [
+   {
+    "source": "tektorg",
+    "number": "964220",
+    "url": "https://example.test/tektorg/964220"
+   }
+  ],
+  "title": "Поставка неисключительных прав на КриптоПро CSP и КриптоПро ЭЦП Browser plug-in",
+  "customer": {
+   "name": "ФГБУ «Управление мелиорации»",
+   "region": "Ставропольский край"
+  },
+  "nmc": {
+   "amountRub": 64300,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-12-01T09:00:00+03:00",
+  "deadlineAt": "2026-12-04T13:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "review",
+  "vendors": [
+   "cryptopro"
+  ],
+  "payment": {
+   "kind": "prepay",
+   "days": 5
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "draft",
+  "items": [
+   {
+    "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+    "qty": 30,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "CP-CSP-50",
+     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+     "priceRub": 2700
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/12/notice.pdf",
+    "sizeBytes": 192000
+   }
+  ],
+  "comments": [],
+  "mock": true,
+  "decision": {
+   "value": "later",
+   "reason": "Ждём ответа по количеству",
+   "at": "2026-12-01T12:00:00+03:00",
+   "by": "Юлиана"
+  },
+  "decisionHistory": [
+   {
+    "value": "later",
+    "reason": "Ждём ответа по количеству",
+    "at": "2026-12-01T12:00:00+03:00",
+    "by": "Юлиана"
+   }
+  ]
+ },
+ {
+  "id": "tnd-13",
+  "listings": [
+   {
+    "source": "rts",
+    "number": "10920018",
+    "url": "https://example.test/rts/10920018"
+   }
+  ],
+  "title": "Лицензии Dr.Web Server Security Suite",
+  "customer": {
+   "name": "ООО «Региональный Расчётный Центр»",
+   "region": "Пермский край"
+  },
+  "nmc": {
+   "amountRub": 215000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-30T13:40:00+03:00",
+  "deadlineAt": "2026-12-05T13:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "drweb"
+  ],
+  "payment": {
+   "kind": "prepay",
+   "days": 5
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "needs_data",
+  "items": [
+   {
+    "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+    "qty": 12,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "LBW-BC-12M",
+     "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+     "priceRub": 1150
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/13/notice.pdf",
+    "sizeBytes": 193000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-14",
+  "listings": [
+   {
+    "source": "sber",
+    "number": "56360417",
+    "url": "https://example.test/sber/56360417"
+   }
+  ],
+  "title": "Подписка Яндекс 360 для сотрудников",
+  "customer": {
+   "name": "АО «Агентство ипотечного кредитования»",
+   "region": "Кемеровская область"
+  },
+  "nmc": {
+   "amountRub": 330000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-12-01T11:00:00+03:00",
+  "deadlineAt": "2026-12-07T09:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "review",
+  "vendors": [
+   "yandex"
+  ],
+  "payment": {
+   "kind": "mixed",
+   "days": 30
+  },
+  "paymentTerms": "Аванс 30 %, остаток в течение 15 дней",
+  "contractFormat": "by_invoice",
+  "hasTechSpec": true,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "draft",
+  "items": [
+   {
+    "name": "Яндекс 360 для бизнеса, подписка на 12 мес.",
+    "qty": 90,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "Y360-BIZ-12",
+     "name": "Яндекс 360 для бизнеса, подписка на 12 мес.",
+     "priceRub": 3600
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/14/notice.pdf",
+    "sizeBytes": 194000
+   },
+   {
+    "name": "Техническое задание.docx",
+    "url": "https://example.test/files/14/tz.docx",
+    "sizeBytes": 64000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-15",
+  "listings": [
+   {
+    "source": "click",
+    "number": "3955",
+    "url": "https://example.test/click/3955"
+   }
+  ],
+  "title": "Лицензии РЕД ОС для рабочих мест",
+  "customer": {
+   "name": "Администрация Октябрьского района",
+   "region": "Амурская область"
+  },
+  "nmc": {
+   "amountRub": 268000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-29T10:00:00+03:00",
+  "deadlineAt": "2026-12-06T11:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "redsoft"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 14
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "not_started",
+  "items": [
+   {
+    "name": "РЕД ОС Рабочая станция, лицензия",
+    "qty": 40,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "REDOS-WS",
+     "name": "РЕД ОС Рабочая станция, лицензия",
+     "priceRub": 6900
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/15/notice.pdf",
+    "sizeBytes": 195000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-16",
+  "listings": [
+   {
+    "source": "mosreg",
+    "number": "MR-220517",
+    "url": "https://example.test/mosreg/MR-220517"
+   }
+  ],
+  "title": "Приобретение лицензий ALT Рабочая станция",
+  "customer": {
+   "name": "ГБУ «Дирекция по обслуживанию»",
+   "region": "Московская область"
+  },
+  "nmc": {
+   "amountRub": 185000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-30T09:00:00+03:00",
+  "deadlineAt": "2026-12-09T01:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "basalt_spo"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 14,
+   "basis": "по факту поставки"
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "needs_data",
+  "items": [
+   {
+    "name": "ALT Рабочая станция, лицензия",
+    "qty": 25,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "ALT-WS-10",
+     "name": "ALT Рабочая станция, лицензия",
+     "priceRub": 7400
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/16/notice.pdf",
+    "sizeBytes": 196000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-17",
+  "listings": [
+   {
+    "source": "fabrikant",
+    "number": "FB-77044",
+    "url": "https://example.test/fabrikant/FB-77044"
+   }
+  ],
+  "title": "Лицензия MaxPatrol VM (подписка на 12 месяцев)",
+  "customer": {
+   "name": "ПАО «Транспортная компания»",
+   "region": "Санкт-Петербург"
+  },
+  "nmc": {
+   "amountRub": 870000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-28T12:00:00+03:00",
+  "deadlineAt": "2026-12-10T17:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "positive_technologies"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 30,
+   "basis": "по акту"
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": true,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "draft",
+  "items": [
+   {
+    "name": "MaxPatrol VM, подписка",
+    "qty": 1,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "PT-MPVM",
+     "name": "MaxPatrol VM, подписка",
+     "priceRub": 450000
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/17/notice.pdf",
+    "sizeBytes": 197000
+   },
+   {
+    "name": "Техническое задание.docx",
+    "url": "https://example.test/files/17/tz.docx",
+    "sizeBytes": 64000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-18",
+  "listings": [
+   {
+    "source": "roseltorg",
+    "number": "RT-5509871",
+    "url": "https://example.test/roseltorg/RT-5509871"
+   }
+  ],
+  "title": "Лицензии Kaspersky Endpoint Security, продление",
+  "customer": {
+   "name": "ФГАОУ ВО «Университет»",
+   "region": "Томская область"
+  },
+  "nmc": {
+   "amountRub": 540000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-27T10:30:00+03:00",
+  "deadlineAt": "2026-12-07T19:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "declined",
+  "vendors": [
+   "kaspersky"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 14,
+   "basis": "по факту поставки"
+  },
+  "paymentTerms": null,
+  "contractFormat": "customer_template",
+  "hasTechSpec": true,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "not_started",
+  "items": [
+   {
+    "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+    "qty": 150,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4863RAPFS",
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "priceRub": 3290
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/18/notice.pdf",
+    "sizeBytes": 198000
+   },
+   {
+    "name": "Техническое задание.docx",
+    "url": "https://example.test/files/18/tz.docx",
+    "sizeBytes": 64000
+   },
+   {
+    "name": "Проект договора.docx",
+    "url": "https://example.test/files/18/contract.docx",
+    "sizeBytes": 91000
+   }
+  ],
+  "comments": [],
+  "mock": true,
+  "decision": {
+   "value": "no",
+   "reason": "Договор на условиях заказчика с неустойкой",
+   "at": "2026-11-30T10:00:00+03:00",
+   "by": "Юлиана"
+  },
+  "decisionHistory": [
+   {
+    "value": "no",
+    "reason": "Договор на условиях заказчика с неустойкой",
+    "at": "2026-11-30T10:00:00+03:00",
+    "by": "Юлиана"
+   }
+  ]
+ },
+ {
+  "id": "tnd-19",
+  "listings": [
+   {
+    "source": "tektorg",
+    "number": "964002",
+    "url": "https://example.test/tektorg/964002"
+   }
+  ],
+  "title": "Поставка лицензий Pro32 Dr.Web Security Space",
+  "customer": {
+   "name": "МКУ «Хозяйственное управление»",
+   "region": "Республика Башкортостан"
+  },
+  "nmc": {
+   "amountRub": 72400,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-30T15:00:00+03:00",
+  "deadlineAt": "2026-12-05T07:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "pro32"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 20
+  },
+  "paymentTerms": null,
+  "contractFormat": "customer_template",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "not_started",
+  "items": [
+   {
+    "name": "Pro32 Dr.Web Security Space, лицензия",
+    "qty": 30,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "P32-DWSS",
+     "name": "Pro32 Dr.Web Security Space, лицензия",
+     "priceRub": 1800
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/19/notice.pdf",
+    "sizeBytes": 199000
+   },
+   {
+    "name": "Проект договора.docx",
+    "url": "https://example.test/files/19/contract.docx",
+    "sizeBytes": 91000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-20",
+  "listings": [
+   {
+    "source": "rts",
+    "number": "10918823",
+    "url": "https://example.test/rts/10918823"
+   }
+  ],
+  "title": "Лицензии специализированного САПР",
+  "customer": {
+   "name": "ГУП «Проектный институт»",
+   "region": "Нижегородская область"
+  },
+  "nmc": {
+   "amountRub": 395000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-29T14:00:00+03:00",
+  "deadlineAt": "2026-12-12T09:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "other"
+  ],
+  "payment": {
+   "kind": "prepay",
+   "days": 10
+  },
+  "paymentTerms": null,
+  "contractFormat": "supplier_template",
+  "hasTechSpec": true,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "not_started",
+  "items": [
+   {
+    "name": "Лицензия на специализированное ПО (САПР)",
+    "qty": 5,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "OTH-CAD-1",
+     "name": "Лицензия на специализированное ПО (САПР)",
+     "priceRub": 48000
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/20/notice.pdf",
+    "sizeBytes": 200000
+   },
+   {
+    "name": "Техническое задание.docx",
+    "url": "https://example.test/files/20/tz.docx",
+    "sizeBytes": 64000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-21",
+  "listings": [
+   {
+    "source": "sber",
+    "number": "56339002",
+    "url": "https://example.test/sber/56339002"
+   }
+  ],
+  "title": "Поставка ПО ContentAI Inspector",
+  "customer": {
+   "name": "АО «Медиахолдинг»",
+   "region": "Москва"
+  },
+  "nmc": {
+   "amountRub": 640000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-26T09:30:00+03:00",
+  "deadlineAt": "2026-12-09T11:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "won",
+  "vendors": [
+   "contentai"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 45
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": true,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "final_review",
+  "items": [
+   {
+    "name": "ContentAI Inspector, лицензия",
+    "qty": 2,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "CAI-INSP",
+     "name": "ContentAI Inspector, лицензия",
+     "priceRub": 95000
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/21/notice.pdf",
+    "sizeBytes": 201000
+   },
+   {
+    "name": "Техническое задание.docx",
+    "url": "https://example.test/files/21/tz.docx",
+    "sizeBytes": 64000
+   }
+  ],
+  "comments": [],
+  "mock": true,
+  "decision": {
+   "value": "go",
+   "reason": "Выигрыш на прошлой неделе, повторяем",
+   "at": "2026-11-27T10:00:00+03:00",
+   "by": "Юлиана"
+  },
+  "decisionHistory": [
+   {
+    "value": "go",
+    "reason": "Выигрыш на прошлой неделе, повторяем",
+    "at": "2026-11-27T10:00:00+03:00",
+    "by": "Юлиана"
+   }
+  ],
+  "quoteDraft": {
+   "lines": [
+    {
+     "name": "ContentAI Inspector, лицензия",
+     "qty": 2,
+     "priceRub": 95000
+    }
+   ],
+   "totalRub": 190000,
+   "createdAt": "2026-11-27T10:00:00+03:00"
+  }
+ },
+ {
+  "id": "tnd-22",
+  "listings": [
+   {
+    "source": "click",
+    "number": "3902",
+    "url": "https://example.test/click/3902"
+   }
+  ],
+  "title": "Подписка Cyber Protect Cloud",
+  "customer": {
+   "name": "ООО «Городские информационные системы»",
+   "region": "Липецкая область"
+  },
+  "nmc": {
+   "amountRub": 158000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-25T13:00:00+03:00",
+  "deadlineAt": "2026-12-03T15:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "lost",
+  "vendors": [
+   "cyberprotect"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 7
+  },
+  "paymentTerms": null,
+  "contractFormat": "customer_template",
+  "hasTechSpec": true,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "final_review",
+  "items": [
+   {
+    "name": "Cyber Protect Cloud, подписка",
+    "qty": 10,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "CP-CLD-12",
+     "name": "Cyber Protect Cloud, подписка",
+     "priceRub": 5200
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/22/notice.pdf",
+    "sizeBytes": 202000
+   },
+   {
+    "name": "Техническое задание.docx",
+    "url": "https://example.test/files/22/tz.docx",
+    "sizeBytes": 64000
+   },
+   {
+    "name": "Проект договора.docx",
+    "url": "https://example.test/files/22/contract.docx",
+    "sizeBytes": 91000
+   }
+  ],
+  "comments": [],
+  "mock": true,
+  "decision": {
+   "value": "go",
+   "reason": "Подали по заявленной цене",
+   "at": "2026-11-26T11:00:00+03:00",
+   "by": "Юлиана"
+  },
+  "decisionHistory": [
+   {
+    "value": "go",
+    "reason": "Подали по заявленной цене",
+    "at": "2026-11-26T11:00:00+03:00",
+    "by": "Юлиана"
+   }
+  ],
+  "quoteDraft": {
+   "lines": [
+    {
+     "name": "Cyber Protect Cloud, подписка",
+     "qty": 10,
+     "priceRub": 5200
+    }
+   ],
+   "totalRub": 52000,
+   "createdAt": "2026-11-26T11:00:00+03:00"
+  }
+ },
+ {
+  "id": "tnd-23",
+  "listings": [
+   {
+    "source": "mosreg",
+    "number": "MR-220390",
+    "url": "https://example.test/mosreg/MR-220390"
+   }
+  ],
+  "title": "Лицензии Kaspersky Security для виртуальных сред",
+  "customer": {
+   "name": "ГБУЗ МО «Больница»",
+   "region": "Московская область"
+  },
+  "nmc": {
+   "amountRub": 355000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-28T09:00:00+03:00",
+  "deadlineAt": "2026-12-05T01:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "kaspersky"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 60
+  },
+  "paymentTerms": null,
+  "contractFormat": "customer_template",
+  "hasTechSpec": true,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": null,
+  "quotePrep": "not_started",
+  "items": [
+   {
+    "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+    "qty": 8,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4863RAPFS",
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "priceRub": 3290
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/23/notice.pdf",
+    "sizeBytes": 203000
+   },
+   {
+    "name": "Техническое задание.docx",
+    "url": "https://example.test/files/23/tz.docx",
+    "sizeBytes": 64000
+   },
+   {
+    "name": "Проект договора.docx",
+    "url": "https://example.test/files/23/contract.docx",
+    "sizeBytes": 91000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-24",
+  "listings": [
+   {
+    "source": "fabrikant",
+    "number": "FB-77130",
+    "url": "https://example.test/fabrikant/FB-77130"
+   }
+  ],
+  "title": "Антивирус Kaspersky для малого офиса",
+  "customer": {
+   "name": "ИП-заказчик, закупка малого объёма",
+   "region": "Краснодарский край"
+  },
+  "nmc": {
+   "amountRub": 24800,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-12-01T18:00:00+03:00",
+  "deadlineAt": "2026-12-04T01:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "kaspersky"
+  ],
+  "payment": {
+   "kind": "prepay",
+   "days": 5
+  },
+  "paymentTerms": null,
+  "contractFormat": "unknown",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "not_started",
+  "items": [
+   {
+    "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+    "qty": 20,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4863RAPFS",
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "priceRub": 3290
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/24/notice.pdf",
+    "sizeBytes": 204000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-25",
+  "listings": [
+   {
+    "source": "rts",
+    "number": "10921907",
+    "url": "https://example.test/rts/10921907"
+   }
+  ],
+  "title": "Поставка программного обеспечения для нужд образовательных учреждений: лицензии антивирусного ПО Kaspersky Endpoint Security для бизнеса Стандартный на 12 месяцев; лицензии Dr.Web Desktop Security Suite; неисключительные права на КриптоПро CSP 5.0 для рабочих мест; операционные системы Astra Linux Special Edition; операционные системы РЕД ОС для рабочих станций; офисные пакеты и средства резервного копирования; подписки на облачные сервисы электронной почты и хранения данных; сертификаты технической поддержки на 12 месяцев; услуги по активации и первичной настройке лицензий; комплект эксплуатационной документации в электронном виде; лицензии антивирусного ПО Kaspersky Endpoint Security для бизнеса Стандартный на 12 месяцев; лицензии Dr.Web Desktop Security Suite; неисключительные права на КриптоПро CSP 5.0 для рабочих мест; операционные системы Astra Linux Special Edition; операционные системы РЕД ОС для рабочих станций; офисные пакеты и средства резервного копирования; подписки на облачные сервисы электронной почты и хранения данных; сертификаты технической поддержки на 12 месяцев; услуги по активации и первичной настройке лицензий; комплект эксплуатационной документации в электронном виде по перечню приложения №1 к извещению",
+  "customer": {
+   "name": "Департамент образования города",
+   "region": "Республика Коми"
+  },
+  "nmc": {
+   "amountRub": 940000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-12-01T10:30:00+03:00",
+  "deadlineAt": "2026-12-06T23:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "kaspersky",
+   "drweb",
+   "cryptopro",
+   "astra_rusbitech",
+   "redsoft"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 10
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "needs_data",
+  "items": [
+   {
+    "name": "Лицензия Kaspersky Endpoint Security для бизнеса Стандартный (позиция 1)",
+    "qty": 2,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4863RAPFS",
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "priceRub": 3290
+    }
+   },
+   {
+    "name": "Лицензия Dr.Web Desktop Security Suite, 1 ПК на 12 мес. (позиция 2)",
+    "qty": 3,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "LBW-BC-12M",
+     "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+     "priceRub": 1150
+    }
+   },
+   {
+    "name": "Лицензия КриптоПро CSP 5.0, лицензия на рабочее место (позиция 3)",
+    "qty": 4,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "CP-CSP-50",
+     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+     "priceRub": 2700
+    }
+   },
+   {
+    "name": "Лицензия Astra Linux Special Edition, лицензия (позиция 4)",
+    "qty": 5,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "AL-SE-174",
+     "name": "Astra Linux Special Edition, лицензия",
+     "priceRub": 14500
+    }
+   },
+   {
+    "name": "Лицензия РЕД ОС Рабочая станция, лицензия (позиция 5)",
+    "qty": 6,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "REDOS-WS",
+     "name": "РЕД ОС Рабочая станция, лицензия",
+     "priceRub": 6900
+    }
+   },
+   {
+    "name": "Лицензия Kaspersky Endpoint Security для бизнеса Стандартный (позиция 6)",
+    "qty": 2,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4863RAPFS",
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "priceRub": 3290
+    }
+   },
+   {
+    "name": "Лицензия Dr.Web Desktop Security Suite, 1 ПК на 12 мес. (позиция 7)",
+    "qty": 3,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "LBW-BC-12M",
+     "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+     "priceRub": 1150
+    }
+   },
+   {
+    "name": "Лицензия КриптоПро CSP 5.0, лицензия на рабочее место (позиция 8)",
+    "qty": 4,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "CP-CSP-50",
+     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+     "priceRub": 2700
+    }
+   },
+   {
+    "name": "Лицензия Astra Linux Special Edition, лицензия (позиция 9)",
+    "qty": 5,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "AL-SE-174",
+     "name": "Astra Linux Special Edition, лицензия",
+     "priceRub": 14500
+    }
+   },
+   {
+    "name": "Лицензия РЕД ОС Рабочая станция, лицензия (позиция 10)",
+    "qty": 6,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "REDOS-WS",
+     "name": "РЕД ОС Рабочая станция, лицензия",
+     "priceRub": 6900
+    }
+   },
+   {
+    "name": "Лицензия Kaspersky Endpoint Security для бизнеса Стандартный (позиция 11)",
+    "qty": 2,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4863RAPFS",
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "priceRub": 3290
+    }
+   },
+   {
+    "name": "Лицензия Dr.Web Desktop Security Suite, 1 ПК на 12 мес. (позиция 12)",
+    "qty": 3,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "LBW-BC-12M",
+     "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+     "priceRub": 1150
+    }
+   },
+   {
+    "name": "Лицензия КриптоПро CSP 5.0, лицензия на рабочее место (позиция 13)",
+    "qty": 4,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "CP-CSP-50",
+     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+     "priceRub": 2700
+    }
+   },
+   {
+    "name": "Лицензия Astra Linux Special Edition, лицензия (позиция 14)",
+    "qty": 5,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "AL-SE-174",
+     "name": "Astra Linux Special Edition, лицензия",
+     "priceRub": 14500
+    }
+   },
+   {
+    "name": "Лицензия РЕД ОС Рабочая станция, лицензия (позиция 15)",
+    "qty": 6,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "REDOS-WS",
+     "name": "РЕД ОС Рабочая станция, лицензия",
+     "priceRub": 6900
+    }
+   },
+   {
+    "name": "Лицензия Kaspersky Endpoint Security для бизнеса Стандартный (позиция 16)",
+    "qty": 2,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4863RAPFS",
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "priceRub": 3290
+    }
+   },
+   {
+    "name": "Лицензия Dr.Web Desktop Security Suite, 1 ПК на 12 мес. (позиция 17)",
+    "qty": 3,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "LBW-BC-12M",
+     "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+     "priceRub": 1150
+    }
+   },
+   {
+    "name": "Лицензия КриптоПро CSP 5.0, лицензия на рабочее место (позиция 18)",
+    "qty": 4,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "CP-CSP-50",
+     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+     "priceRub": 2700
+    }
+   },
+   {
+    "name": "Лицензия Astra Linux Special Edition, лицензия (позиция 19)",
+    "qty": 5,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "AL-SE-174",
+     "name": "Astra Linux Special Edition, лицензия",
+     "priceRub": 14500
+    }
+   },
+   {
+    "name": "Лицензия РЕД ОС Рабочая станция, лицензия (позиция 20)",
+    "qty": 6,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "REDOS-WS",
+     "name": "РЕД ОС Рабочая станция, лицензия",
+     "priceRub": 6900
+    }
+   },
+   {
+    "name": "Лицензия Kaspersky Endpoint Security для бизнеса Стандартный (позиция 21)",
+    "qty": 2,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4863RAPFS",
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "priceRub": 3290
+    }
+   },
+   {
+    "name": "Лицензия Dr.Web Desktop Security Suite, 1 ПК на 12 мес. (позиция 22)",
+    "qty": 3,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "LBW-BC-12M",
+     "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+     "priceRub": 1150
+    }
+   },
+   {
+    "name": "Лицензия КриптоПро CSP 5.0, лицензия на рабочее место (позиция 23)",
+    "qty": 4,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "CP-CSP-50",
+     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+     "priceRub": 2700
+    }
+   },
+   {
+    "name": "Лицензия Astra Linux Special Edition, лицензия (позиция 24)",
+    "qty": 5,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "AL-SE-174",
+     "name": "Astra Linux Special Edition, лицензия",
+     "priceRub": 14500
+    }
+   },
+   {
+    "name": "Лицензия РЕД ОС Рабочая станция, лицензия (позиция 25)",
+    "qty": 6,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "REDOS-WS",
+     "name": "РЕД ОС Рабочая станция, лицензия",
+     "priceRub": 6900
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/25/notice.pdf",
+    "sizeBytes": 205000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-26",
+  "listings": [
+   {
+    "source": "sber",
+    "number": "56362190",
+    "url": "https://example.test/sber/56362190"
+   }
+  ],
+  "title": "Оказание услуг по предоставлению права использования программного обеспечения (лицензий на ПО) для обеспечения информационной безопасности и инфраструктуры государственных информационных систем, включая продление сертификатов технической поддержки производителей, передачу ключей активации, выдачу лицензионных сертификатов, консультации по установке и настройке на оборудовании заказчика, с поставкой по адресам структурных подразделений заказчика в соответствии с техническим заданием и графиком, согласованным с заказчиком, а также передачей всей сопроводительной документации и актов приёма-передачи по каждому адресу поставки отдельно, номер извещения в ЕИС указан в карточке",
+  "customer": {
+   "name": "ГКУ «Информационно-аналитический центр»",
+   "region": "Рязанская область"
+  },
+  "nmc": {
+   "amountRub": 720000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-12-01T14:00:00+03:00",
+  "deadlineAt": "2026-12-06T01:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "kaspersky"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 7
+  },
+  "paymentTerms": null,
+  "contractFormat": "supplier_template",
+  "hasTechSpec": true,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "draft",
+  "items": [
+   {
+    "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+    "qty": 120,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4863RAPFS",
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "priceRub": 3290
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/26/notice.pdf",
+    "sizeBytes": 206000
+   },
+   {
+    "name": "Техническое задание.docx",
+    "url": "https://example.test/files/26/tz.docx",
+    "sizeBytes": 64000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-27",
+  "listings": [
+   {
+    "source": "tektorg",
+    "number": "964318",
+    "url": "https://example.test/tektorg/964318"
+   }
+  ],
+  "title": "Лот 2. Лицензии Kaspersky Endpoint Security (отдельная подача по лотам)",
+  "customer": {
+   "name": "ФКУ «Центр обеспечения деятельности»",
+   "region": "Хабаровский край"
+  },
+  "nmc": {
+   "amountRub": 310000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-12-01T12:00:00+03:00",
+  "deadlineAt": "2026-12-04T21:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "kaspersky"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 7
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": "2",
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "draft",
+  "items": [
+   {
+    "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+    "qty": 80,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4863RAPFS",
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "priceRub": 3290
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/27/notice.pdf",
+    "sizeBytes": 207000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-28",
+  "listings": [
+   {
+    "source": "click",
+    "number": "3960",
+    "url": "https://example.test/click/3960"
+   }
+  ],
+  "title": "Поставка компьютерной техники и лицензий ПО (смешанный лот)",
+  "customer": {
+   "name": "МУП «Горэлектросеть»",
+   "region": "Курская область"
+  },
+  "nmc": {
+   "amountRub": 520000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-12-01T09:40:00+03:00",
+  "deadlineAt": "2026-12-04T16:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "other"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 14,
+   "basis": "по факту поставки"
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": true,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": null,
+  "lotNumber": "1",
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "needs_data",
+  "items": [
+   {
+    "name": "Системный блок",
+    "qty": 10,
+    "unit": "шт."
+   },
+   {
+    "name": "Лицензия Microsoft Office-совместимого пакета",
+    "qty": 10,
+    "unit": "шт."
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/28/notice.pdf",
+    "sizeBytes": 208000
+   },
+   {
+    "name": "Техническое задание.docx",
+    "url": "https://example.test/files/28/tz.docx",
+    "sizeBytes": 64000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-29",
+  "listings": [
+   {
+    "source": "tektorg",
+    "number": "964077",
+    "url": "https://example.test/tektorg/964077"
+   }
+  ],
+  "title": "Антивирус для администрации района",
+  "customer": {
+   "name": "Администрация Усть-Абаканского района",
+   "region": "Республика Хакасия"
+  },
+  "nmc": {
+   "amountRub": 0,
+   "vat": "incl",
+   "state": "absent"
+  },
+  "publishedAt": "2026-11-30T10:00:00+03:00",
+  "deadlineAt": "2026-12-04T09:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "kaspersky"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 14,
+   "basis": "по факту поставки"
+  },
+  "paymentTerms": null,
+  "contractFormat": "customer_template",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "needs_data",
+  "items": [
+   {
+    "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+    "qty": 35,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4863RAPFS",
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "priceRub": 3290
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/29/notice.pdf",
+    "sizeBytes": 209000
+   },
+   {
+    "name": "Проект договора.docx",
+    "url": "https://example.test/files/29/contract.docx",
+    "sizeBytes": 91000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-30",
+  "listings": [
+   {
+    "source": "bidzaar",
+    "number": "402-118",
+    "url": "https://example.test/bidzaar/402-118"
+   }
+  ],
+  "title": "Поставка лицензий Dr.Web (НМЦ не подтверждена площадкой)",
+  "customer": {
+   "name": "ООО «Агро-Сервис»",
+   "region": "Воронежская область"
+  },
+  "nmc": {
+   "amountRub": 750000,
+   "vat": "incl",
+   "state": "unverified"
+  },
+  "publishedAt": "2026-12-01T13:00:00+03:00",
+  "deadlineAt": "2026-12-05T09:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "drweb"
+  ],
+  "payment": {
+   "kind": "prepay",
+   "days": 5
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": true,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "needs_data",
+  "items": [
+   {
+    "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+    "qty": 60,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "LBW-BC-12M",
+     "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+     "priceRub": 1150
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/30/notice.pdf",
+    "sizeBytes": 210000
+   },
+   {
+    "name": "Техническое задание.docx",
+    "url": "https://example.test/files/30/tz.docx",
+    "sizeBytes": 64000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-31",
+  "listings": [
+   {
+    "source": "roseltorg",
+    "number": "RT-5511040",
+    "url": "https://example.test/roseltorg/RT-5511040"
+   }
+  ],
+  "title": "Лицензии Kaspersky Plus, закупка у заказчика с неясным МСП-ограничением",
+  "customer": {
+   "name": "ГБУ «Центр культуры»",
+   "region": "Оренбургская область"
+  },
+  "nmc": {
+   "amountRub": 88000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-30T16:00:00+03:00",
+  "deadlineAt": "2026-12-04T05:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "kaspersky"
+  ],
+  "payment": {
+   "kind": "unknown",
+   "days": null
+  },
+  "paymentTerms": null,
+  "contractFormat": "unknown",
+  "hasTechSpec": false,
+  "smbOnly": null,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "not_started",
+  "items": [
+   {
+    "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+    "qty": 20,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4863RAPFS",
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "priceRub": 3290
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/31/notice.pdf",
+    "sizeBytes": 211000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-32",
+  "listings": [
+   {
+    "source": "mosreg",
+    "number": "MR-220555",
+    "url": "https://example.test/mosreg/MR-220555"
+   }
+  ],
+  "title": "Поставка ПО (состав заявки не определён)",
+  "customer": {
+   "name": "Администрация Ступинского района",
+   "region": "Московская область"
+  },
+  "nmc": {
+   "amountRub": 205000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-12-01T17:00:00+03:00",
+  "deadlineAt": "2026-12-05T03:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "redsoft"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 14,
+   "basis": "по факту поставки"
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": null,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "needs_data",
+  "items": [
+   {
+    "name": "РЕД ОС Рабочая станция, лицензия",
+    "qty": 15,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "REDOS-WS",
+     "name": "РЕД ОС Рабочая станция, лицензия",
+     "priceRub": 6900
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/32/notice.pdf",
+    "sizeBytes": 212000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-33",
+  "listings": [
+   {
+    "source": "fabrikant",
+    "number": "FB-77201",
+    "url": "https://example.test/fabrikant/FB-77201"
+   }
+  ],
+  "title": "Лицензии КриптоПро (Без НМЦ)",
+  "customer": {
+   "name": "АО «Лесная промышленность»",
+   "region": "Архангельская область"
+  },
+  "nmc": {
+   "amountRub": null,
+   "vat": "incl",
+   "state": "absent"
+  },
+  "publishedAt": "2026-12-02T07:20:00+03:00",
+  "deadlineAt": "2026-12-05T21:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "cryptopro"
+  ],
+  "payment": {
+   "kind": "prepay",
+   "days": null
+  },
+  "paymentTerms": null,
+  "contractFormat": "customer_template",
+  "hasTechSpec": true,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "needs_data",
+  "items": [
+   {
+    "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+    "qty": 14,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "CP-CSP-50",
+     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
+     "priceRub": 2700
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/33/notice.pdf",
+    "sizeBytes": 213000
+   },
+   {
+    "name": "Техническое задание.docx",
+    "url": "https://example.test/files/33/tz.docx",
+    "sizeBytes": 64000
+   },
+   {
+    "name": "Проект договора.docx",
+    "url": "https://example.test/files/33/contract.docx",
+    "sizeBytes": 91000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-34",
+  "listings": [
+   {
+    "source": "sber",
+    "number": "56366004",
+    "url": "https://example.test/sber/56366004"
+   }
+  ],
+  "title": "Антивирусные лицензии (срок подачи без часового пояса)",
+  "customer": {
+   "name": "ГУ «Центр управления»",
+   "region": "Республика Карелия"
+  },
+  "nmc": {
+   "amountRub": 134000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-12-01T08:30:00+03:00",
+  "deadlineAt": "2026-12-03T13:00:00+03:00",
+  "deadlineTzVerified": false,
+  "mayExtend": false,
+  "status": "review",
+  "vendors": [
+   "drweb"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 7
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 5,
+  "deliveryDaysConfirmed": 2,
+  "quotePrep": "not_started",
+  "items": [
+   {
+    "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+    "qty": 30,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "LBW-BC-12M",
+     "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+     "priceRub": 1150
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/34/notice.pdf",
+    "sizeBytes": 214000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-35",
+  "listings": [
+   {
+    "source": "tektorg",
+    "number": "963901",
+    "url": "https://example.test/tektorg/963901"
+   }
+  ],
+  "title": "Лицензии Kaspersky для федерального ведомства",
+  "customer": {
+   "name": "ФГКУ «Федеральное ведомство»",
+   "region": "Москва"
+  },
+  "nmc": {
+   "amountRub": 2450000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-28T10:00:00+03:00",
+  "deadlineAt": "2026-12-06T09:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "declined",
+  "vendors": [
+   "kaspersky"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 14,
+   "basis": "по факту поставки"
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "not_started",
+  "items": [
+   {
+    "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+    "qty": 500,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4863RAPFS",
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "priceRub": 3290
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/35/notice.pdf",
+    "sizeBytes": 215000
+   }
+  ],
+  "comments": [],
+  "mock": true,
+  "decision": {
+   "value": "no",
+   "reason": "НМЦ выше лимита 1 млн ₽",
+   "at": "2026-11-29T09:00:00+03:00",
+   "by": "Юлиана"
+  },
+  "decisionHistory": [
+   {
+    "value": "no",
+    "reason": "НМЦ выше лимита 1 млн ₽",
+    "at": "2026-11-29T09:00:00+03:00",
+    "by": "Юлиана"
+   }
+  ]
+ },
+ {
+  "id": "tnd-36",
+  "listings": [
+   {
+    "source": "click",
+    "number": "3930",
+    "url": "https://example.test/click/3930"
+   }
+  ],
+  "title": "Закупка ПО среди субъектов малого и среднего предпринимательства",
+  "customer": {
+   "name": "ООО «Заводоуправление»",
+   "region": "Челябинская область"
+  },
+  "nmc": {
+   "amountRub": 310000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-30T11:00:00+03:00",
+  "deadlineAt": "2026-12-06T13:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "astra_rusbitech"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 14,
+   "basis": "по факту поставки"
+  },
+  "paymentTerms": null,
+  "contractFormat": "by_invoice",
+  "hasTechSpec": false,
+  "smbOnly": true,
+  "simplifiedSubmission": true,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "not_started",
+  "items": [
+   {
+    "name": "Astra Linux Special Edition, лицензия",
+    "qty": 20,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "AL-SE-174",
+     "name": "Astra Linux Special Edition, лицензия",
+     "priceRub": 14500
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/36/notice.pdf",
+    "sizeBytes": 216000
+   }
+  ],
+  "comments": [],
+  "mock": true
+ },
+ {
+  "id": "tnd-37",
+  "listings": [
+   {
+    "source": "roseltorg",
+    "number": "RT-5508802",
+    "url": "https://example.test/roseltorg/RT-5508802"
+   }
+  ],
+  "title": "Электронный аукцион на право заключения контракта на поставку ПО",
+  "customer": {
+   "name": "ГКУ «Управление ИТ»",
+   "region": "Свердловская область"
+  },
+  "nmc": {
+   "amountRub": 470000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-29T09:00:00+03:00",
+  "deadlineAt": "2026-12-08T15:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "kaspersky"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 14,
+   "basis": "по факту поставки"
+  },
+  "paymentTerms": null,
+  "contractFormat": "customer_template",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": false,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "not_started",
+  "items": [
+   {
+    "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+    "qty": 90,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "KL4863RAPFS",
+     "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+     "priceRub": 3290
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/37/notice.pdf",
+    "sizeBytes": 217000
+   },
+   {
+    "name": "Проект договора.docx",
+    "url": "https://example.test/files/37/contract.docx",
+    "sizeBytes": 91000
+   }
+  ],
+  "comments": [],
+  "mock": true,
+  "notes": {
+   "simplified_submission": "Аукцион: нужны обеспечение заявки и пакет документов"
+  }
+ },
+ {
+  "id": "tnd-38",
+  "listings": [
+   {
+    "source": "bidzaar",
+    "number": "399-210",
+    "url": "https://example.test/bidzaar/399-210"
+   }
+  ],
+  "title": "Конкурс на лицензии Яндекс 360 с квалификационным отбором",
+  "customer": {
+   "name": "ПАО «Холдинг»",
+   "region": "Москва"
+  },
+  "nmc": {
+   "amountRub": 600000,
+   "vat": "incl"
+  },
+  "publishedAt": "2026-11-27T09:00:00+03:00",
+  "deadlineAt": "2026-12-10T07:00:00+03:00",
+  "deadlineTzVerified": true,
+  "mayExtend": false,
+  "status": "new",
+  "vendors": [
+   "yandex"
+  ],
+  "payment": {
+   "kind": "postpay",
+   "days": 14,
+   "basis": "по факту поставки"
+  },
+  "paymentTerms": null,
+  "contractFormat": "customer_template",
+  "hasTechSpec": false,
+  "smbOnly": false,
+  "simplifiedSubmission": false,
+  "softwareSubject": true,
+  "lotNumber": null,
+  "offerValidityDays": 30,
+  "requiredDeliveryDays": 3,
+  "deliveryDaysConfirmed": 7,
+  "quotePrep": "not_started",
+  "items": [
+   {
+    "name": "Яндекс 360 для бизнеса, подписка на 12 мес.",
+    "qty": 200,
+    "unit": "шт.",
+    "catalogMatch": {
+     "sku": "Y360-BIZ-12",
+     "name": "Яндекс 360 для бизнеса, подписка на 12 мес.",
+     "priceRub": 3600
+    }
+   }
+  ],
+  "files": [
+   {
+    "name": "Извещение.pdf",
+    "url": "https://example.test/files/38/notice.pdf",
+    "sizeBytes": 218000
+   },
+   {
+    "name": "Проект договора.docx",
+    "url": "https://example.test/files/38/contract.docx",
+    "sizeBytes": 91000
+   }
+  ],
+  "comments": [],
+  "mock": true,
+  "notes": {
+   "simplified_submission": "Конкурс с квалификационным отбором и сертификатами сотрудников"
+  }
+ }
 ]

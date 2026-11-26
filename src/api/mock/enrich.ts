@@ -206,6 +206,13 @@ function scoreConditionsOf(raw: RawTender, now: Date): ScoreCondition[] {
   ];
 }
 
+function daysWord(n: number): string {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  const w = m10 === 1 && m100 !== 11 ? 'день' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'дня' : 'дней';
+  return `${n} ${w}`;
+}
+
 function dayWord(iso: string, now: Date): string {
   const key = mskDateKey(iso);
   const today = mskDateKey(now);
@@ -229,15 +236,15 @@ function explanationOf(
   now: Date,
 ): string {
   if (score === null) {
-    return `Балл не считается: ${admission.reason.charAt(0).toLowerCase()}${admission.reason.slice(1)}.`;
+    return `Балл не считается. ${admission.reason}.`;
   }
   const v = (code: ScoreCode) => sc.find((c) => c.code === code)?.verdict;
   const { kind, days } = raw.payment;
   const pay =
     kind === 'prepay'
-      ? `Предоплата${days !== null ? ` ${days} дн.` : ''}.`
+      ? `Предоплата${days !== null ? `, срок ${daysWord(days)}` : ''}.`
       : kind === 'postpay'
-        ? `Постоплата${days !== null ? ` ${days} дней` : ''}.`
+        ? `Постоплата${days !== null ? ` ${daysWord(days)}` : ''}.`
         : kind === 'mixed'
           ? 'Смешанная оплата.'
           : 'Условия оплаты не определены.';
