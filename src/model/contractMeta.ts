@@ -31,13 +31,13 @@ export const contractMeta: Record<string, FieldMeta> = {
   'nmc.state': computed('TEKTORG `startPrice=0` без `startPriceUndefined`; Sber `without_start_price`; Mosreg `IsInitialPriceDefined`', 'known — площадка подтвердила положительную цену; absent — цены нет или она нулевая (в том числе TEKTORG `startPrice=0` без `startPriceUndefined`: отдаётся absent с `amountRub: null`); unverified — положительная цена есть, но площадка её не подтверждает. Для absent и unverified `nmc_limit` = unknown.'),
   'nmc.vat': raw('Признак НДС в карточке или документах', 'incl — цена с НДС; excl — без НДС; unknown — не указано.'),
   publishedAt: raw('Дата публикации: Bidzaar дата создания, TEKTORG `startDate`, Click дата публикации', 'ISO 8601 со смещением (рекомендуется UTC, `Z`). Площадка не дала дату — поле заполняется временем обнаружения роботом.'),
-  deadlineAt: raw('Срок подачи: Bidzaar «Прием предложений до», Click «Срок приема предложений», TEKTORG «Дата окончания приема заявок», Mosreg дата окончания приёма', 'ISO 8601 со смещением (рекомендуется UTC, `Z`). Часовой пояс площадки приводится к UTC; если пояс не определён, см. `deadlineTzVerified`.'),
+  deadlineAt: raw('Срок подачи: Bidzaar «Прием предложений до», Click «Срок приема предложений», TEKTORG «Дата окончания приема заявок», Mosreg дата окончания приёма', 'ISO 8601 со смещением (рекомендуется UTC, `Z`). Часовой пояс площадки учитывается в смещении; если пояс не определён, см. `deadlineTzVerified`.'),
   deadlineTzVerified: computed('Часовой пояс срока определён по площадке или карточке', 'false — пояс угадан или не известен; тогда `time_to_submit` = unknown.'),
   mayExtend: raw('Признак возможного продления приёма: Mosreg `LastModificationDate`, текст карточки', 'Срок может быть автоматически продлён; показывается риском.'),
   status: ui('Статус работы менеджера с закупкой', 'Жизненный цикл: new, review, quote_ready, submitted, won, lost, declined, archived. Переходы — раздел «Решение и статус». quote_ready только при наличии черновика КП.'),
   'decision.value': ui('Решение менеджера', 'go, no или later; null у всего объекта `decision`, пока решения нет.', false),
   'decision.reason': ui('Причина решения от менеджера', 'Обязательна для go и no; для later может быть пустой строкой.', false),
-  'decision.at': ui('Время решения (ISO UTC, ставит сервер)', undefined, false),
+  'decision.at': ui('Время решения (ISO 8601 со смещением, UTC `Z` предпочтителен; ставит сервер)', undefined, false),
   'decision.by': ui('Пользователь из сессии', 'Сервер берёт автора из сессии, не из тела запроса.', false),
   'admission.state': computed(BACKEND, 'admitted — все четыре условия подтверждены; excluded — хотя бы одно нарушено или процедура закрыта; review — нарушений нет, данных мало.'),
   'admission.reason': computed(BACKEND, 'Причина итога допуска простым текстом.'),
@@ -77,7 +77,7 @@ export const contractMeta: Record<string, FieldMeta> = {
   'files[].parsed': computed('Бэкенд после извлечения текста документа', 'true — текст извлечён и учтён в анализе. Ставит бэкенд.', false),
   'comments[].id': ui('Идентификатор комментария (сервер)'),
   'comments[].author': ui('Пользователь из сессии', 'Клиент сейчас жёстко передаёт «Менеджер»; сервер должен брать автора из сессии.'),
-  'comments[].at': ui('Время комментария (ISO UTC, сервер)'),
+  'comments[].at': ui('Время комментария (ISO 8601 со смещением, UTC `Z` предпочтителен; ставит сервер)'),
   'comments[].text': ui('Текст комментария', 'Пустой после обрезки пробелов — ошибка 400.'),
   'decisionHistory[].value': ui('История решений, элемент как в `decision`'),
   'decisionHistory[].reason': ui('То же, причина'),
@@ -87,7 +87,7 @@ export const contractMeta: Record<string, FieldMeta> = {
   'quoteDraft.lines[].qty': computed('Черновик КП', 'Количество.', false),
   'quoteDraft.lines[].priceRub': computed('Черновик КП', 'Цена за единицу, ₽.', false),
   'quoteDraft.totalRub': computed('Черновик КП', 'Итог, ₽ (сумма строк).', false),
-  'quoteDraft.createdAt': computed('Черновик КП', 'Время создания черновика (ISO UTC).', false),
+  'quoteDraft.createdAt': computed('Черновик КП', 'Время создания черновика (ISO 8601 со смещением, UTC `Z` предпочтителен).', false),
 };
 
 type JsonSchemaNode = {
