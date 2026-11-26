@@ -14,9 +14,9 @@ describe('counters', () => {
     makeTender({ id: 'c', status: 'submitted', deadlineAt: '2026-12-02T20:00:00Z' }),
     // expired -> excluded
     makeTender({ id: 'd', deadlineAt: '2026-12-02T05:00:00Z' }),
-    makeTender({ id: 'e', status: 'quote_ready', deadlineAt: '2026-12-20T00:00:00Z' }),
+    makeTender({ id: 'e', quotePrep: 'final_review', deadlineAt: '2026-12-20T00:00:00Z' }),
   ];
   it('counts over the full set', () => {
-    expect(counters(list, now)).toEqual({ newToday: 1, burning: 1, quotesOnReview: 1 });
+    expect(counters(list, now)).toEqual({ newToday: 1, burning: 1, quotesFinalReview: 1 });
   });
 });

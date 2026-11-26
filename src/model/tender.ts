@@ -44,15 +44,18 @@ export const STATUSES = [
 export const TenderStatusSchema = z.enum(STATUSES);
 export type TenderStatus = z.infer<typeof TenderStatusSchema>;
 
-export const PRIORITIES = ['high', 'medium', 'low', 'pending'] as const;
-export const PrioritySchema = z.enum(PRIORITIES);
-export type Priority = z.infer<typeof PrioritySchema>;
-
-export const NmcSchema = z.object({
-  amountRub: z.number().nullable(),
-  state: z.enum(['known', 'absent', 'unverified']),
-  vat: z.enum(['incl', 'excl', 'unknown']),
-});
+export const NmcSchema = z
+  .object({
+    amountRub: z.number().nullable(),
+    state: z.enum(['known', 'absent', 'unverified']),
+    vat: z.enum(['incl', 'excl', 'unknown']),
+  })
+  .refine((n) => n.state !== 'known' || (n.amountRub !== null && n.amountRub > 0), {
+    message: 'known НМЦ needs a positive amount',
+  })
+  .refine((n) => n.state !== 'absent' || n.amountRub === null, {
+    message: 'absent НМЦ needs a null amount',
+  });
 export type Nmc = z.infer<typeof NmcSchema>;
 
 export const DecisionValueSchema = z.enum(['go', 'no', 'later']);
@@ -66,20 +69,33 @@ export const DecisionSchema = z.object({
 });
 export type Decision = z.infer<typeof DecisionSchema>;
 
-export const ScoreFactorSchema = z.object({
+const VerdictSchema = z.enum(['yes', 'no', 'unknown']);
+
+export const AdmissionSchema = z.object({
+  state: z.enum(['admitted', 'excluded', 'review']),
+  reason: z.string(),
+  conditions: z.array(
+    z.object({
+      code: z.enum(['software_subject', 'nmc_limit', 'simplified_submission', 'smb_open']),
+      verdict: VerdictSchema,
+      note: z.string().optional(),
+    }),
+  ),
+});
+export type Admission = z.infer<typeof AdmissionSchema>;
+
+export const ScoreConditionSchema = z.object({
   code: z.enum([
-    'nmc_limit',
-    'simplified_submission',
-    'not_smb_only',
-    'vendor_match',
-    'tech_spec',
-    'payment_terms',
+    'prepayment',
+    'by_invoice',
+    'no_attached_spec',
+    'time_to_submit',
+    'time_to_deliver',
   ]),
-  label: z.string(),
-  passed: z.boolean().nullable(),
+  verdict: VerdictSchema,
   note: z.string().optional(),
 });
-export type ScoreFactor = z.infer<typeof ScoreFactorSchema>;
+export type ScoreCondition = z.infer<typeof ScoreConditionSchema>;
 
 export const TenderSchema = z.object({
   id: z.string(),
@@ -93,20 +109,32 @@ export const TenderSchema = z.object({
     region: z.string().optional(),
   }),
   nmc: NmcSchema,
-  publishedAt: z.string(),
-  deadlineAt: z.string(),
+  publishedAt: z.string().datetime({ offset: true }),
+  deadlineAt: z.string().datetime({ offset: true }),
   deadlineTzVerified: z.boolean(),
   mayExtend: z.boolean(),
   status: TenderStatusSchema,
   decision: DecisionSchema.nullable(),
-  score: z.number().min(0).max(100).nullable(),
-  scoreFactors: z.array(ScoreFactorSchema),
-  priority: PrioritySchema,
+  admission: AdmissionSchema,
+  score: z
+    .union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)])
+    .nullable(),
+  scoreConditions: z.array(ScoreConditionSchema),
+  scoreExplanation: z.string(),
+  payment: z.object({
+    kind: z.enum(['prepay', 'postpay', 'mixed', 'unknown']),
+    days: z.number().nullable(),
+    basis: z.string().optional(),
+  }),
+  lotNumber: z.string().nullable(),
+  offerValidityDays: z.number().nullable(),
+  requiredDeliveryDays: z.number().nullable(),
+  quotePrep: z.enum(['not_started', 'needs_data', 'draft', 'final_review']),
   recommendation: z.enum(['submit', 'check', 'skip']),
   risks: z.array(z.string()),
   vendors: z.array(VendorSchema),
   paymentTerms: z.string().nullable(),
-  contractFormat: z.enum(['none', 'supplier', 'customer', 'unknown']),
+  contractFormat: z.enum(['by_invoice', 'supplier_template', 'customer_template', 'unknown']),
   hasTechSpec: z.boolean().nullable(),
   smbOnly: z.boolean().nullable(),
   simplifiedSubmission: z.boolean().nullable(),
@@ -156,13 +184,7 @@ export const TenderDetailSchema = TenderSchema.extend({
   decisionHistory: z.array(DecisionSchema),
   quoteDraft: QuoteDraftSchema.optional(),
 });
-export type TenderDetail = Tender & {
-  items: Item[];
-  files: FileRef[];
-  comments: Comment[];
-  decisionHistory: Decision[];
-  quoteDraft?: QuoteDraft;
-};
+export type TenderDetail = z.infer<typeof TenderDetailSchema>;
 
 export function normalizeNmc(raw: {
   amountRub: number | null;
@@ -170,7 +192,8 @@ export function normalizeNmc(raw: {
   vat?: Nmc['vat'];
 }): Nmc {
   const vat = raw.vat ?? 'unknown';
-  if (raw.amountRub === null || raw.amountRub === 0) {
+  // A marketplace 0 means "no price"; an inconsistent absent+amount is forced to absent.
+  if (raw.amountRub === null || raw.amountRub <= 0 || raw.state === 'absent') {
     return { amountRub: null, state: 'absent', vat };
   }
   return { amountRub: raw.amountRub, state: raw.state ?? 'known', vat };

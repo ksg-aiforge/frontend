@@ -5,9 +5,20 @@ describe('TenderSchema', () => {
   it('accepts a valid tender', () => {
     expect(TenderSchema.parse(makeTender()).id).toBe('t1');
   });
-  it('rejects score 101', () => {
-    expect(() => TenderSchema.parse(makeTender({ score: 101 }))).toThrow();
+    it('rejects score 6, accepts null', () => {
+    expect(() => TenderSchema.parse(makeTender({ score: 6 as never }))).toThrow();
+    expect(TenderSchema.parse(makeTender({ score: null })).score).toBeNull();
   });
+  it('rejects inconsistent НМЦ', () => {
+    expect(() =>
+      TenderSchema.parse(makeTender({ nmc: { amountRub: 0, state: 'known', vat: 'incl' } })),
+    ).toThrow();
+    expect(() =>
+      TenderSchema.parse(makeTender({ nmc: { amountRub: 500, state: 'absent', vat: 'incl' } })),
+    ).toThrow();
+  });
+  it('rejects invalid deadlineAt', () =>
+    expect(() => TenderSchema.parse(makeTender({ deadlineAt: 'tomorrow' }))).toThrow());
   it('rejects empty listings', () => {
     expect(() => TenderSchema.parse(makeTender({ listings: [] }))).toThrow();
   });
@@ -26,6 +37,11 @@ describe('normalizeNmc', () => {
       vat: 'incl',
     });
   });
+  it('forces absent+null for inconsistent absent with amount', () =>
+    expect(normalizeNmc({ amountRub: 500, state: 'absent' })).toMatchObject({
+      amountRub: null,
+      state: 'absent',
+    }));
   it('null amount is absent', () => {
     expect(normalizeNmc({ amountRub: null }).state).toBe('absent');
   });

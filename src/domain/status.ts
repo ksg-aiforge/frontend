@@ -24,7 +24,7 @@ export function nextStatusOnDecision(
   d: 'go' | 'no' | 'later',
   hasQuoteDraft: boolean,
 ): TenderStatus {
-  if (d === 'no') return 'declined';
+  if (d === 'no') return s === 'won' || s === 'lost' || s === 'archived' ? s : 'declined';
   if (d === 'later') return s;
   if (s === 'new' || s === 'review') return hasQuoteDraft ? 'quote_ready' : 'review';
   return s;

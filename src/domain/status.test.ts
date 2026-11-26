@@ -13,6 +13,11 @@ describe('nextStatusOnDecision', () => {
     expect(nextStatusOnDecision('submitted', 'go', true)).toBe('submitted'));
 });
 
+describe('no on terminal statuses', () => {
+  it.each(['won', 'lost', 'archived'] as const)('%s stays', (s) =>
+    expect(nextStatusOnDecision(s, 'no', false)).toBe(s));
+});
+
 describe('allowedNextStatuses', () => {
   it('new excludes won, includes review/declined/archived', () => {
     const a = allowedNextStatuses('new');

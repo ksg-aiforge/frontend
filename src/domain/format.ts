@@ -13,11 +13,11 @@ export function formatRub(n: number | null, state: Nmc['state']): string {
   if (state === 'absent' || n === null) return NO_NMC;
   const num = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
     .format(n)
-    .replace(/[  ]/g, ' ');
+    .replace(/[\u00a0\u202f]/g, ' ');
   return `${num} ₽${state === 'unverified' ? NMC_UNVERIFIED_SUFFIX : ''}`;
 }
 
-export function mskParts(iso: string | Date) {
+function mskParts(iso: string | Date) {
   const d = new Date((iso instanceof Date ? iso : new Date(iso)).getTime() + MSK_OFFSET_MS);
   return {
     year: d.getUTCFullYear(),

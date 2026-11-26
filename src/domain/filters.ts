@@ -1,30 +1,35 @@
-import type { Priority, Source, Tender, TenderStatus, TenderSummary, Vendor } from '@/model/tender';
-import { isBurning, isNewToday, isOnReview } from './counters';
+import type { Source, Tender, TenderStatus, TenderSummary, Vendor } from '@/model/tender';
+import { isBurning, isFinalReview, isNewToday } from './counters';
 
 export type Filters = {
   text?: string;
   source?: Source[];
   status?: TenderStatus[];
-  priority?: Priority[];
+  admission?: Tender['admission']['state'][];
   deadlineFrom?: string;
   deadlineTo?: string;
   nmcMin?: number;
   nmcMax?: number;
   vendor?: Vendor[];
   onlyEligible?: boolean;
-  quick?: 'newToday' | 'burning' | 'review';
+  quick?: 'newToday' | 'burning' | 'finalReview';
 };
 
-export type SortKey = 'priority' | 'deadline' | 'nmc' | 'published' | 'title' | 'status';
-
-const ELIGIBILITY_CODES = ['nmc_limit', 'simplified_submission', 'not_smb_only'] as const;
-
 export function isEligible(t: Tender): boolean {
-  return ELIGIBILITY_CODES.every(
-    (code) => t.scoreFactors.find((f) => f.code === code)?.passed === true,
-  );
+  return t.admission.state === 'admitted';
 }
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+// Date-only values are Moscow calendar dates; `to` is inclusive to the end of that day.
+function boundMs(v: string, edge: 'from' | 'to'): number {
+  if (!DATE_ONLY.test(v)) return new Date(v).getTime();
+  return edge === 'from'
+    ? new Date(`${v}T00:00:00+03:00`).getTime()
+    : new Date(`${v}T23:59:59.999+03:00`).getTime();
+}
+
+const time = (iso: string) => new Date(iso).getTime();
 const hasItems = <T>(a?: T[]): a is T[] => !!a && a.length > 0;
 
 export function applyFilters(ts: TenderSummary[], f: Filters, now: Date): TenderSummary[] {
@@ -38,9 +43,9 @@ export function applyFilters(ts: TenderSummary[], f: Filters, now: Date): Tender
     }
     if (hasItems(f.source) && !t.listings.some((l) => f.source!.includes(l.source))) return false;
     if (hasItems(f.status) && !f.status.includes(t.status)) return false;
-    if (hasItems(f.priority) && !f.priority.includes(t.priority)) return false;
-    if (f.deadlineFrom && new Date(t.deadlineAt) < new Date(f.deadlineFrom)) return false;
-    if (f.deadlineTo && new Date(t.deadlineAt) > new Date(f.deadlineTo)) return false;
+    if (hasItems(f.admission) && !f.admission.includes(t.admission.state)) return false;
+    if (f.deadlineFrom && time(t.deadlineAt) < boundMs(f.deadlineFrom, 'from')) return false;
+    if (f.deadlineTo && time(t.deadlineAt) > boundMs(f.deadlineTo, 'to')) return false;
     if (f.nmcMin !== undefined && (t.nmc.amountRub === null || t.nmc.amountRub < f.nmcMin)) {
       return false;
     }
@@ -51,67 +56,7 @@ export function applyFilters(ts: TenderSummary[], f: Filters, now: Date): Tender
     if (f.onlyEligible && !isEligible(t)) return false;
     if (f.quick === 'newToday' && !isNewToday(t, now)) return false;
     if (f.quick === 'burning' && !isBurning(t, now)) return false;
-    if (f.quick === 'review' && !isOnReview(t)) return false;
+    if (f.quick === 'finalReview' && !isFinalReview(t)) return false;
     return true;
-  });
-}
-
-const PRIORITY_RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2, pending: 3 };
-const STATUS_RANK: Record<TenderStatus, number> = {
-  new: 0,
-  review: 1,
-  quote_ready: 2,
-  submitted: 3,
-  won: 4,
-  lost: 5,
-  declined: 6,
-  archived: 7,
-};
-
-const time = (iso: string) => new Date(iso).getTime();
-
-function byDefault(a: TenderSummary, b: TenderSummary): number {
-  return (
-    PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
-    (b.score ?? -1) - (a.score ?? -1) ||
-    time(a.deadlineAt) - time(b.deadlineAt)
-  );
-}
-
-function keyValue(t: TenderSummary, key: SortKey): number | string | null {
-  switch (key) {
-    case 'priority':
-      return PRIORITY_RANK[t.priority];
-    case 'deadline':
-      return time(t.deadlineAt);
-    case 'nmc':
-      return t.nmc.amountRub;
-    case 'published':
-      return time(t.publishedAt);
-    case 'title':
-      return t.title.toLowerCase();
-    case 'status':
-      return STATUS_RANK[t.status];
-  }
-}
-
-export function sortTenders(
-  ts: TenderSummary[],
-  sort: { key: SortKey; dir: 'asc' | 'desc' } | null,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _now: Date,
-): TenderSummary[] {
-  const out = [...ts];
-  if (!sort) return out.sort(byDefault);
-  const sign = sort.dir === 'asc' ? 1 : -1;
-  return out.sort((a, b) => {
-    const va = keyValue(a, sort.key);
-    const vb = keyValue(b, sort.key);
-    // Nulls (e.g. absent НМЦ) always go last regardless of direction.
-    if (va === null && vb === null) return byDefault(a, b);
-    if (va === null) return 1;
-    if (vb === null) return -1;
-    const cmp = va < vb ? -1 : va > vb ? 1 : 0;
-    return cmp * sign || byDefault(a, b);
   });
 }
