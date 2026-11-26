@@ -49,6 +49,14 @@ describe('mock adapter', () => {
     expect(everything.counters).toEqual(counters(everything.items, DEFAULT_NOW));
   });
 
+  it('reports updatedAt at the effective clock and every source as ok', async () => {
+    const res = await freshApi().listTenders(all);
+    expect(res.updatedAt).toBe(DEFAULT_NOW.toISOString());
+    expect(res.sources.length).toBeGreaterThan(0);
+    expect(res.sources.every((s) => s.ok)).toBe(true);
+    expect(new Set(res.sources.map((s) => s.source)).size).toBe(res.sources.length);
+  });
+
   it('summaries carry no detail fields', async () => {
     const { items } = await freshApi().listTenders(all);
     expect(items[0]).not.toHaveProperty('comments');

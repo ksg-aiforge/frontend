@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'next/router';
-import { Button, Group, Pagination, Tabs, Text, Title } from '@mantine/core';
+import { Alert, Button, Group, Pagination, Tabs, Text, Title } from '@mantine/core';
 import type { Filters } from '@/domain/filters';
 import type { SortKey } from '@/domain/queue';
 import { DemoNotice } from '@/components/DemoNotice';
@@ -11,7 +11,8 @@ import { TenderTable, type Sort } from '@/features/list/TenderTable';
 import { useNow } from '@/hooks/useNow';
 import { useResetDemo } from '@/hooks/useTender';
 import { useTenders } from '@/hooks/useTenders';
-import { ru } from '@/i18n/ru';
+import { formatMsk } from '@/domain/format';
+import { ru, SOURCE_LABEL } from '@/i18n/ru';
 
 type Tab = 'admitted' | 'review' | 'excluded';
 
@@ -59,6 +60,7 @@ export default function TendersPage() {
     setPage(1);
   };
 
+  const failedSources = data?.sources.filter((s) => !s.ok) ?? [];
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
@@ -83,6 +85,17 @@ export default function TendersPage() {
           </Button>
         </Group>
       </Group>
+
+      {data && (
+        <Text size="xs" c="dimmed">
+          {ru.list.updatedAt} {formatMsk(data.updatedAt, true)}
+        </Text>
+      )}
+      {failedSources.length > 0 && (
+        <Alert variant="light" color="red" py={6} role="alert">
+          {ru.list.sourcesFailed(failedSources.map((s) => SOURCE_LABEL[s.source]).join(', '))}
+        </Alert>
+      )}
 
       <Counters
         counters={data?.counters}

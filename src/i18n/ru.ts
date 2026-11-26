@@ -17,6 +17,8 @@ export const ru = {
   list: {
     title: 'Заявки',
     empty: 'Ничего не найдено',
+    updatedAt: 'Обновлено',
+    sourcesFailed: (names: string) => `Не удалось обновить площадки: ${names}. Список может быть неполным`,
     loading: 'Загрузка…',
     error: 'Не удалось загрузить заявки',
     retry: 'Повторить',

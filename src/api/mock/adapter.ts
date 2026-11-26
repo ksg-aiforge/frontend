@@ -2,7 +2,7 @@ import { applyFilters } from '@/domain/filters';
 import { counters } from '@/domain/counters';
 import { sortTenders } from '@/domain/queue';
 import { allowedNextStatuses, nextStatusOnDecision } from '@/domain/status';
-import type { DecisionValue, TenderDetail, TenderStatus, TenderSummary } from '@/model/tender';
+import { SOURCES, type DecisionValue, type TenderDetail, type TenderStatus, type TenderSummary } from '@/model/tender';
 import { DEFAULT_NOW } from '../clock';
 import type { ListQuery, ListResult, TenderApi } from '../types';
 import { allDetails, getDetail, resetStore, saveDetail } from './store';
@@ -35,6 +35,9 @@ export const mockApi: TenderApi = {
       total: sorted.length,
       // Counters describe what the quick filters will show inside the requested admission tab;
       // other filters (text, source, ...) do not change them.
+      updatedAt: now.toISOString(),
+      // The mock never fails a source.
+      sources: SOURCES.map((source) => ({ source, ok: true })),
       counters: counters(q.filters.admission ? applyFilters(all, { admission: q.filters.admission }, now) : all, now),
     };
   },

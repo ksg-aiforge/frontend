@@ -820,6 +820,41 @@
     }
   ],
   "total": 38,
+  "updatedAt": "2026-12-02T06:00:00.000Z",
+  "sources": [
+    {
+      "source": "tektorg",
+      "ok": true
+    },
+    {
+      "source": "click",
+      "ok": true
+    },
+    {
+      "source": "bidzaar",
+      "ok": true
+    },
+    {
+      "source": "rts",
+      "ok": true
+    },
+    {
+      "source": "mosreg",
+      "ok": true
+    },
+    {
+      "source": "sber",
+      "ok": true
+    },
+    {
+      "source": "roseltorg",
+      "ok": true
+    },
+    {
+      "source": "fabrikant",
+      "ok": true
+    }
+  ],
   "counters": {
     "newToday": 5,
     "burning": 5,

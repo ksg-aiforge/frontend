@@ -24,12 +24,17 @@
 
 | Операция | Что делает | Вход | Выход |
 | --- | --- | --- | --- |
-| `listTenders` | Страница списка | `ListQuery`: `filters`, `sort`, `page`, `pageSize` | `{ items: Tender[], total, counters }` |
+| `listTenders` | Страница списка | `ListQuery`: `filters`, `sort`, `page`, `pageSize` | `{ items: Tender[], total, counters, updatedAt, sources }` |
 | `getTender` | Карточка | `id` | `TenderDetail` или 404 |
 | `setDecision` | Решение менеджера | `id`, `value` (`go`/`no`/`later`), `reason` | обновлённый `TenderDetail` |
 | `setStatus` | Смена статуса | `id`, `status` | обновлённый `TenderDetail` |
 | `addComment` | Комментарий | `id`, `text` | обновлённый `TenderDetail` |
 | `resetDemo` | Сброс демо-данных | — | — (**только мок**, на сервере не нужен) |
+
+Ответ `listTenders` кроме `items`, `total` и `counters` содержит (спека робота, раздел 5):
+
+- `updatedAt` — ISO 8601, когда данные списка обновлялись в последний раз; клиент показывает «Обновлено …» (мок: текущие демо-часы);
+- `sources` — массив `{ source, ok, error? }` по каждой площадке: удалась ли её последняя загрузка. По нему клиент отличает пустой список от неудачной загрузки и показывает предупреждение, если у какой-то площадки `ok = false`. Мок всегда отдаёт все площадки с `ok = true`.
 
 Параметры `now` во всех методах существуют **только в моке** (демо-часы `?now=`). Сервер использует собственные часы и параметр не принимает.
 

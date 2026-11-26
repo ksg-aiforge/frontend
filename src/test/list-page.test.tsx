@@ -27,6 +27,27 @@ describe('tenders list page', () => {
     expect(screen.getAllByTestId('demo-badge')).toHaveLength(all.items.filter((t) => t.mock).length);
   });
 
+  it('shows when the list was updated and warns about failed sources', async () => {
+    const real = await api.listTenders({ ...base, filters: {} });
+    const spy = jest.spyOn(api, 'listTenders').mockResolvedValue({
+      ...real,
+      sources: [
+        { source: 'tektorg', ok: false, error: 'timeout' },
+        { source: 'click', ok: true },
+      ],
+    });
+    renderUi(<TendersPage />);
+    expect(await screen.findByText(/Обновлено 02\.12\.2026, 09:00 МСК/)).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/Не удалось обновить площадки: ТЭК-Торг/);
+    spy.mockRestore();
+  });
+
+  it('shows no source warning when every source is ok', async () => {
+    renderUi(<TendersPage />);
+    expect(await screen.findByText(/Обновлено/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('shows loading, not the empty message, before the first response', async () => {
     renderUi(<TendersPage />);
     expect(screen.getByText('Загрузка…')).toBeInTheDocument();

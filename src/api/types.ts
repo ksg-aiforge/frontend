@@ -1,7 +1,7 @@
 import type { counters } from '@/domain/counters';
 import type { Filters } from '@/domain/filters';
 import type { SortKey } from '@/domain/queue';
-import type { DecisionValue, TenderDetail, TenderStatus, TenderSummary } from '@/model/tender';
+import type { DecisionValue, Source, TenderDetail, TenderStatus, TenderSummary } from '@/model/tender';
 
 export type Counters = ReturnType<typeof counters>;
 
@@ -15,7 +15,17 @@ export type ListQuery = {
   now?: Date;
 };
 
-export type ListResult = { items: TenderSummary[]; total: number; counters: Counters };
+/** Per-source load result: lets the UI tell an empty list from a failed load (robot spec, section 5). */
+export type SourceStatus = { source: Source; ok: boolean; error?: string };
+
+export type ListResult = {
+  items: TenderSummary[];
+  total: number;
+  counters: Counters;
+  /** When the data was last refreshed (ISO 8601, any offset). */
+  updatedAt: string;
+  sources: SourceStatus[];
+};
 
 export interface TenderApi {
   listTenders(q: ListQuery): Promise<ListResult>;
