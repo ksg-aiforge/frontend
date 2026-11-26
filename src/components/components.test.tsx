@@ -43,6 +43,12 @@ describe('DeadlineCell', () => {
 });
 
 describe('NmcCell', () => {
+  it('never prints "0 ₽" even for an inconsistent unverified zero', () => {
+    renderUi(<NmcCell nmc={{ amountRub: 0, state: 'unverified', vat: 'unknown' }} />);
+    expect(screen.queryByText(/0 ₽/)).not.toBeInTheDocument();
+    expect(screen.getByText('нет НМЦ')).toBeInTheDocument();
+  });
+
   it('shows a "нет НМЦ" tag and never "0 ₽" for absent НМЦ', () => {
     renderUi(<NmcCell nmc={normalizeNmc({ amountRub: 0 })} />);
     expect(screen.getByText('нет НМЦ')).toBeInTheDocument();

@@ -33,6 +33,12 @@ describe('toCsv', () => {
     expect(cell(3)).toBe('3');
   });
 
+  it('writes "нет НМЦ" for an inconsistent zero amount, never "0 ₽"', () => {
+    const csv = toCsv([makeTender({ nmc: { amountRub: 0, state: 'unverified', vat: 'unknown' } })]);
+    expect(csv).toContain('нет НМЦ');
+    expect(csv).not.toContain('0 ₽');
+  });
+
   it('includes score, admission state and reason', () => {
     const csv = toCsv([
       makeTender({ score: 3, admission: { state: 'excluded', reason: 'Не ПО, а железо', conditions: [] } }),

@@ -53,6 +53,9 @@ export const NmcSchema = z
   .refine((n) => n.state !== 'known' || (n.amountRub !== null && n.amountRub > 0), {
     message: 'known НМЦ needs a positive amount',
   })
+  .refine((n) => n.state !== 'unverified' || (n.amountRub !== null && n.amountRub > 0), {
+    message: 'unverified НМЦ needs a positive amount',
+  })
   .refine((n) => n.state !== 'absent' || n.amountRub === null, {
     message: 'absent НМЦ needs a null amount',
   });

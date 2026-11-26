@@ -10,7 +10,8 @@ const MSK_OFFSET_MS = 3 * 3_600_000; // Moscow has no DST
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export function formatRub(n: number | null, state: Nmc['state']): string {
-  if (state === 'absent' || n === null) return NO_NMC;
+  // A non-positive amount is never a price: show "нет НМЦ", never "0 ₽".
+  if (state === 'absent' || n === null || n <= 0) return NO_NMC;
   const num = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 })
     .format(n)
     .replace(/[\u00a0\u202f]/g, ' ');

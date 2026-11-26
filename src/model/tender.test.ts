@@ -17,6 +17,16 @@ describe('TenderSchema', () => {
       TenderSchema.parse(makeTender({ nmc: { amountRub: 500, state: 'absent', vat: 'incl' } })),
     ).toThrow();
   });
+  it('rejects unverified НМЦ without a positive amount', () => {
+    for (const amountRub of [0, -5, null]) {
+      expect(() =>
+        TenderSchema.parse(makeTender({ nmc: { amountRub, state: 'unverified', vat: 'incl' } })),
+      ).toThrow();
+    }
+    expect(
+      TenderSchema.parse(makeTender({ nmc: { amountRub: 10, state: 'unverified', vat: 'incl' } })).nmc.state,
+    ).toBe('unverified');
+  });
   it('rejects invalid deadlineAt', () =>
     expect(() => TenderSchema.parse(makeTender({ deadlineAt: 'tomorrow' }))).toThrow());
   it('rejects empty listings', () => {

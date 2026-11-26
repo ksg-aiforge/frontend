@@ -5,7 +5,7 @@ import type { Nmc } from '@/model/tender';
 import classes from './components.module.css';
 
 export function NmcCell({ nmc }: { nmc: Nmc }) {
-  if (nmc.state === 'absent' || nmc.amountRub === null) {
+  if (nmc.state === 'absent' || nmc.amountRub === null || nmc.amountRub <= 0) {
     return <span className={classes.noNmc}>{NO_NMC}</span>;
   }
   // Value without the unverified suffix: the "?" tag carries that meaning.
