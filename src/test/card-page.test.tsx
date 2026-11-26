@@ -167,7 +167,10 @@ describe('tender card page', () => {
         .filter((t) => /\.(pdf|docx)$/.test(t ?? ''));
       expect(options).toEqual(['Извещение.pdf', 'Техническое задание.docx']);
       expect(screen.getByRole('button', { name: 'Увеличить масштаб' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Скачать исходный файл' }).closest('a')).toHaveAttribute('href', '/mock-docs/tnd-04-1.pdf');
+      const download = screen.getByRole('button', { name: 'Скачать исходный файл' }).closest('a');
+      expect(download).toHaveAttribute('href', '/mock-docs/tnd-04-1.pdf');
+      expect(download).toHaveAttribute('download');
+      expect(download).not.toHaveAttribute('target');
     });
   });
 

@@ -12,7 +12,6 @@ import {
 } from 'react';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { FileWithPath } from '@mantine/dropzone';
-import Link from 'next/link';
 import {
   IconFileDownload,
   IconFileTypePdf,
@@ -285,7 +284,7 @@ export const DocumentViewer = ({
           />
         )}
         {sourceFileUrl && (
-          <Link rel="noopener noreferrer" target="_blank" href={sourceFileUrl}>
+          <a rel="noopener noreferrer" href={sourceFileUrl} download>
             <IconButton
               size="sm"
               kind="grey"
@@ -294,14 +293,10 @@ export const DocumentViewer = ({
             >
               <IconFileDownload size={16} />
             </IconButton>
-          </Link>
+          </a>
         )}
         {resultDownloadUrl && (
-          <Link
-            rel="noopener noreferrer"
-            target="_blank"
-            href={resultDownloadUrl}
-          >
+          <a rel="noopener noreferrer" href={resultDownloadUrl} download>
             <IconButton
               size="sm"
               kind="grey"
@@ -310,7 +305,7 @@ export const DocumentViewer = ({
             >
               <IconFileTypePdf size={16} />
             </IconButton>
-          </Link>
+          </a>
         )}
       </div>
     </Flex>
