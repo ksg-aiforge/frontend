@@ -12,7 +12,8 @@ import { Select } from '@/ui/select';
 import { Table, InputCell } from '@/ui/table';
 import { Text } from '@/ui/text';
 import { Tooltip } from '@/ui/tooltip';
-import { IconPlus } from '@/ui/assets/icons';
+import { IconDelete, IconPlus } from '@/ui/assets/icons';
+import { IconButton } from '@/ui/icon-button';
 import { formatAmount, formatVat } from './format';
 import { rowWithCatalogItem, type ProposalController } from './useProposalDraft';
 import classes from './proposal.module.css';
@@ -114,8 +115,8 @@ function SkuCell({
   );
 }
 
-/** grip 22 + sku 96 + name (min 190) + qty 56 + price 92 + sum 100 + VAT 84. */
-const TABLE_MIN_WIDTH = 22 + 96 + 190 + 56 + 92 + 100 + 84;
+/** grip 22 + sku 96 + name (min 190) + qty 56 + price 92 + sum 100 + VAT 84 + delete 36. */
+const TABLE_MIN_WIDTH = 22 + 96 + 190 + 56 + 92 + 100 + 84 + 36;
 
 export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
   const { draft, state, canSave, error } = ctl;
@@ -186,9 +187,25 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
           <span className={classes.readonly}>{formatVat(row.original.vatRate, rowVat(row.original))}</span>
         ),
       },
+      {
+        id: 'remove',
+        header: '',
+        meta: { width: 36, alignRight: true },
+        cell: ({ row }) => (
+          <IconButton
+            kind="glassy"
+            size="xs"
+            aria-label={p.removeRow}
+            disabled={locked}
+            onClick={() => ctl.removeRow(row.original.id)}
+          >
+            <IconDelete width={16} height={16} />
+          </IconButton>
+        ),
+      },
     ],
-    // ctl.updateRow is stable (useCallback); the catalogue arrives once.
-    [catalog, ctl.updateRow],
+    // ctl.updateRow and ctl.removeRow are stable (useCallback); the catalogue arrives once.
+    [catalog, ctl.updateRow, ctl.removeRow, locked],
   );
 
   return (

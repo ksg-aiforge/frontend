@@ -203,6 +203,7 @@ export const ru = {
     total: 'Итого',
     empty: 'В предложении нет позиций',
     addRow: 'Добавить позицию',
+    removeRow: 'Удалить позицию',
     skuPlaceholder: 'Артикул',
     payment: 'Условия оплаты',
     paymentOptions: { prepay: 'Предоплата', postpay: 'Постоплата' },

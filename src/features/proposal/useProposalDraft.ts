@@ -118,6 +118,10 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
       }),
     [edit, tender.id],
   );
+  const removeRow = useCallback(
+    (id: string) => edit((d) => ({ ...d, rows: d.rows.filter((r) => r.id !== id) })),
+    [edit],
+  );
   const moveRow = useCallback(
     (from: number, to: number) =>
       edit((d) => {
@@ -183,6 +187,7 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
     setRows,
     updateRow,
     addRow,
+    removeRow,
     moveRow,
     setPayment,
     setDeliveryDate,

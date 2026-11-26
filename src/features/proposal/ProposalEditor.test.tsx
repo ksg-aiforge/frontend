@@ -113,6 +113,19 @@ describe('ProposalEditor', () => {
     expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
   });
 
+  it('a row can be deleted with the trash icon in the row', async () => {
+    const user = userEvent.setup();
+    renderUi(<Harness tender={tender()} />);
+    await user.click(screen.getByRole('button', { name: /Добавить позицию/ }));
+    expect(qtyInputs()).toHaveLength(3);
+    expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
+    const buttons = screen.getAllByRole('button', { name: 'Удалить позицию' });
+    expect(buttons).toHaveLength(3);
+    await user.click(buttons[2]);
+    expect(qtyInputs()).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Сохранить' })).toBeEnabled();
+  });
+
   it('Сохранить: preloader, then the saved text; an edit brings Сохранить back', async () => {
     const user = userEvent.setup();
     let finish!: () => void;

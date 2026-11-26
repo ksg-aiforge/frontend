@@ -150,6 +150,15 @@ describe('useProposalDraft', () => {
       act(() => result.current.updateRow(id, { name: 'Новая', priceRub: 10 }));
       expect(result.current.canSave).toBe(true);
     });
+    it('removing the unfilled row makes the КП saveable again', () => {
+      const { result } = setup();
+      act(() => result.current.addRow());
+      expect(result.current.canSave).toBe(false);
+      act(() => result.current.removeRow(result.current.draft.rows[3].id));
+      expect(result.current.draft.rows).toHaveLength(3);
+      expect(result.current.state).toBe('dirty');
+      expect(result.current.canSave).toBe(true);
+    });
     it('is false once saved (until the next edit)', async () => {
       jest.spyOn(api, 'saveProposal').mockImplementation(async (_id, d) => savedResult(d));
       const { result } = setup();
