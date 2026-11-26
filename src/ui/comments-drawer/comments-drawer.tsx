@@ -1,20 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
-import { CommentThread } from '@/features/comments/CommentThread';
-import { ru } from '@/i18n/ru';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { IconClose } from '../assets/icons/icon-close';
 import { IconButton } from '../icon-button';
 import classes from './comments-drawer.module.css';
 
 export interface CommentsDrawerProps {
-  tenderId: string;
+  /** Header title and the accessible name of the panel. */
+  title: string;
+  /** Accessible name of the cross button. */
+  closeLabel: string;
+  /** The panel content (the comment thread); mounted on first open only and kept for the slide-out. */
+  children: ReactNode;
   opened: boolean;
   onClose: () => void;
   /** Clicks inside elements matching this selector are not "outside" (the list icon toggles the drawer itself). */
   ignoreOutsideSelector?: string;
 }
 
-/** Right sliding panel with the comments of one tender. */
-export function CommentsDrawer({ tenderId, opened, onClose, ignoreOutsideSelector }: CommentsDrawerProps) {
+/** Right sliding panel; its content comes from the page. */
+export function CommentsDrawer({ title, closeLabel, children, opened, onClose, ignoreOutsideSelector }: CommentsDrawerProps) {
   const panel = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -58,16 +61,16 @@ export function CommentsDrawer({ tenderId, opened, onClose, ignoreOutsideSelecto
       className={classes.root}
       data-opened={opened || undefined}
       aria-hidden={!opened}
-      aria-label={ru.comments.title}
+      aria-label={title}
       data-testid="comments-drawer"
     >
       <header className={classes.header}>
-        <h2 className={classes.title}>{ru.comments.title}</h2>
-        <IconButton kind="grey" size="sm" aria-label={ru.comments.close} onClick={onClose}>
+        <h2 className={classes.title}>{title}</h2>
+        <IconButton kind="grey" size="sm" aria-label={closeLabel} onClick={onClose}>
           <IconClose width={20} height={20} />
         </IconButton>
       </header>
-      {everOpened && <CommentThread key={tenderId} tenderId={tenderId} />}
+      {everOpened && children}
     </aside>
   );
 }

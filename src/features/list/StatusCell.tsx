@@ -37,7 +37,7 @@ export function StatusCell({ tender, status, commentsOpen, onStatusChange, onTog
           }}
         />
       )}
-      <CommentsButton count={tender.commentsCount} active={commentsOpen} onClick={() => onToggleComments(tender.id)} />
+      <CommentsButton count={tender.commentsCount} label={ru.comments.openLabel(tender.commentsCount)} active={commentsOpen} onClick={() => onToggleComments(tender.id)} />
     </div>
   );
 }

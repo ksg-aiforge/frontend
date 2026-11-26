@@ -7,6 +7,7 @@ import { useTender } from '@/hooks/useTender';
 import { CommentThread } from '@/features/comments/CommentThread';
 import { CommentsDrawer } from './comments-drawer';
 import { CommentsButton } from './comments-button';
+import { ru } from '@/i18n/ru';
 
 const IDS = ['tnd-05', 'tnd-06'];
 
@@ -21,7 +22,7 @@ function wrap(ui: React.ReactElement) {
 
 function Count({ id, onClick, active }: { id: string; onClick: () => void; active: boolean }) {
   const { data } = useTender(id);
-  return data ? <CommentsButton count={data.commentsCount} active={active} onClick={onClick} /> : null;
+  return data ? <CommentsButton count={data.commentsCount} label={ru.comments.openLabel(data.commentsCount)} active={active} onClick={onClick} /> : null;
 }
 
 /** Mimics the list: one icon per row, a toggle owned by the "cell". */
@@ -36,11 +37,14 @@ function Harness() {
       ))}
       <button>outside</button>
       <CommentsDrawer
-        tenderId={openId ?? IDS[0]}
+        title={ru.comments.title}
+        closeLabel={ru.comments.close}
         opened={openId !== null}
         onClose={() => setOpenId(null)}
         ignoreOutsideSelector="[data-comments-button]"
-      />
+      >
+        <CommentThread key={openId ?? IDS[0]} tenderId={openId ?? IDS[0]} />
+      </CommentsDrawer>
     </div>
   );
 }
@@ -136,7 +140,7 @@ describe('CommentsDrawer', () => {
     const onRow = jest.fn();
     wrap(
       <div onClick={onRow}>
-        <CommentsButton count={3} onClick={() => undefined} />
+        <CommentsButton count={3} label="Комментарии: 3" onClick={() => undefined} />
       </div>,
     );
     fireEvent.click(screen.getByRole('button'));

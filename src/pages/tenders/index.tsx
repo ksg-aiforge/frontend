@@ -19,6 +19,7 @@ import { ru, SOURCE_LABEL } from '@/i18n/ru';
 import type { TenderStatus, TenderSummary } from '@/model/tender';
 import { IconDownload } from '@/ui/assets/icons';
 import { Button } from '@/ui/button';
+import { CommentThread } from '@/features/comments/CommentThread';
 import { CommentsDrawer } from '@/ui/comments-drawer';
 import { CommonLayout } from '@/ui/common-layout';
 import { ListHeader } from '@/ui/list-header';
@@ -215,11 +216,14 @@ export function TendersPage() {
       )}
       {(commentsOpenId ?? commentsLastId) && (
         <CommentsDrawer
-          tenderId={(commentsOpenId ?? commentsLastId)!}
+          title={ru.comments.title}
+          closeLabel={ru.comments.close}
           opened={commentsOpenId !== null}
           onClose={() => setCommentsOpenId(null)}
           ignoreOutsideSelector="[data-comments-button]"
-        />
+        >
+          <CommentThread key={(commentsOpenId ?? commentsLastId)!} tenderId={(commentsOpenId ?? commentsLastId)!} />
+        </CommentsDrawer>
       )}
       <AddRequestModal opened={addOpen} onClose={() => setAddOpen(false)} />
     </CommonLayout>
