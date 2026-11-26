@@ -10,7 +10,7 @@ import classes from './multi-select-checkbox.module.css';
 import { Checkbox } from '../checkbox';
 import { IconChevronUp, IconChevronDown, IconX } from '@tabler/icons-react';
 import { Button } from '../button';
-import { IOption } from '../dto';
+
 import React, { useMemo } from 'react';
 import { TextLink } from '../text-link';
 import { LabelVariant } from '../label-variant';
@@ -26,6 +26,12 @@ export const MultiSelectCheckboxTheme = {
     section: classes.section,
   },
 };
+
+/** Dealmate: IOption from @dealmate/dto. */
+export interface IOption {
+  label: string;
+  value: string;
+}
 
 export interface MultiSelectCheckboxRenderSelectedValueParams {
   value: string[];
