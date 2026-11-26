@@ -34,8 +34,8 @@
   "paymentTerms": "Оплата в течение 7 рабочих дней",
   "contractFormat": "customer_template",
   "hasTechSpec": true,
-  "smbOnly": false,
-  "simplifiedSubmission": true,
+  "smbOnly": null,
+  "simplifiedSubmission": null,
   "softwareSubject": true,
   "lotNumber": null,
   "offerValidityDays": 30,
@@ -46,33 +46,34 @@
    {
     "name": "UserGate Next-Generation Firewall D200, лицензия",
     "qty": 1,
-    "unit": "шт.",
-    "catalogMatch": {
-     "sku": "UG-D200-LIC",
-     "name": "UserGate Next-Generation Firewall D200, лицензия",
-     "priceRub": 118000
-    }
+    "unit": "шт."
    }
   ],
   "files": [
    {
-    "name": "Техническое задание.pdf",
-    "url": "https://example.test/files/963863/tz.pdf",
-    "sizeBytes": 210000
+    "name": "Техническое задание",
+    "url": "https://example.test/files/963863/tz"
    },
    {
-    "name": "Условия контракта.pdf",
-    "url": "https://example.test/files/963863/contract.pdf",
-    "sizeBytes": 340000
+    "name": "Условия контракта",
+    "url": "https://example.test/files/963863/contract"
    }
   ],
-  "comments": [
-   {
-    "id": "c-seed-1",
-    "author": "Юлиана",
-    "at": "2026-11-26T10:30:00+03:00",
-    "text": "НМЦ не установлена, нужно запросить у заказчика."
-   }
+  "comments": [],
+  "_synthetic": [
+   "listings.url",
+   "publishedAt",
+   "files",
+   "offerValidityDays",
+   "quotePrep",
+   "status",
+   "items.qty",
+   "simplifiedSubmission",
+   "smbOnly",
+   "softwareSubject",
+   "requiredDeliveryDays",
+   "files.url",
+   "deadlineAt.time"
   ]
  },
  {
@@ -86,7 +87,7 @@
   ],
   "title": "Поставка лицензии КриптоПро CSP",
   "customer": {
-   "name": "Заказчик по торгам TEKTORG"
+   "name": "Заказчик (не указан)"
   },
   "nmc": {
    "amountRub": 18843.36,
@@ -114,17 +115,12 @@
   "offerValidityDays": 30,
   "requiredDeliveryDays": 5,
   "deliveryDaysConfirmed": 2,
-  "quotePrep": "final_review",
+  "quotePrep": "not_started",
   "items": [
    {
     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
     "qty": 7,
-    "unit": "шт.",
-    "catalogMatch": {
-     "sku": "CP-CSP-50",
-     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
-     "priceRub": 2700
-    }
+    "unit": "шт."
    }
   ],
   "files": [
@@ -135,31 +131,24 @@
    }
   ],
   "comments": [],
-  "decision": {
-   "value": "go",
-   "reason": "Простая закупка, ключевой вендор",
-   "at": "2026-10-13T09:30:00+03:00",
-   "by": "Юлиана"
-  },
-  "decisionHistory": [
-   {
-    "value": "go",
-    "reason": "Простая закупка, ключевой вендор",
-    "at": "2026-10-13T09:30:00+03:00",
-    "by": "Юлиана"
-   }
-  ],
-  "quoteDraft": {
-   "lines": [
-    {
-     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
-     "qty": 7,
-     "priceRub": 2700
-    }
-   ],
-   "totalRub": 18900,
-   "createdAt": "2026-10-13T09:30:00+03:00"
-  }
+  "_synthetic": [
+   "listings.url",
+   "publishedAt",
+   "files",
+   "offerValidityDays",
+   "quotePrep",
+   "customer",
+   "deadlineAt",
+   "payment",
+   "contractFormat",
+   "hasTechSpec",
+   "smbOnly",
+   "simplifiedSubmission",
+   "softwareSubject",
+   "items.qty",
+   "requiredDeliveryDays",
+   "deliveryDaysConfirmed"
+  ]
  },
  {
   "id": "tnd-03",
@@ -172,7 +161,7 @@
   ],
   "title": "Приобретение антивирусного ПО Dr.Web Desktop Security Suite (44-ФЗ, п.5 ч.1 ст.93)",
   "customer": {
-   "name": "Заказчик по закупке у единственного поставщика"
+   "name": "Заказчик (не указан)"
   },
   "nmc": {
    "amountRub": 12232.17,
@@ -198,19 +187,14 @@
   "softwareSubject": true,
   "lotNumber": null,
   "offerValidityDays": 30,
-  "requiredDeliveryDays": 3,
-  "deliveryDaysConfirmed": 7,
+  "requiredDeliveryDays": null,
+  "deliveryDaysConfirmed": null,
   "quotePrep": "not_started",
   "items": [
    {
     "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
     "qty": 10,
-    "unit": "шт.",
-    "catalogMatch": {
-     "sku": "LBW-BC-12M",
-     "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
-     "priceRub": 1150
-    }
+    "unit": "шт."
    }
   ],
   "files": [
@@ -221,8 +205,25 @@
    }
   ],
   "comments": [],
+  "_synthetic": [
+   "listings.url",
+   "publishedAt",
+   "files",
+   "offerValidityDays",
+   "quotePrep",
+   "customer",
+   "deadlineAt",
+   "payment",
+   "contractFormat",
+   "hasTechSpec",
+   "smbOnly",
+   "simplifiedSubmission",
+   "items.qty",
+   "requiredDeliveryDays",
+   "status"
+  ],
   "closed": true,
-  "closedReason": "Закупка завершена: контракт с единственным поставщиком уже заключён"
+  "closedReason": "Закупка завершена"
  },
  {
   "id": "tnd-04",
@@ -235,17 +236,18 @@
   ],
   "title": "Лицензии Kaspersky Plus (250 шт.) и Kaspersky Secure Mail Gateway",
   "customer": {
-   "name": "Заказчик по торгам Bidzaar"
+   "name": "Заказчик (не указан)"
   },
   "nmc": {
-   "amountRub": 480000,
-   "vat": "incl"
+   "amountRub": null,
+   "vat": "incl",
+   "state": "absent"
   },
   "publishedAt": "2026-11-23T10:00:00+03:00",
   "deadlineAt": "2026-11-27T16:00:00+03:00",
   "deadlineTzVerified": true,
   "mayExtend": true,
-  "status": "submitted",
+  "status": "new",
   "vendors": [
    "kaspersky"
   ],
@@ -255,35 +257,25 @@
   },
   "paymentTerms": "Условия оплаты оговариваются",
   "contractFormat": "unknown",
-  "hasTechSpec": false,
-  "smbOnly": false,
-  "simplifiedSubmission": true,
+  "hasTechSpec": true,
+  "smbOnly": null,
+  "simplifiedSubmission": null,
   "softwareSubject": true,
   "lotNumber": null,
   "offerValidityDays": 30,
-  "requiredDeliveryDays": 5,
-  "deliveryDaysConfirmed": 2,
-  "quotePrep": "final_review",
+  "requiredDeliveryDays": null,
+  "deliveryDaysConfirmed": null,
+  "quotePrep": "not_started",
   "items": [
    {
-    "name": "Kaspersky Plus, 12 мес.",
+    "name": "Kaspersky Plus",
     "qty": 250,
-    "unit": "шт.",
-    "catalogMatch": {
-     "sku": "KL1050RAPFS",
-     "name": "Kaspersky Plus",
-     "priceRub": 1450
-    }
+    "unit": "шт."
    },
    {
     "name": "Kaspersky Secure Mail Gateway",
     "qty": 1,
-    "unit": "шт.",
-    "catalogMatch": {
-     "sku": "KL4713RAPFS",
-     "name": "Kaspersky Secure Mail Gateway",
-     "priceRub": 62000
-    }
+    "unit": "шт."
    }
   ],
   "files": [
@@ -291,42 +283,30 @@
     "name": "Извещение.pdf",
     "url": "https://example.test/files/4/notice.pdf",
     "sizeBytes": 184000
+   },
+   {
+    "name": "Техническое задание.docx",
+    "url": "https://example.test/files/4/tz.docx",
+    "sizeBytes": 64000
    }
   ],
   "comments": [],
-  "notes": {
-   "time_to_submit": "Срок 27.11 в 16:00 МСК, продлевается автоматически на 15 минут"
-  },
-  "decision": {
-   "value": "go",
-   "reason": "Подаём, срок автоматически продлевается на 15 минут",
-   "at": "2026-11-24T10:00:00+03:00",
-   "by": "Юлиана"
-  },
-  "decisionHistory": [
-   {
-    "value": "go",
-    "reason": "Подаём, срок автоматически продлевается на 15 минут",
-    "at": "2026-11-24T10:00:00+03:00",
-    "by": "Юлиана"
-   }
-  ],
-  "quoteDraft": {
-   "lines": [
-    {
-     "name": "Kaspersky Plus, 12 мес.",
-     "qty": 250,
-     "priceRub": 1450
-    },
-    {
-     "name": "Kaspersky Secure Mail Gateway",
-     "qty": 1,
-     "priceRub": 62000
-    }
-   ],
-   "totalRub": 424500,
-   "createdAt": "2026-11-24T10:00:00+03:00"
-  }
+  "_synthetic": [
+   "listings.url",
+   "publishedAt",
+   "files",
+   "offerValidityDays",
+   "quotePrep",
+   "customer",
+   "status",
+   "contractFormat",
+   "hasTechSpec",
+   "simplifiedSubmission",
+   "smbOnly",
+   "softwareSubject",
+   "items.unit",
+   "requiredDeliveryDays"
+  ]
  },
  {
   "id": "tnd-05",
@@ -339,7 +319,7 @@
   ],
   "title": "Лицензии КриптоПро CSP (малая закупка)",
   "customer": {
-   "name": "Заказчик по малым закупкам РТС"
+   "name": "Заказчик (не указан)"
   },
   "nmc": {
    "amountRub": 11100,
@@ -372,12 +352,7 @@
    {
     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
     "qty": 5,
-    "unit": "шт.",
-    "catalogMatch": {
-     "sku": "CP-CSP-50",
-     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
-     "priceRub": 2700
-    }
+    "unit": "шт."
    }
   ],
   "files": [
@@ -387,7 +362,26 @@
     "sizeBytes": 185000
    }
   ],
-  "comments": []
+  "comments": [],
+  "_synthetic": [
+   "listings.url",
+   "publishedAt",
+   "files",
+   "offerValidityDays",
+   "quotePrep",
+   "customer",
+   "deadlineAt",
+   "status",
+   "payment",
+   "contractFormat",
+   "hasTechSpec",
+   "smbOnly",
+   "simplifiedSubmission",
+   "softwareSubject",
+   "items.qty",
+   "requiredDeliveryDays",
+   "deliveryDaysConfirmed"
+  ]
  },
  {
   "id": "tnd-06",
@@ -400,7 +394,7 @@
   ],
   "title": "Право использования КриптоПро CSP (Без НМЦ)",
   "customer": {
-   "name": "Заказчик по торгам Сбербанк-АСТ"
+   "name": "Заказчик (не указан)"
   },
   "nmc": {
    "amountRub": 0,
@@ -422,8 +416,8 @@
   "paymentTerms": null,
   "contractFormat": "unknown",
   "hasTechSpec": true,
-  "smbOnly": false,
-  "simplifiedSubmission": true,
+  "smbOnly": null,
+  "simplifiedSubmission": null,
   "softwareSubject": true,
   "lotNumber": null,
   "offerValidityDays": 30,
@@ -434,12 +428,7 @@
    {
     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
     "qty": 3,
-    "unit": "шт.",
-    "catalogMatch": {
-     "sku": "CP-CSP-50",
-     "name": "КриптоПро CSP 5.0, лицензия на рабочее место",
-     "priceRub": 2700
-    }
+    "unit": "шт."
    }
   ],
   "files": [
@@ -454,7 +443,24 @@
     "sizeBytes": 64000
    }
   ],
-  "comments": []
+  "comments": [],
+  "_synthetic": [
+   "listings.url",
+   "publishedAt",
+   "files",
+   "offerValidityDays",
+   "quotePrep",
+   "customer",
+   "status",
+   "payment",
+   "contractFormat",
+   "hasTechSpec",
+   "smbOnly",
+   "simplifiedSubmission",
+   "softwareSubject",
+   "items.qty",
+   "requiredDeliveryDays"
+  ]
  },
  {
   "id": "tnd-07",

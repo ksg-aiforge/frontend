@@ -19,9 +19,10 @@ export type ListResult = { items: TenderSummary[]; total: number; counters: Coun
 
 export interface TenderApi {
   listTenders(q: ListQuery): Promise<ListResult>;
-  getTender(id: string): Promise<TenderDetail | null>;
-  setDecision(id: string, value: DecisionValue, reason: string): Promise<TenderDetail>;
-  setStatus(id: string, s: TenderStatus): Promise<TenderDetail>;
-  addComment(id: string, text: string, author: string): Promise<TenderDetail>;
+  // `now` is the effective clock (defaults to DEFAULT_NOW); derived fields follow it.
+  getTender(id: string, now?: Date): Promise<TenderDetail | null>;
+  setDecision(id: string, value: DecisionValue, reason: string, now?: Date): Promise<TenderDetail>;
+  setStatus(id: string, s: TenderStatus, now?: Date): Promise<TenderDetail>;
+  addComment(id: string, text: string, author: string, now?: Date): Promise<TenderDetail>;
   resetDemo(): Promise<void>;
 }

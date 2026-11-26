@@ -32,12 +32,14 @@ function raw(over: Partial<RawTender> = {}): RawTender {
   };
 }
 
+const enrich = (r: RawTender, now: Date = DEFAULT_NOW) => enrichMock(r, now);
+
 const verdicts = (t: ReturnType<typeof enrichMock>) =>
   Object.fromEntries(t.scoreConditions.map((c) => [c.code, c.verdict]));
 
 describe('enrichMock', () => {
   it('admits a tender with four confirmed conditions and scores 4 of 5', () => {
-    const t = enrichMock(raw());
+    const t = enrich(raw());
     expect(TenderSchema.safeParse(t).success).toBe(true);
     expect(t.admission.state).toBe('admitted');
     expect(t.admission.conditions).toHaveLength(4);
@@ -58,7 +60,7 @@ describe('enrichMock', () => {
   });
 
   it('excludes when НМЦ is over the limit and leaves the score empty', () => {
-    const t = enrichMock(raw({ nmc: { amountRub: 1_250_000 } }));
+    const t = enrich(raw({ nmc: { amountRub: 1_250_000 } }));
     expect(t.admission.state).toBe('excluded');
     expect(t.admission.reason).toMatch(/НМЦ/);
     expect(t.score).toBeNull();
@@ -66,11 +68,11 @@ describe('enrichMock', () => {
   });
 
   it('keeps exactly 1 000 000 inside the limit', () => {
-    expect(enrichMock(raw({ nmc: { amountRub: 1_000_000 } })).admission.state).toBe('admitted');
+    expect(enrich(raw({ nmc: { amountRub: 1_000_000 } })).admission.state).toBe('admitted');
   });
 
   it('puts a missing НМЦ on review and normalises marketplace zero', () => {
-    const t = enrichMock(raw({ nmc: { amountRub: 0 } }));
+    const t = enrich(raw({ nmc: { amountRub: 0 } }));
     expect(t.nmc).toEqual({ amountRub: null, state: 'absent', vat: 'unknown' });
     expect(t.admission.state).toBe('review');
     expect(t.score).toBeNull();
@@ -78,29 +80,29 @@ describe('enrichMock', () => {
   });
 
   it('excludes SMB-only, non-simplified and closed procedures', () => {
-    expect(enrichMock(raw({ smbOnly: true })).admission.state).toBe('excluded');
-    expect(enrichMock(raw({ simplifiedSubmission: false })).admission.state).toBe('excluded');
-    const closed = enrichMock(raw({ closed: true }));
+    expect(enrich(raw({ smbOnly: true })).admission.state).toBe('excluded');
+    expect(enrich(raw({ simplifiedSubmission: false })).admission.state).toBe('excluded');
+    const closed = enrich(raw({ closed: true }));
     expect(closed.admission.state).toBe('excluded');
     expect(closed.recommendation).toBe('skip');
   });
 
   it('sends unknown conditions to review', () => {
-    expect(enrichMock(raw({ softwareSubject: null })).admission.state).toBe('review');
-    expect(enrichMock(raw({ smbOnly: null })).admission.state).toBe('review');
+    expect(enrich(raw({ softwareSubject: null })).admission.state).toBe('review');
+    expect(enrich(raw({ smbOnly: null })).admission.state).toBe('review');
   });
 
   it('marks time_to_submit no when the deadline is past or tight, unknown without timezone', () => {
-    expect(verdicts(enrichMock(raw({ deadlineAt: '2026-12-01T12:00:00+03:00' }))).time_to_submit).toBe('no');
+    expect(verdicts(enrich(raw({ deadlineAt: '2026-12-01T12:00:00+03:00' }))).time_to_submit).toBe('no');
     expect(
-      verdicts(enrichMock(raw({ deadlineAt: new Date(DEFAULT_NOW.getTime() + 3_600_000).toISOString() })))
+      verdicts(enrich(raw({ deadlineAt: new Date(DEFAULT_NOW.getTime() + 3_600_000).toISOString() })))
         .time_to_submit,
     ).toBe('no');
-    expect(verdicts(enrichMock(raw({ deadlineTzVerified: false }))).time_to_submit).toBe('unknown');
+    expect(verdicts(enrich(raw({ deadlineTzVerified: false }))).time_to_submit).toBe('unknown');
   });
 
   it('derives the remaining verdicts', () => {
-    const t = enrichMock(
+    const t = enrich(
       raw({
         payment: { kind: 'prepay', days: 5 },
         contractFormat: 'customer_template',
@@ -115,14 +117,24 @@ describe('enrichMock', () => {
       no_attached_spec: 'unknown',
       time_to_deliver: 'no',
     });
-    expect(verdicts(enrichMock(raw({ payment: { kind: 'mixed', days: null } }))).prepayment).toBe('unknown');
-    expect(verdicts(enrichMock(raw({ requiredDeliveryDays: null }))).time_to_deliver).toBe('unknown');
+    expect(verdicts(enrich(raw({ payment: { kind: 'mixed', days: null } }))).prepayment).toBe('unknown');
+    expect(verdicts(enrich(raw({ requiredDeliveryDays: null }))).time_to_deliver).toBe('unknown');
   });
 
   it('submit needs score 4+, lower admitted scores need a check', () => {
-    const low = enrichMock(raw({ contractFormat: 'unknown', hasTechSpec: true }));
+    const low = enrich(raw({ contractFormat: 'unknown', hasTechSpec: true }));
     expect(low.admission.state).toBe('admitted');
     expect(low.score).toBeLessThan(4);
     expect(low.recommendation).toBe('check');
+  });
+
+  it('depends on the clock passed in', () => {
+    const r = raw();
+    const a = enrich(r);
+    const later = enrich(r, new Date(DEFAULT_NOW.getTime() + 2 * 86_400_000));
+    expect(verdicts(a).time_to_submit).toBe('yes');
+    expect(verdicts(later).time_to_submit).toBe('no');
+    expect(later.scoreExplanation).not.toBe(a.scoreExplanation);
+    expect(later.risks).toContain('Срок подачи истёк');
   });
 });

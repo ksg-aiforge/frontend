@@ -15,8 +15,8 @@ function toSummary(d: TenderDetail): TenderSummary {
   return summary;
 }
 
-function need(id: string): TenderDetail {
-  const d = getDetail(id);
+function need(id: string, now: Date): TenderDetail {
+  const d = getDetail(id, now);
   if (!d) throw new Error(`Tender not found: ${id}`);
   return d;
 }
@@ -26,7 +26,7 @@ let seq = 0;
 export const mockApi: TenderApi = {
   async listTenders(q: ListQuery): Promise<ListResult> {
     const now = q.now ?? DEFAULT_NOW;
-    const all = allDetails().map(toSummary);
+    const all = allDetails(now).map(toSummary);
     const filtered = applyFilters(all, q.filters, now);
     const sorted = sortTenders(filtered, q.sort, now);
     const start = (Math.max(1, q.page) - 1) * q.pageSize;
@@ -38,12 +38,12 @@ export const mockApi: TenderApi = {
     };
   },
 
-  async getTender(id: string) {
-    return getDetail(id);
+  async getTender(id: string, now: Date = DEFAULT_NOW) {
+    return getDetail(id, now);
   },
 
-  async setDecision(id: string, value: DecisionValue, reason: string) {
-    const d = need(id);
+  async setDecision(id: string, value: DecisionValue, reason: string, now: Date = DEFAULT_NOW) {
+    const d = need(id, now);
     const decision = { value, reason, at: new Date().toISOString(), by: DEMO_USER };
     const next: TenderDetail = {
       ...d,
@@ -55,8 +55,8 @@ export const mockApi: TenderApi = {
     return next;
   },
 
-  async setStatus(id: string, s: TenderStatus) {
-    const d = need(id);
+  async setStatus(id: string, s: TenderStatus, now: Date = DEFAULT_NOW) {
+    const d = need(id, now);
     if (!allowedNextStatuses(d.status).includes(s)) {
       throw new Error(`Transition ${d.status} -> ${s} is not allowed`);
     }
@@ -65,8 +65,8 @@ export const mockApi: TenderApi = {
     return next;
   },
 
-  async addComment(id: string, text: string, author: string) {
-    const d = need(id);
+  async addComment(id: string, text: string, author: string, now: Date = DEFAULT_NOW) {
+    const d = need(id, now);
     const trimmed = text.trim();
     if (!trimmed) throw new Error('Comment is empty');
     const at = new Date().toISOString();

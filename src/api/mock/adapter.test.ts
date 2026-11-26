@@ -144,4 +144,24 @@ describe('mock adapter', () => {
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
     expect((await freshApi().getTender(t.id))?.status).toBe('new');
   });
+
+  it('re-enriches with the effective clock, also for stored records', async () => {
+    const api = freshApi();
+    const id = 'tnd-07';
+    const later = new Date(DEFAULT_NOW.getTime() + 2 * 86_400_000);
+    const at = (await api.getTender(id))!;
+    const atLater = (await api.getTender(id, later))!;
+    const cond = (t: TenderDetail) => t.scoreConditions.find((c) => c.code === 'time_to_submit')?.verdict;
+    expect(cond(at)).toBe('yes');
+    expect(cond(atLater)).toBe('no');
+    expect(atLater.scoreExplanation).not.toBe(at.scoreExplanation);
+    const listed = await api.listTenders({ ...all, now: later });
+    expect(listed.items.find((t) => t.id === id)?.scoreExplanation).toBe(atLater.scoreExplanation);
+
+    await api.setDecision(id, 'later', 'позже');
+    const stored = (await freshApi().getTender(id, later))!;
+    expect(stored.decision?.value).toBe('later');
+    expect(cond(stored)).toBe('no');
+    expect(stored.scoreExplanation).toBe(atLater.scoreExplanation);
+  });
 });

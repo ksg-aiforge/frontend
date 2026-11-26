@@ -1,4 +1,3 @@
-import { DEFAULT_NOW } from '../clock';
 import { mskDateKey, formatRub, MSK } from '@/domain/format';
 import {
   normalizeNmc,
@@ -59,6 +58,8 @@ export type RawTender = Pick<
   /** Overrides for the human note of a condition. */
   notes?: Partial<Record<AdmissionCode | ScoreCode, string>>;
   mock?: boolean;
+  /** Real records only: fields that are NOT from the marketplace (invented for the demo). */
+  _synthetic?: string[];
   decision?: Decision | null;
   decisionHistory?: Decision[];
   items?: Item[];
@@ -294,7 +295,7 @@ function risksOf(raw: RawTender, t: Pick<Tender, 'nmc' | 'admission'>, sc: Score
 }
 
 /** Mock only: derives admission, score, advice and risks from raw facts. */
-export function enrichMock(raw: RawTender, now: Date = DEFAULT_NOW): Tender {
+export function enrichMock(raw: RawTender, now: Date): Tender {
   const nmc = normalizeNmc(raw.nmc);
   const admission = admissionOf(raw, nmc);
   const scoreConditions = scoreConditionsOf(raw, now);
@@ -342,7 +343,7 @@ export function enrichMock(raw: RawTender, now: Date = DEFAULT_NOW): Tender {
   };
 }
 
-export function enrichDetail(raw: RawTender, now: Date = DEFAULT_NOW): TenderDetail {
+export function enrichDetail(raw: RawTender, now: Date): TenderDetail {
   return {
     ...enrichMock(raw, now),
     items: raw.items ?? [],

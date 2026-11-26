@@ -6,7 +6,7 @@ import { enrichDetail, type RawTender } from '@/api/mock/enrich';
 import raw from './tenders.json';
 
 const rows = raw as unknown as RawTender[];
-const details = rows.map((r) => enrichDetail(r));
+const details = rows.map((r) => enrichDetail(r, DEFAULT_NOW));
 const count = (p: (t: (typeof details)[number]) => boolean) => details.filter(p).length;
 
 describe('fixtures', () => {
@@ -83,5 +83,24 @@ describe('fixtures', () => {
       deadlineAt: '2026-11-30T17:01:00+03:00',
     });
     expect(rows.filter((r) => !r.mock)).toHaveLength(6);
+    expect(find('bidzaar', '401-604')?.nmc.state).toBe('absent');
+    expect(find('bidzaar', '401-604')?.admission.state).toBe('review');
+  });
+
+  it('marks the invented fields of every real record', () => {
+    const real = rows.filter((r) => !r.mock);
+    for (const r of real) {
+      expect(Array.isArray(r._synthetic)).toBe(true);
+      expect(r._synthetic!.length).toBeGreaterThan(0);
+    }
+    const bidzaar = real.find((r) => r.listings[0].number === '401-604')!;
+    expect(bidzaar.nmc.amountRub).toBeNull();
+    expect(bidzaar.decision).toBeUndefined();
+    expect(bidzaar.quoteDraft).toBeUndefined();
+    expect(rows.filter((r) => r.mock).every((r) => r._synthetic === undefined)).toBe(true);
+  });
+
+  it('does not leak the marker into enriched records', () => {
+    for (const d of details) expect(d).not.toHaveProperty('_synthetic');
   });
 });
