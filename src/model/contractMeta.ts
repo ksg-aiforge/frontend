@@ -116,6 +116,8 @@ export function schemaPaths(node: JsonSchemaNode, prefix = ''): string[] {
   return [prefix];
 }
 
+// Loosely typed on purpose: the generic signature hits TS2589 against zod 3.25 object types.
+const toJsonSchema = zodToJsonSchema as unknown as (schema: unknown, options: object) => unknown;
 const opts = { $refStrategy: 'none' as const, target: 'jsonSchema7' as const };
-export const buildListSchema = () => zodToJsonSchema(TenderSchema, opts) as JsonSchemaNode;
-export const buildDetailSchema = () => zodToJsonSchema(TenderDetailSchema, opts) as JsonSchemaNode;
+export const buildListSchema = () => toJsonSchema(TenderSchema, opts) as JsonSchemaNode;
+export const buildDetailSchema = () => toJsonSchema(TenderDetailSchema, opts) as JsonSchemaNode;
