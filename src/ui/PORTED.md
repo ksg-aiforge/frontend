@@ -28,6 +28,7 @@ unless a deviation is listed below. Tests and stories were not ported.
 - **Download icon.** Dealmate has no download glyph in its icon set (it uses tabler `IconFileDownload` inline). `assets/icons/icon-download.tsx` is new, same props as the other custom icons (tabler "download" paths).
 - **Table fixes after review.** `DndProvider` is always mounted (the row hook always runs); a click on the grip does not open the row; Enter/Space on a focused row calls `onRowClick`.
 - **Comments drawer (new, Task 4).** Dealmate has no right sliding drawer; `comments-drawer` is built from ported atoms (`IconButton`, `TextArea`, `icon-close`, `icon-comment`, `icon-comment-filled`), tokens, `--dealmate-shadow-modal`, a 56px header and the sidebar's 160ms transition. It imports `features/comments/CommentThread` (ui to features, deliberate: the thread is shared with the card tab).
+- **Document viewer (Task 6).** `document-viewer` and `pdf-document` are verbatim except: the top toolbar is removed (pin, banner `topBannerSlot`, rotate button and rotate memory; those props stay in the interface but are not rendered), the zoom group (− NN% +) moved into the footer after the file select, and `@dealmate/utilities` imports are replaced by `utils/search.ts` (`normalizeSearchText`, `stripParenthesesContent`, `MatchOccurrence`) and `utils/useZoomMemory.ts`. The worker is `public/pdf.worker.min.js` (pdfjs-dist 3.11.174).
 
 ## Files
 
@@ -172,3 +173,7 @@ unless a deviation is listed below. Tests and stories were not ported.
 | `src/ui/assets/images/logo.png`, `logo@2x.png` | `libs/shared-components/src/assets/images/` |
 | `src/ui/utils/fileSize.ts` | `libs/utilities/src/common/fileSize.ts` |
 | `src/ui/assets/icons/icon-download.tsx` | (new, not in Dealmate; see Deviations) |
+| `src/ui/document-viewer/document-viewer.tsx`, `.module.css`, `index.ts` | `libs/shared-components/src/lib/document-viewer/*` (see Deviations) |
+| `src/ui/pdf-document/pdf-document.tsx`, `.module.css`, `index.ts` | `libs/shared-components/src/lib/pdf-document/*` |
+| `src/ui/utils/useZoomMemory.ts` | `libs/utilities/src/hooks/useZoomMemory.ts` |
+| `src/ui/utils/search.ts` | `libs/utilities/src/common/rule-match-search.ts` (three helpers) |
