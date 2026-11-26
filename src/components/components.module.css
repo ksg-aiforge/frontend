@@ -1,0 +1,98 @@
+.priority {
+  display: inline-block;
+  min-width: 40px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-weight: 300;
+  font-size: var(--mantine-font-size-sm);
+  text-align: center;
+  cursor: default;
+}
+.priority[data-priority='high'] {
+  background: var(--tag-high-bg);
+  color: var(--tag-high-text);
+}
+.priority[data-priority='medium'] {
+  background: var(--tag-medium-bg);
+  color: var(--tag-medium-text);
+}
+.priority[data-priority='low'] {
+  background: var(--tag-low-bg);
+  color: var(--tag-low-text);
+}
+.priority[data-priority='pending'] {
+  background: var(--tag-pending-bg);
+  color: var(--tag-pending-text);
+}
+
+.deadline {
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.deadline[data-urgency='burning'] .left,
+.deadline[data-urgency='expired'] .left {
+  color: var(--tag-high-text);
+  font-weight: 600;
+}
+.deadline[data-urgency='warning'] .left {
+  color: var(--tag-medium-text);
+  font-weight: 600;
+}
+.left,
+.note {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--color-ink-muted);
+}
+
+.noNmc {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--tag-medium-bg);
+  color: var(--tag-medium-text);
+  font-size: var(--mantine-font-size-xs);
+}
+.unverified {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--tag-medium-bg);
+  color: var(--tag-medium-text);
+  font-size: var(--mantine-font-size-xs);
+  cursor: help;
+}
+
+.marks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--mantine-font-size-xs);
+}
+.mark {
+  display: inline-block;
+  width: 14px;
+  font-weight: 700;
+}
+.mark[data-verdict='yes'] {
+  color: #7fd36e;
+}
+.mark[data-verdict='no'] {
+  color: #ff9d8f;
+}
+.mark[data-verdict='unknown'] {
+  color: #c9c9c2;
+}
+.explanation {
+  margin-top: 6px;
+  max-width: 280px;
+  white-space: normal;
+}
+
+.badge {
+  font-size: var(--mantine-font-size-xs);
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--tag-pending-bg);
+  color: var(--tag-pending-text);
+  white-space: nowrap;
+}
