@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api';
+import { mskDateKey } from '@/domain/format';
 import { isProposalComplete } from '@/domain/proposal';
 import { useNow } from '@/hooks/useNow';
 import type {
@@ -24,17 +25,18 @@ export interface UseProposalDraftOptions {
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-const pad = (n: number) => String(n).padStart(2, '0');
+/** Calendar day (YYYY-MM-DD) in Moscow time on the effective (demo) clock. */
+export const todayMsk = (now: Date): string => mskDateKey(now);
 
-/** Delivery date from the tender's delivery term (days from today); null when the term is unknown. */
+/** Delivery date: today (Moscow, demo clock) plus the tender's delivery term; null when the term is unknown. */
 export function deliveryDateFromTender(
   tender: Pick<TenderDetail, 'requiredDeliveryDays'>,
-  today: Date,
+  now: Date,
 ): string | null {
   const days = tender.requiredDeliveryDays;
   if (days === null || !Number.isFinite(days) || days < 0) return null;
-  const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + days);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const [y, m, d] = todayMsk(now).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
 /** The row a catalogue item makes: name, price and VAT rate come from the catalogue. */
@@ -55,9 +57,9 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
   const systemDraft = useCallback(
     (): ProposalDraft => ({
       ...system,
-      deliveryDate: system.deliveryDate ?? deliveryDateFromTender(tender, new Date()),
+      deliveryDate: system.deliveryDate ?? deliveryDateFromTender(tender, now),
     }),
-    [system, tender],
+    [system, tender, now],
   );
 
   const [draft, setDraft] = useState<ProposalDraft>(() => initialSaved ?? systemDraft());
@@ -75,6 +77,14 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
     setState(tender.proposal.saved ? 'saved' : 'clean');
     setError(null);
   }, [tender, systemDraft]);
+
+  // The `?now=` clock arrives after mount: an untouched draft follows it.
+  const lastNow = useRef(now.getTime());
+  useEffect(() => {
+    if (lastNow.current === now.getTime()) return;
+    lastNow.current = now.getTime();
+    if (stateRef.current === 'clean') setDraft(systemDraft());
+  }, [now, systemDraft]);
 
   const mounted = useRef(true);
   useEffect(() => {

@@ -53,12 +53,18 @@ describe('useProposalDraft', () => {
   });
 
   it('prefills the delivery date from the tender delivery term when the system has none', () => {
-    expect(deliveryDateFromTender({ requiredDeliveryDays: 10 }, new Date(2026, 10, 26))).toBe('2026-12-06');
-    expect(deliveryDateFromTender({ requiredDeliveryDays: null }, new Date(2026, 10, 26))).toBeNull();
+    expect(deliveryDateFromTender({ requiredDeliveryDays: 10 }, new Date('2026-12-02T09:00:00+03:00'))).toBe('2026-12-12');
+    expect(deliveryDateFromTender({ requiredDeliveryDays: null }, new Date('2026-12-02T09:00:00+03:00'))).toBeNull();
     const { result } = setup(
       tenderWith({ system: { ...system, deliveryDate: null } }, { requiredDeliveryDays: 5 }),
     );
-    expect(result.current.draft.deliveryDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // Demo clock is 2 December 2026 (Moscow): today + 5 days, never in the past.
+    expect(result.current.draft.deliveryDate).toBe('2026-12-07');
+  });
+
+  it('computes the delivery day in Moscow time: 23:30 UTC is already the next Moscow day', () => {
+    expect(deliveryDateFromTender({ requiredDeliveryDays: 0 }, new Date('2026-12-01T23:30:00Z'))).toBe('2026-12-02');
+    expect(deliveryDateFromTender({ requiredDeliveryDays: 3 }, new Date('2026-12-30T22:00:00Z'))).toBe('2027-01-03');
   });
 
   it('walks clean -> dirty -> generating -> saved -> dirty', async () => {
