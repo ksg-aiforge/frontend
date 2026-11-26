@@ -1,17 +1,28 @@
 import { applyFilters } from '@/domain/filters';
-import { counters } from '@/domain/counters';
 import { sortTenders } from '@/domain/queue';
+import { isProposalComplete } from '@/domain/proposal';
 import { allowedNextStatuses, nextStatusOnDecision } from '@/domain/status';
-import { SOURCES, type DecisionValue, type TenderDetail, type TenderStatus, type TenderSummary } from '@/model/tender';
+import {
+  ProposalDraftSchema,
+  SOURCES,
+  type Comment,
+  type DecisionValue,
+  type Proposal,
+  type ProposalDraft,
+  type TenderDetail,
+  type TenderStatus,
+  type TenderSummary,
+} from '@/model/tender';
 import { DEFAULT_NOW } from '../clock';
 import type { ListQuery, ListResult, TenderApi } from '../types';
-import { allDetails, getDetail, resetStore, saveDetail } from './store';
+import { CATALOG } from './enrich';
+import { allDetails, getDetail, resetStore, saveDetail, withDerived } from './store';
 
 const DEMO_USER = 'Менеджер';
 
 function toSummary(d: TenderDetail): TenderSummary {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { items, files, comments, decisionHistory, quoteDraft, ...summary } = d;
+  const { items, files, comments, decisionHistory, proposal, ...summary } = d;
   return summary;
 }
 
@@ -21,24 +32,28 @@ function need(id: string, now: Date): TenderDetail {
   return d;
 }
 
+/** Derives the summary fields, persists the record and returns what a client would read next. */
+function commit(next: TenderDetail): TenderDetail {
+  const d = withDerived(next);
+  saveDetail(d);
+  return d;
+}
+
 let seq = 0;
 
 export const mockApi: TenderApi = {
   async listTenders(q: ListQuery): Promise<ListResult> {
     const now = q.now ?? DEFAULT_NOW;
     const all = allDetails(now).map(toSummary);
-    const filtered = applyFilters(all, q.filters, now);
+    const filtered = applyFilters(all, q.filters);
     const sorted = sortTenders(filtered, q.sort, now);
     const start = (Math.max(1, q.page) - 1) * q.pageSize;
     return {
       items: sorted.slice(start, start + q.pageSize),
       total: sorted.length,
-      // Counters describe what the quick filters will show inside the requested admission tab;
-      // other filters (text, source, ...) do not change them.
       updatedAt: now.toISOString(),
       // The mock never fails a source.
       sources: SOURCES.map((source) => ({ source, ok: true })),
-      counters: counters(q.filters.admission ? applyFilters(all, { admission: q.filters.admission }, now) : all, now),
     };
   },
 
@@ -53,10 +68,9 @@ export const mockApi: TenderApi = {
       ...d,
       decision,
       decisionHistory: [...d.decisionHistory, decision],
-      status: nextStatusOnDecision(d.status, value, !!d.quoteDraft),
+      status: nextStatusOnDecision(d.status, value, d.proposal.saved !== null),
     };
-    saveDetail(next);
-    return next;
+    return commit(next);
   },
 
   async setStatus(id: string, s: TenderStatus, now: Date = DEFAULT_NOW) {
@@ -65,8 +79,7 @@ export const mockApi: TenderApi = {
       throw new Error(`Transition ${d.status} -> ${s} is not allowed`);
     }
     const next = { ...d, status: s };
-    saveDetail(next);
-    return next;
+    return commit(next);
   },
 
   async addComment(id: string, text: string, author: string, now: Date = DEFAULT_NOW) {
@@ -76,8 +89,28 @@ export const mockApi: TenderApi = {
     const at = new Date().toISOString();
     const comment = { id: `c-${Date.now().toString(36)}-${seq++}`, author, at, text: trimmed };
     const next = { ...d, comments: [...d.comments, comment] };
-    saveDetail(next);
-    return next;
+    return commit(next);
+  },
+
+  async listComments(id: string, now: Date = DEFAULT_NOW): Promise<Comment[]> {
+    return need(id, now).comments;
+  },
+
+  async getProposal(id: string, now: Date = DEFAULT_NOW): Promise<Proposal> {
+    return need(id, now).proposal;
+  },
+
+  async saveProposal(id: string, draft: ProposalDraft, now: Date = DEFAULT_NOW): Promise<Proposal> {
+    const d = need(id, now);
+    const checked = ProposalDraftSchema.parse(draft);
+    if (!isProposalComplete(checked)) throw new Error('Proposal is incomplete');
+    // Stamped with the demo clock, so the contract examples stay reproducible.
+    const saved = { ...checked, savedAt: now.toISOString() };
+    return commit({ ...d, proposal: { system: d.proposal.system, saved } }).proposal;
+  },
+
+  async listCatalog() {
+    return CATALOG;
   },
 
   async resetDemo() {

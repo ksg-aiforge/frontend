@@ -27,7 +27,16 @@ beforeEach(async () => {
 const withDraft = (id: string) =>
   saveDetail({
     ...getDetail(id, DEFAULT_NOW)!,
-    quoteDraft: { lines: [{ name: 'Лицензия', qty: 1, priceRub: 100 }], totalRub: 100, createdAt: '2026-12-01T10:00:00+03:00' },
+    proposal: {
+      system: getDetail(id, DEFAULT_NOW)!.proposal.system,
+      saved: {
+        rows: [{ id: 'r1', sku: 'S1', name: 'Лицензия', qty: 1, priceRub: 100, vatRate: 22 }],
+        payment: 'prepay',
+        deliveryDate: '2026-12-10',
+        validUntil: '2026-12-31',
+        savedAt: '2026-12-01T10:00:00+03:00',
+      },
+    },
   });
 
 describe('tender card page', () => {
@@ -167,8 +176,13 @@ describe('tender card page', () => {
     };
 
     it('keeps the saved list state', async () => {
-      window.sessionStorage.setItem(KEY, 'tab=review&sort=score%3Adesc&page=2');
-      await waitFor(async () => expect(await backHref()).toBe('/tenders?tab=review&sort=score%3Adesc&page=2'));
+      window.sessionStorage.setItem(KEY, 'admission=review&sort=score%3Adesc&page=2');
+      await waitFor(async () => expect(await backHref()).toBe('/tenders?admission=review&sort=score%3Adesc&page=2'));
+    });
+
+    it('rewrites a legacy tab= link as admission=', async () => {
+      window.sessionStorage.setItem(KEY, 'tab=review&quick=burning');
+      expect(await backHref()).toBe('/tenders?admission=review');
     });
 
     it.each([[null], [''], ['%%%garbage'], ['{"a":1}']])('is /tenders for saved value %p', async (v) => {

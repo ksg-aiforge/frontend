@@ -1,4 +1,6 @@
 import { mskDateKey, formatRub, MSK } from '@/domain/format';
+import { STANDARD_VAT_RATE, systemProposal } from '@/domain/proposal';
+import catalogJson from '@/fixtures/catalog.json';
 import {
   normalizeNmc,
   type Admission,
@@ -7,11 +9,22 @@ import {
   type FileRef,
   type Item,
   type Nmc,
-  type QuoteDraft,
+  type CatalogItem,
+  type Proposal,
   type ScoreCondition,
   type Tender,
   type TenderDetail,
 } from '@/model/tender';
+
+/** Mock catalogue (src/fixtures/catalog.json, marked `_mock`). */
+export const CATALOG: CatalogItem[] = (catalogJson as { items: CatalogItem[] }).items;
+
+/** The КП draft of the first fixture version: priced lines without article or VAT rate. */
+type RawQuoteDraft = {
+  lines: { name: string; qty: number; priceRub: number }[];
+  totalRub: number;
+  createdAt: string;
+};
 
 /** Prototype limit for НМЦ, inclusive (robot spec, section 3). */
 export const NMC_LIMIT_RUB = 1_000_000;
@@ -65,7 +78,7 @@ export type RawTender = Pick<
   items?: Item[];
   files?: FileRef[];
   comments?: Comment[];
-  quoteDraft?: QuoteDraft;
+  quoteDraft?: RawQuoteDraft;
 };
 
 const tri = (v: boolean | null, yesWhen: boolean): Verdict =>
@@ -343,8 +356,30 @@ export function enrichMock(raw: RawTender, now: Date): Tender {
     hasTechSpec: raw.hasTechSpec,
     smbOnly: raw.smbOnly,
     simplifiedSubmission: raw.simplifiedSubmission,
+    commentsCount: raw.comments?.length ?? 0,
+    offerRub: null,
     ...(raw.mock ? { mock: true } : {}),
   };
+}
+
+/** Fixture `quoteDraft` becomes the system proposal; otherwise it is built from the matched items. */
+function proposalOf(raw: RawTender): Proposal {
+  const items = raw.items ?? [];
+  const built = systemProposal({ id: raw.id, items, payment: raw.payment }, CATALOG);
+  if (!raw.quoteDraft) return { system: built, saved: null };
+  const bySku = new Map(CATALOG.map((c) => [c.sku, c]));
+  const rows = raw.quoteDraft.lines.map((l, i) => {
+    const sku = items.find((it) => it.name === l.name)?.catalogMatch?.sku ?? '';
+    return {
+      id: `${raw.id}-${i}`,
+      sku,
+      name: l.name,
+      qty: l.qty,
+      priceRub: l.priceRub,
+      vatRate: bySku.get(sku)?.vatRate ?? STANDARD_VAT_RATE,
+    };
+  });
+  return { system: { ...built, rows }, saved: null };
 }
 
 export function enrichDetail(raw: RawTender, now: Date): TenderDetail {
@@ -354,6 +389,6 @@ export function enrichDetail(raw: RawTender, now: Date): TenderDetail {
     files: raw.files ?? [],
     comments: raw.comments ?? [],
     decisionHistory: raw.decisionHistory ?? (raw.decision ? [raw.decision] : []),
-    ...(raw.quoteDraft ? { quoteDraft: raw.quoteDraft } : {}),
+    proposal: proposalOf(raw),
   };
 }

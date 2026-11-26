@@ -27,12 +27,26 @@ async function main() {
   writeFileSync(join(out, 'tender-list-item.schema.json'), json(wrap('TenderListItem', buildListSchema())));
 
   // Fixtures come from the mock API at the demo clock; admission, score and advice are enriched.
-  const list = await mockApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 10000, now: DEFAULT_NOW });
-  list.items.forEach((t) => TenderSchema.parse(t));
-  writeFileSync(
-    join(fixturesDir, 'list-response.json'),
-    json({ ...list, items: list.items.slice(0, 8), total: list.total }),
+  const query = { filters: {}, sort: null, page: 1, pageSize: 10000, now: DEFAULT_NOW };
+  const before = await mockApi.listTenders(query);
+  // One admitted tender gets a saved КП, so the examples show `proposal.saved` and `offerRub`.
+  const withRows = (
+    await Promise.all(
+      before.items.filter((t) => t.admission.state === 'admitted').map((t) => mockApi.getTender(t.id, DEFAULT_NOW)),
+    )
+  ).find((d) => d && d.proposal.system.rows.length > 0);
+  if (!withRows) throw new Error('No admitted fixture with КП rows');
+  await mockApi.saveProposal(
+    withRows.id,
+    { ...withRows.proposal.system, payment: 'postpay', deliveryDate: '2026-12-20', validUntil: '2026-12-31' },
+    DEFAULT_NOW,
   );
+  const list = await mockApi.listTenders(query);
+  list.items.forEach((t) => TenderSchema.parse(t));
+  const sample = list.items.slice(0, 8);
+  const offered = list.items.find((t) => t.id === withRows.id)!;
+  if (!sample.includes(offered)) sample[sample.length - 1] = offered;
+  writeFileSync(join(fixturesDir, 'list-response.json'), json({ ...list, items: sample, total: list.total }));
 
   const raws = rawFixtures as unknown as { id: string; _synthetic?: string[] }[];
   const loaded = await Promise.all(list.items.map((t) => mockApi.getTender(t.id, DEFAULT_NOW)));
@@ -43,7 +57,7 @@ async function main() {
     return [name, d] as const;
   };
   const chosen = [
-    choose('admitted-with-quote', (d) => d.admission.state === 'admitted' && !!d.quoteDraft),
+    choose('admitted-with-proposal', (d) => d.proposal.saved !== null),
     choose('review-nmc-unverified', (d) => d.admission.state === 'review' && d.nmc.state === 'unverified'),
     choose('excluded', (d) => d.admission.state === 'excluded'),
     choose('lot', (d) => d.lotNumber !== null),

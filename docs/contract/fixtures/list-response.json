@@ -98,6 +98,8 @@
       "hasTechSpec": false,
       "smbOnly": false,
       "simplifiedSubmission": true,
+      "commentsCount": 0,
+      "offerRub": 197400,
       "mock": true
     },
     {
@@ -198,6 +200,8 @@
       "hasTechSpec": false,
       "smbOnly": false,
       "simplifiedSubmission": true,
+      "commentsCount": 0,
+      "offerRub": null,
       "mock": true
     },
     {
@@ -303,6 +307,8 @@
       "hasTechSpec": false,
       "smbOnly": false,
       "simplifiedSubmission": true,
+      "commentsCount": 0,
+      "offerRub": null,
       "mock": true
     },
     {
@@ -403,6 +409,8 @@
       "hasTechSpec": false,
       "smbOnly": false,
       "simplifiedSubmission": true,
+      "commentsCount": 0,
+      "offerRub": null,
       "mock": true
     },
     {
@@ -510,6 +518,8 @@
       "hasTechSpec": false,
       "smbOnly": false,
       "simplifiedSubmission": true,
+      "commentsCount": 0,
+      "offerRub": null,
       "mock": true
     },
     {
@@ -612,6 +622,8 @@
       "hasTechSpec": false,
       "smbOnly": false,
       "simplifiedSubmission": true,
+      "commentsCount": 0,
+      "offerRub": null,
       "mock": true
     },
     {
@@ -710,7 +722,9 @@
       "contractFormat": "by_invoice",
       "hasTechSpec": false,
       "smbOnly": false,
-      "simplifiedSubmission": true
+      "simplifiedSubmission": true,
+      "commentsCount": 0,
+      "offerRub": null
     },
     {
       "id": "tnd-25",
@@ -816,6 +830,8 @@
       "hasTechSpec": false,
       "smbOnly": false,
       "simplifiedSubmission": true,
+      "commentsCount": 0,
+      "offerRub": null,
       "mock": true
     }
   ],
@@ -854,10 +870,5 @@
       "source": "fabrikant",
       "ok": true
     }
-  ],
-  "counters": {
-    "newToday": 5,
-    "burning": 5,
-    "quotesFinalReview": 3
-  }
+  ]
 }

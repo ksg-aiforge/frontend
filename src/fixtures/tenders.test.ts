@@ -1,12 +1,14 @@
 import { TenderDetailSchema, TenderSchema, SOURCES } from '@/model/tender';
 import { urgencyOf } from '@/domain/urgency';
-import { isBurning } from '@/domain/counters';
 import { DEFAULT_NOW } from '@/api/clock';
 import { enrichDetail, type RawTender } from '@/api/mock/enrich';
 import raw from './tenders.json';
 
 const rows = raw as unknown as RawTender[];
 const details = rows.map((r) => enrichDetail(r, DEFAULT_NOW));
+const ACTIVE = ['new', 'review', 'quote_ready'];
+const isBurning = (t: (typeof details)[number], now: Date) =>
+  ACTIVE.includes(t.status) && urgencyOf(t.deadlineAt, now).level === 'burning';
 const count = (p: (t: (typeof details)[number]) => boolean) => details.filter(p).length;
 
 describe('fixtures', () => {

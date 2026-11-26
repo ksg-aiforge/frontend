@@ -30,6 +30,8 @@ export function makeTender(over: Partial<Tender> = {}): Tender {
     hasTechSpec: null,
     smbOnly: null,
     simplifiedSubmission: null,
+    commentsCount: 0,
+    offerRub: null,
     ...over,
   };
 }
@@ -41,6 +43,7 @@ export function makeDetail(over: Partial<TenderDetail> = {}): TenderDetail {
     files: [],
     comments: [],
     decisionHistory: [],
+    proposal: { system: { rows: [], payment: null, deliveryDate: null, validUntil: null }, saved: null },
     ...over,
   };
 }

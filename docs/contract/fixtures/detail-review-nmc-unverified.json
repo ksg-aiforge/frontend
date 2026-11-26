@@ -101,6 +101,8 @@
   "hasTechSpec": true,
   "smbOnly": false,
   "simplifiedSubmission": true,
+  "commentsCount": 0,
+  "offerRub": null,
   "mock": true,
   "items": [
     {
@@ -127,5 +129,23 @@
     }
   ],
   "comments": [],
-  "decisionHistory": []
+  "decisionHistory": [],
+  "proposal": {
+    "system": {
+      "rows": [
+        {
+          "id": "tnd-30-0",
+          "sku": "LBW-BC-12M",
+          "name": "Dr.Web Desktop Security Suite, 1 ПК на 12 мес.",
+          "qty": 60,
+          "priceRub": 1150,
+          "vatRate": 0
+        }
+      ],
+      "payment": "prepay",
+      "deliveryDate": null,
+      "validUntil": null
+    },
+    "saved": null
+  }
 }

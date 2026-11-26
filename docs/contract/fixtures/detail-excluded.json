@@ -105,6 +105,8 @@
   "hasTechSpec": false,
   "smbOnly": false,
   "simplifiedSubmission": true,
+  "commentsCount": 0,
+  "offerRub": null,
   "mock": true,
   "items": [
     {
@@ -133,5 +135,23 @@
       "at": "2026-11-29T09:00:00+03:00",
       "by": "Юлиана"
     }
-  ]
+  ],
+  "proposal": {
+    "system": {
+      "rows": [
+        {
+          "id": "tnd-35-0",
+          "sku": "KL4863RAPFS",
+          "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
+          "qty": 500,
+          "priceRub": 3290,
+          "vatRate": 0
+        }
+      ],
+      "payment": "postpay",
+      "deliveryDate": null,
+      "validUntil": null
+    },
+    "saved": null
+  }
 }

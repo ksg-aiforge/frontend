@@ -11,5 +11,9 @@ export const httpApi: TenderApi = {
   setDecision: async () => notImplemented(),
   setStatus: async () => notImplemented(),
   addComment: async () => notImplemented(),
+  listComments: async () => notImplemented(),
+  getProposal: async () => notImplemented(),
+  saveProposal: async () => notImplemented(),
+  listCatalog: async () => notImplemented(),
   resetDemo: async () => notImplemented(),
 };

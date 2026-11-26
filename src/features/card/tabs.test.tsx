@@ -119,7 +119,7 @@ describe('FilesTab', () => {
             { name: 'ТЗ.docx', url: 'https://example.test/tz.docx', sizeBytes: 2048, parsed: true },
             { name: 'Скан.pdf', url: 'https://example.test/scan.pdf' },
           ],
-          quoteDraft: { lines: [{ name: 'Лицензия', qty: 2, priceRub: 100 }], totalRub: 200, createdAt: '2026-12-01T10:00:00+03:00' },
+          proposal: { system: { rows: [], payment: null, deliveryDate: null, validUntil: null }, saved: { rows: [{ id: 'r1', sku: 'S1', name: 'Лицензия', qty: 2, priceRub: 100, vatRate: 22 }], payment: 'prepay', deliveryDate: '2026-12-10', validUntil: '2026-12-31', savedAt: '2026-12-01T10:00:00+03:00' } },
         })}
       />,
     );

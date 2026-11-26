@@ -6,4 +6,4 @@ import type { TenderApi } from './types';
 export const isMockApi = !process.env.NEXT_PUBLIC_API_URL;
 export const api: TenderApi = isMockApi ? mockApi : httpApi;
 export { DEFAULT_NOW, getNow } from './clock';
-export type { Counters, ListQuery, ListResult, SourceStatus, TenderApi } from './types';
+export type { ListQuery, ListResult, SourceStatus, TenderApi } from './types';

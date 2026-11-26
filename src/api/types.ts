@@ -1,9 +1,16 @@
-import type { counters } from '@/domain/counters';
 import type { Filters } from '@/domain/filters';
 import type { SortKey } from '@/domain/queue';
-import type { DecisionValue, Source, TenderDetail, TenderStatus, TenderSummary } from '@/model/tender';
-
-export type Counters = ReturnType<typeof counters>;
+import type {
+  CatalogItem,
+  Comment,
+  DecisionValue,
+  Proposal,
+  ProposalDraft,
+  Source,
+  TenderDetail,
+  TenderStatus,
+  TenderSummary,
+} from '@/model/tender';
 
 export type ListQuery = {
   filters: Filters;
@@ -11,7 +18,7 @@ export type ListQuery = {
   /** 1-based. */
   page: number;
   pageSize: number;
-  /** Clock for urgency, quick filters and queue order; defaults to DEFAULT_NOW. */
+  /** Clock for urgency, urgency and queue order; defaults to DEFAULT_NOW. */
   now?: Date;
 };
 
@@ -21,7 +28,6 @@ export type SourceStatus = { source: Source; ok: boolean; error?: string };
 export type ListResult = {
   items: TenderSummary[];
   total: number;
-  counters: Counters;
   /** When the data was last refreshed (ISO 8601, any offset). */
   updatedAt: string;
   sources: SourceStatus[];
@@ -34,5 +40,10 @@ export interface TenderApi {
   setDecision(id: string, value: DecisionValue, reason: string, now?: Date): Promise<TenderDetail>;
   setStatus(id: string, s: TenderStatus, now?: Date): Promise<TenderDetail>;
   addComment(id: string, text: string, author: string, now?: Date): Promise<TenderDetail>;
+  listComments(id: string, now?: Date): Promise<Comment[]>;
+  getProposal(id: string, now?: Date): Promise<Proposal>;
+  /** Stores the manager's КП; the backend rejects an incomplete draft (see isProposalComplete). */
+  saveProposal(id: string, draft: ProposalDraft, now?: Date): Promise<Proposal>;
+  listCatalog(): Promise<CatalogItem[]>;
   resetDemo(): Promise<void>;
 }

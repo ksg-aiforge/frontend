@@ -1,5 +1,6 @@
 import { Anchor } from '@mantine/core';
 import { formatMsk, formatRub } from '@/domain/format';
+import { proposalTotals } from '@/domain/proposal';
 import { ru } from '@/i18n/ru';
 import type { TenderDetail } from '@/model/tender';
 import { isHttpUrl } from '@/domain/url';
@@ -31,18 +32,18 @@ export function FilesTab({ tender: t }: { tender: TenderDetail }) {
         </ul>
       )}
       <h3 className={classes.section}>{f.quoteDraft}</h3>
-      {t.quoteDraft ? (
+      {t.proposal.saved ? (
         <div>
-          <div className={classes.note}>{formatMsk(t.quoteDraft.createdAt, true)}</div>
+          <div className={classes.note}>{formatMsk(t.proposal.saved.savedAt, true)}</div>
           <ul className={classes.list}>
-            {t.quoteDraft.lines.map((l, i) => (
-              <li key={i}>
-                {l.name} — {l.qty} × {formatRub(l.priceRub, 'known')}
+            {t.proposal.saved.rows.map((r) => (
+              <li key={r.id}>
+                {r.name} — {r.qty} × {formatRub(r.priceRub, 'known')}
               </li>
             ))}
           </ul>
           <p>
-            {f.quoteTotal}: {formatRub(t.quoteDraft.totalRub, 'known')}
+            {f.quoteTotal}: {formatRub(proposalTotals(t.proposal.saved.rows).totalRub, 'known')}
           </p>
         </div>
       ) : (

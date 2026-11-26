@@ -1,3 +1,4 @@
+import { offerRubOf } from '@/domain/proposal';
 import { TenderDetailSchema, type TenderDetail } from '@/model/tender';
 import { enrichDetail, type RawTender } from './enrich';
 import rawFixtures from '@/fixtures/tenders.json';
@@ -8,9 +9,12 @@ const raws: RawTender[] = rawFixtures as unknown as RawTender[];
 const rawById = new Map(raws.map((r) => [r.id, r]));
 
 /** Fields a user can change; everything else is derived from the raw fixture and the clock. */
-type Saved = Pick<TenderDetail, 'id' | 'status' | 'decision' | 'decisionHistory' | 'comments'> & {
-  quoteDraft?: TenderDetail['quoteDraft'];
-};
+type Saved = Pick<TenderDetail, 'id' | 'status' | 'decision' | 'decisionHistory' | 'comments' | 'proposal'>;
+
+/** Values derived from user-changed fields: the comment count and the saved КП total. */
+export function withDerived(d: TenderDetail): TenderDetail {
+  return { ...d, commentsCount: d.comments.length, offerRub: offerRubOf(d.proposal) };
+}
 
 const storage = (): Storage | null => {
   try {
@@ -45,7 +49,7 @@ function pickSaved(d: TenderDetail): Saved {
     decision: d.decision,
     decisionHistory: d.decisionHistory,
     comments: d.comments,
-    ...(d.quoteDraft ? { quoteDraft: d.quoteDraft } : {}),
+    proposal: d.proposal,
   };
 }
 
@@ -57,7 +61,10 @@ const ensure = () => (persisted ??= readOverrides());
 function compose(raw: RawTender, now: Date): TenderDetail {
   const base = enrichDetail(raw, now);
   const stored = ensure()[raw.id];
-  return stored ? { ...base, ...pickSaved(stored) } : base;
+  if (!stored) return base;
+  const saved = pickSaved(stored);
+  // The system proposal always follows the fixture; only the manager's saved КП is persisted.
+  return withDerived({ ...base, ...saved, proposal: { system: base.proposal.system, saved: saved.proposal.saved } });
 }
 
 export function allDetails(now: Date): TenderDetail[] {
