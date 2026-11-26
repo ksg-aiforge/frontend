@@ -32,7 +32,7 @@ export function DecisionControls({ tender }: { tender: TenderDetail }) {
   return (
     <div className={classes.decision}>
       <div className={classes.decisionRow}>
-        <span className={classes.decisionState} data-testid="decision-state">
+        <span className={classes.decisionState} data-testid="decision-state" title={current?.reason || undefined}>
           {cardText.analysis.decision}:{' '}
           {current ? `${DECISION_LABEL[current.value]}${current.reason ? ` · ${current.reason}` : ''}` : cardText.analysis.noDecision}
         </span>

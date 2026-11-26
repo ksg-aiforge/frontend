@@ -27,6 +27,7 @@ export const cardText = {
     risks: 'Риски',
     recommendation: 'Рекомендация',
     matched: 'Подобрано в каталоге',
+    matchedCount: (n: number) => `${n} поз.`,
     noMatched: 'совпадений нет',
     decision: 'Решение',
     noDecision: 'не принято',

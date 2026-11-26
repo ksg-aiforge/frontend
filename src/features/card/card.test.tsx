@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { makeDetail } from '@/test/factory';
 import { renderThemed as renderUi } from '@/test/renderThemed';
 import { CardTitle } from './CardHeaderParts';
@@ -74,12 +75,24 @@ describe('AnalysisBlock', () => {
     expect(screen.getByTestId('score-digit')).toHaveTextContent('2/5');
     expect(screen.getAllByTestId('score-mark').map((m) => m.getAttribute('data-verdict'))).toEqual(['yes', 'no', 'unknown']);
     expect(screen.getAllByTestId('admission-mark').map((m) => m.getAttribute('data-verdict'))).toEqual(['yes', 'no']);
-    expect(screen.getByText('Нужна проверка предмета')).toBeInTheDocument();
-    expect(screen.getByText('Два из пяти условий выполнены')).toBeInTheDocument();
-    expect(screen.getByText(/Договор заказчика/)).toBeInTheDocument();
+    expect(screen.getByText(/Нужна проверка предмета/)).toBeInTheDocument();
     const marks = [...screen.getAllByTestId('admission-mark'), ...screen.getAllByTestId('score-mark')];
     expect(marks.every((m) => m.getAttribute('aria-hidden') === 'true')).toBe(true);
-    expect(within(screen.getByTestId('matched-items')).getByText(/K-1/)).toBeInTheDocument();
+    expect(screen.getByTestId('matched-line')).toHaveTextContent('Подобрано в каталоге: 1 поз.');
+  });
+
+  it('keeps the long score explanation and condition notes in tooltips', async () => {
+    renderUi(<AnalysisBlock tender={t} />);
+    await userEvent.hover(screen.getByTestId('score-digit'));
+    expect(await screen.findByText('Два из пяти условий выполнены')).toBeInTheDocument();
+    await userEvent.hover(screen.getAllByTestId('score-mark')[1].closest('li')!);
+    expect(await screen.findByText('Договор заказчика')).toBeInTheDocument();
+  });
+
+  it('lists the matched items in a tooltip on the collapsed line', async () => {
+    renderUi(<AnalysisBlock tender={t} />);
+    await userEvent.hover(screen.getByTestId('matched-line'));
+    expect(await screen.findByText(/K-1 · Kaspersky/)).toBeInTheDocument();
   });
 
   it('shows a muted dash for a missing score', () => {

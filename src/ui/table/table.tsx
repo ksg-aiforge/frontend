@@ -49,6 +49,8 @@ export interface TableProps<T> {
   /** Controlled server-side sort: the column id and direction shown in the header. */
   sort?: { id: string; dir: 'asc' | 'desc' } | null;
   onSort?: (columnId: string) => void;
+  /** Minimal table width in px: a narrower container scrolls horizontally inside the table instead of squeezing columns. */
+  minWidth?: number;
 }
 
 /** Index the dragged row ends up at when dropped before/after `target`. */
@@ -133,6 +135,7 @@ export function Table<T>({
   loading,
   sort,
   onSort,
+  minWidth,
 }: TableProps<T>) {
   const table = useReactTable({ columns, data, getRowId, getCoreRowModel: getCoreRowModel() });
   const rows = table.getRowModel().rows;
@@ -147,7 +150,7 @@ export function Table<T>({
           withRowBorders={false}
           verticalSpacing="md"
           data-density={density}
-          style={{ width: 'calc(100% - 1px)' }}
+          style={{ width: 'calc(100% - 1px)', minWidth }}
         >
           <MantineTable.Thead className={classes.tableHeader}>
             <MantineTable.Tr>
@@ -200,8 +203,9 @@ export function Table<T>({
                             : flexRender(header.column.columnDef.header, header.getContext())}
                         </Text>
                       </Box>
+                      {/* The arrow sits outside the label's flow: it must not take width from short headers. */}
                       {sortable && (
-                        <span className={headerClasses.sortIconContainer}>
+                        <span className={headerClasses.sortIconContainer} style={{ position: 'absolute', left: '100%', marginLeft: 2 }}>
                           {active === 'desc' ? (
                             <IconArrowDown size={12} stroke={2} className={cx(headerClasses.sortIcon, headerClasses.visible)} />
                           ) : (

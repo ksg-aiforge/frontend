@@ -82,6 +82,7 @@ function SkuCell({
       size="sm"
       searchable
       aria-label={p.columns.sku}
+      styles={{ root: { width: '100%', minWidth: 0 } }}
       placeholder={p.skuPlaceholder}
       data={data}
       value={row.sku || null}
@@ -113,6 +114,9 @@ function SkuCell({
   );
 }
 
+/** grip 22 + sku 96 + name (min 190) + qty 56 + price 92 + sum 100 + VAT 84. */
+const TABLE_MIN_WIDTH = 22 + 96 + 190 + 56 + 92 + 100 + 84;
+
 export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
   const { draft, state, canSave, error } = ctl;
   const { data: catalog = [] } = useCatalog();
@@ -125,7 +129,7 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
       {
         id: 'sku',
         header: p.columns.sku,
-        meta: { width: 110 },
+        meta: { width: 96 },
         cell: ({ row }) => (
           <SkuCell
             row={row.original}
@@ -146,7 +150,7 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
       {
         id: 'qty',
         header: p.columns.qty,
-        meta: { width: 64, alignRight: true },
+        meta: { width: 56, alignRight: true },
         cell: ({ row }) => (
           <NumberCell
             integer
@@ -159,7 +163,7 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
       {
         id: 'price',
         header: p.columns.price,
-        meta: { width: 110, alignRight: true },
+        meta: { width: 92, alignRight: true },
         cell: ({ row }) => (
           <NumberCell
             label={p.columns.price}
@@ -171,13 +175,13 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
       {
         id: 'sum',
         header: p.columns.sum,
-        meta: { width: 104, alignRight: true },
+        meta: { width: 100, alignRight: true },
         cell: ({ row }) => <span className={classes.readonly}>{formatAmount(rowSum(row.original))}</span>,
       },
       {
         id: 'vat',
         header: p.columns.vat,
-        meta: { width: 110, alignRight: true },
+        meta: { width: 84, alignRight: true },
         cell: ({ row }) => (
           <span className={classes.readonly}>{formatVat(row.original.vatRate, rowVat(row.original))}</span>
         ),
@@ -194,6 +198,7 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
           columns={columns}
           data={draft.rows}
           getRowId={(r) => r.id}
+          minWidth={TABLE_MIN_WIDTH}
           reorderRow={locked ? undefined : ctl.moveRow}
           totalsRow={{
             label: p.total,
