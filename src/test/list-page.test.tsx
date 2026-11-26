@@ -23,6 +23,7 @@ beforeEach(async () => {
   replace.mockClear();
   mockRouter.query = {};
   window.history.pushState({}, '', '/');
+  window.sessionStorage.clear();
   await api.resetDemo();
 });
 
@@ -189,5 +190,12 @@ describe('tenders list page', () => {
     await userEvent.click(reset);
     await waitFor(() => expect(spy).toHaveBeenCalled());
     spy.mockRestore();
+  });
+
+  it('saves its query string in sessionStorage after a state change', async () => {
+    renderUi(<TendersPage />);
+    await waitFor(() => expect(rowsOf().length).toBeGreaterThan(0));
+    await userEvent.click(screen.getByRole('tab', { name: /На проверке/ }));
+    await waitFor(() => expect(window.sessionStorage.getItem('aiforge.list.query.v1')).toBe('tab=review'));
   });
 });

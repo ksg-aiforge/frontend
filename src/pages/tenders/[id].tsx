@@ -9,6 +9,7 @@ import { FilesTab } from '@/features/card/FilesTab';
 import { OverviewTab } from '@/features/card/OverviewTab';
 import { SidePanel } from '@/features/card/SidePanel';
 import classes from '@/features/card/card.module.css';
+import { useListHref } from '@/hooks/useListHref';
 import { useNow } from '@/hooks/useNow';
 import { useTender } from '@/hooks/useTender';
 import { ru } from '@/i18n/ru';
@@ -16,6 +17,7 @@ import { ru } from '@/i18n/ru';
 function CardView({ id }: { id: string }) {
   const now = useNow();
   const { data, isError, refetch } = useTender(id);
+  const listHref = useListHref();
 
   if (isError) {
     return (
@@ -32,7 +34,7 @@ function CardView({ id }: { id: string }) {
     return (
       <div style={{ padding: 16 }}>
         <div>{ru.card.notFound}</div>
-        <Anchor component={Link} href="/tenders">
+        <Anchor component={Link} href={listHref}>
           {ru.card.back}
         </Anchor>
       </div>

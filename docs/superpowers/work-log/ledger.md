@@ -71,3 +71,6 @@ Ruling: expired tender rule — deadline passed and status not in {submitted,won
 Ruling: demo-data marker = page-level banner on list+card plus a 'демо' badge for mock:true rows; no new contract field. Cost if wrong: real records with synthetic parts only covered by the banner.
 Final fix wave: commits 0e2cb83..fb92c55 (11); concerns: real fixtures now 'excluded' at mock clock 02.12 (deadlines 26-30.11 passed); @mantine/dates also removed; known=>amount>0 not in JSON Schema (doc says backend enforces)
 Final re-review: all 9 addressed; residual Important: card 'Назад к списку' links go to bare /tenders and drop list state (browser Back works). Ruling: parked (no second fix wave); owner informed; 2-line fix available. Cost if wrong: presenter loses filters when using the in-app link.
+
+## Late fix
+Card "Назад к списку" links (CardHeader and not-found state) now return to `/tenders?<saved list query>`: the list page stores its serialized state in sessionStorage (`aiforge.list.query.v1`), the card reads it after mount and re-parses it before use; fixes the parked residual from the final re-review (in-app link dropped tab/filters/sort/page).

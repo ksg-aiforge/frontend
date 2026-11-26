@@ -97,3 +97,28 @@ export function mergeQuery(current: ParsedUrlQuery, s: ListState): ParsedUrlQuer
   const rest = Object.fromEntries(Object.entries(current).filter(([k]) => !KEYS.includes(k)));
   return { ...rest, ...serializeListState(s) };
 }
+
+/** sessionStorage key under which the list page keeps its query for the card's back links. */
+export const LIST_QUERY_KEY = 'aiforge.list.query.v1';
+
+/** Remembers the list's serialized state; storage may be missing or blocked, then this is a no-op. */
+export function saveListQuery(s: ListState): void {
+  try {
+    window.sessionStorage.setItem(LIST_QUERY_KEY, new URLSearchParams(serializeListState(s)).toString());
+  } catch {
+    /* storage unavailable: the back link just falls back to the plain list */
+  }
+}
+
+/** `/tenders` plus the saved state. The saved text is parsed and re-serialized, never reused as is. */
+export function savedListHref(): string {
+  try {
+    const raw = window.sessionStorage.getItem(LIST_QUERY_KEY) ?? '';
+    const q = new URLSearchParams(
+      serializeListState(parseListState(Object.fromEntries(new URLSearchParams(raw.slice(0, 2000))))),
+    ).toString();
+    return q ? `/tenders?${q}` : '/tenders';
+  } catch {
+    return '/tenders';
+  }
+}

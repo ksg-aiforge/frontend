@@ -3,15 +3,17 @@ import { Anchor, Title } from '@mantine/core';
 import { DemoBadge } from '@/components/DemoNotice';
 import { SourceBadge } from '@/components/SourceBadge';
 import { StatusTag } from '@/components/StatusTag';
+import { useListHref } from '@/hooks/useListHref';
 import { ru } from '@/i18n/ru';
 import type { TenderDetail } from '@/model/tender';
 import { isHttpUrl } from '@/domain/url';
 import classes from './card.module.css';
 
 export function CardHeader({ tender }: { tender: TenderDetail }) {
+  const listHref = useListHref();
   return (
     <header>
-      <Anchor component={Link} href="/tenders" size="sm">
+      <Anchor component={Link} href={listHref} size="sm">
         {ru.card.back}
       </Anchor>
       <Title order={1} size="h2" mt="xs" className={classes.title} data-testid="card-title">

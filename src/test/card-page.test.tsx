@@ -19,6 +19,7 @@ const open = (id: string) => {
 
 beforeEach(async () => {
   window.history.pushState({}, '', '/');
+  window.sessionStorage.clear();
   await api.resetDemo();
 });
 
@@ -153,5 +154,35 @@ describe('tender card page', () => {
     open('tnd-12');
     await userEvent.click(await screen.findByRole('tab', { name: 'Файлы' }));
     expect(screen.getByText('Черновик КП ещё не подготовлен')).toBeInTheDocument();
+  });
+
+  describe('back link', () => {
+    const KEY = 'aiforge.list.query.v1';
+    const backHref = async () => {
+      const all = await api.listTenders({ filters: {}, sort: null, page: 1, pageSize: 1000, now: DEFAULT_NOW });
+      open(all.items[0].id);
+      await screen.findByTestId('card-title');
+      return screen.getByRole('link', { name: 'Назад к списку' }).getAttribute('href');
+    };
+
+    it('keeps the saved list state', async () => {
+      window.sessionStorage.setItem(KEY, 'tab=review&sort=score%3Adesc&page=2');
+      await waitFor(async () => expect(await backHref()).toBe('/tenders?tab=review&sort=score%3Adesc&page=2'));
+    });
+
+    it.each([[null], [''], ['%%%garbage'], ['{"a":1}']])('is /tenders for saved value %p', async (v) => {
+      if (v !== null) window.sessionStorage.setItem(KEY, v);
+      expect(await backHref()).toBe('/tenders');
+    });
+
+    it.each([['//evil.test'], ['javascript:alert(1)'], ['?tab=<script>'], ['/\\evil.test'], ['tab=review#x=//evil.test']])(
+      'never leaves /tenders for hostile saved value %p',
+      async (v) => {
+        window.sessionStorage.setItem(KEY, v);
+        const href = (await backHref())!;
+        expect(href).toMatch(/^\/tenders(\?[A-Za-z0-9_.~%=&-]*)?$/);
+        expect(href).not.toMatch(/script|evil|javascript/);
+      },
+    );
   });
 });

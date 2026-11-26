@@ -8,7 +8,7 @@ import { DemoNotice } from '@/components/DemoNotice';
 import { Counters } from '@/features/list/Counters';
 import { downloadCsv, fetchAllCsv } from '@/features/list/csv';
 import { FilterBar } from '@/features/list/FilterBar';
-import { DEFAULT_LIST_STATE, mergeQuery, parseListState, type ListState, type Tab } from '@/features/list/urlState';
+import { DEFAULT_LIST_STATE, mergeQuery, parseListState, saveListQuery, type ListState, type Tab } from '@/features/list/urlState';
 import { TenderTable } from '@/features/list/TenderTable';
 import { useNow } from '@/hooks/useNow';
 import { useResetDemo } from '@/hooks/useTender';
@@ -36,6 +36,7 @@ export default function TendersPage() {
 
   useEffect(() => {
     if (!hydrated) return;
+    saveListQuery(state);
     const query = mergeQuery(router.query, state);
     if (JSON.stringify(query) === JSON.stringify(router.query)) return;
     router.replace({ pathname: router.pathname, query }, undefined, { shallow: true });
