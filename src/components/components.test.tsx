@@ -5,7 +5,6 @@ import { renderUi } from '@/test/render';
 import { normalizeNmc } from '@/model/tender';
 import { DeadlineCell } from './DeadlineCell';
 import { NmcCell } from './NmcCell';
-import { PriorityTag } from './PriorityTag';
 import { SourceBadge } from './SourceBadge';
 import { StatusTag } from './StatusTag';
 
@@ -66,38 +65,6 @@ describe('NmcCell', () => {
     const q = screen.getByText('?');
     await userEvent.hover(q);
     expect(await screen.findByText(/НМЦ не подтверждена/)).toBeInTheDocument();
-  });
-});
-
-describe('PriorityTag', () => {
-  it('shows "4/5" and a tooltip with the five conditions and the explanation', async () => {
-    const t = makeTender({
-      score: 4,
-      scoreConditions: [
-        { code: 'prepayment', verdict: 'yes' },
-        { code: 'by_invoice', verdict: 'yes' },
-        { code: 'no_attached_spec', verdict: 'no' },
-        { code: 'time_to_submit', verdict: 'yes' },
-        { code: 'time_to_deliver', verdict: 'unknown' },
-      ],
-      scoreExplanation: 'Почти идеально',
-    });
-    renderUi(<PriorityTag score={t.score} conditions={t.scoreConditions} explanation={t.scoreExplanation} />);
-    const tag = screen.getByText('4/5');
-    expect(tag).toHaveAttribute('data-priority', 'high');
-    await userEvent.hover(tag);
-    expect(await screen.findByText('Предоплата')).toBeInTheDocument();
-    expect(screen.getByText('Без приложенного ТЗ')).toBeInTheDocument();
-    expect(screen.getByText('Успеваем поставить')).toBeInTheDocument();
-    expect(screen.getByText('Почти идеально')).toBeInTheDocument();
-    expect(screen.getAllByTestId('score-mark').map((m) => m.getAttribute('data-verdict'))).toEqual(
-      ['yes', 'yes', 'no', 'yes', 'unknown'],
-    );
-  });
-
-  it('shows a pending plaque for a null score', () => {
-    renderUi(<PriorityTag score={null} conditions={[]} explanation="" />);
-    expect(screen.getByText('—')).toHaveAttribute('data-priority', 'pending');
   });
 });
 

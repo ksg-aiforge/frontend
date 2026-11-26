@@ -1,37 +1,55 @@
 import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
-import { Alert, Button, Group, Pagination, Tabs, Text, Title } from '@mantine/core';
+import { Alert, Pagination } from '@mantine/core';
+import { IconPlus } from '@tabler/icons-react';
+import { api, isMockApi } from '@/api';
 import type { Filters } from '@/domain/filters';
-import type { SortKey } from '@/domain/queue';
-import { isMockApi } from '@/api';
-import type { Admission } from '@/model/tender';
-import { DemoNotice } from '@/components/DemoNotice';
-import { downloadCsv, fetchAllCsv } from '@/features/list/csv';
-import { FilterBar } from '@/features/list/FilterBar';
-import { DEFAULT_LIST_STATE, mergeQuery, parseListState, saveListQuery, type ListState } from '@/features/list/urlState';
-import { TenderTable } from '@/features/list/TenderTable';
-import { CommonLayout } from '@/ui/common-layout';
-import { ScrollBody } from '@/ui/common-layout/scroll-body';
-import { useNow } from '@/hooks/useNow';
-import { useResetDemo } from '@/hooks/useTender';
-import { useTenders } from '@/hooks/useTenders';
 import { formatMsk } from '@/domain/format';
+import type { SortKey } from '@/domain/queue';
+import { AddRequestModal } from '@/features/list/AddRequestModal';
+import { buildTableColumns, LIST_COLUMNS, ListColumnContext, SORT_KEY_BY_COLUMN } from '@/features/list/columns';
+import { ListFilters } from '@/features/list/ListFilters';
+import { DEFAULT_LIST_STATE, mergeQuery, parseListState, saveListQuery, serializeListState, type ListState } from '@/features/list/urlState';
+import { exportTendersXlsx } from '@/features/export/xlsx';
+import { useNow } from '@/hooks/useNow';
+import { useResetDemo, useStatus } from '@/hooks/useTender';
+import { useTenders } from '@/hooks/useTenders';
 import { ru, SOURCE_LABEL } from '@/i18n/ru';
+import type { TenderStatus, TenderSummary } from '@/model/tender';
+import { IconDownload } from '@/ui/assets/icons';
+import { Button } from '@/ui/button';
+import { CommentsDrawer } from '@/ui/comments-drawer';
+import { CommonLayout } from '@/ui/common-layout';
+import { ListHeader } from '@/ui/list-header';
+import { useNotifications } from '@/ui/notification';
+import { ResetFiltersButton } from '@/ui/reset-filters-button';
+import { Table } from '@/ui/table';
+import classes from '@/features/list/list.module.css';
 
 const PAGE_SIZE = 50;
+const EXPORT_PAGE_SIZE = 10000;
 const DESC_FIRST: SortKey[] = ['score', 'nmc', 'published'];
+const COLUMN_BY_SORT_KEY = Object.fromEntries(Object.entries(SORT_KEY_BY_COLUMN).map(([id, key]) => [key, id]));
+
+/** Everything except the default admission is an active filter (sort and page are not filters). */
+const hasActiveFilters = (filters: Filters) => Object.keys(serializeListState({ ...DEFAULT_LIST_STATE, filters })).length > 0;
 
 export function TendersPage() {
   const router = useRouter();
   const now = useNow();
   const reset = useResetDemo();
+  const statusMutation = useStatus();
+  const { showNotification } = useNotifications();
   // Filters (admission included), sort and page live in the URL query so Back from the card restores the list.
   const [state, setState] = useState<ListState>(DEFAULT_LIST_STATE);
   const [hydrated, setHydrated] = useState(false);
   const { filters, sort, page } = state;
-  // Round-1 tabs mirror a single admission value; Task 3 replaces them with a column filter.
-  const tab = filters.admission?.length === 1 ? filters.admission[0] : null;
+  const [addOpen, setAddOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [pendingStatus, setPendingStatus] = useState<Record<string, TenderStatus>>({});
+  const [commentsOpenId, setCommentsOpenId] = useState<string | null>(null);
+  const [commentsLastId, setCommentsLastId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!router.isReady || hydrated) return;
@@ -48,22 +66,25 @@ export function TendersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, hydrated]);
 
+  // `?reset=1` brings the demo data back to the fixtures (the button for it is gone from the page).
+  const resetDone = useRef(false);
+  useEffect(() => {
+    if (!hydrated || resetDone.current || router.query.reset !== '1' || !isMockApi) return;
+    resetDone.current = true;
+    reset.mutateAsync().finally(() => {
+      const { reset: _drop, ...rest } = router.query;
+      router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, router.query.reset]);
+
   const query = { filters, sort, page, pageSize: PAGE_SIZE };
   const { data, isError, refetch } = useTenders(query, hydrated);
-  const [exporting, setExporting] = useState(false);
 
-  // Exports every row of the current tab, filters and sort, not only the visible page.
-  const exportAll = async () => {
-    setExporting(true);
-    try {
-      downloadCsv(await fetchAllCsv({ ...query, now }));
-    } finally {
-      setExporting(false);
-    }
-  };
-
-  // Header click cycles: first direction, opposite direction, back to the default queue order.
-  const onSort = (key: SortKey) => {
+  const onSort = useCallback((columnId: string) => {
+    const key = SORT_KEY_BY_COLUMN[columnId];
+    if (!key) return;
+    // Header click cycles: first direction, opposite direction, back to the default queue order.
     const first = DESC_FIRST.includes(key) ? 'desc' : 'asc';
     setState((st) => ({
       ...st,
@@ -75,79 +96,131 @@ export function TendersPage() {
             ? { key, dir: first === 'asc' ? 'desc' : 'asc' }
             : null,
     }));
-  };
+  }, []);
 
   const changeFilters = (f: Filters) => setState((st) => ({ ...st, filters: f, page: 1 }));
+  const resetFilters = () => setState((st) => ({ ...st, filters: DEFAULT_LIST_STATE.filters, page: 1 }));
+
+  // Optimistic: the new status shows at once; a failure restores the old one and says so.
+  const changeStatus = useCallback(
+    (id: string, status: TenderStatus) => {
+      setPendingStatus((p) => ({ ...p, [id]: status }));
+      statusMutation
+        .mutateAsync({ id, status })
+        .catch(() => showNotification({ type: 'error', message: ru.list.statusChangeFailed }))
+        .finally(() =>
+          setPendingStatus((p) => {
+            const { [id]: _done, ...rest } = p;
+            return rest;
+          }),
+        );
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [statusMutation.mutateAsync],
+  );
+
+  const toggleComments = useCallback((id: string) => {
+    setCommentsLastId(id);
+    setCommentsOpenId((cur) => (cur === id ? null : id));
+  }, []);
+
+  const columns = useMemo(() => buildTableColumns(), []);
+  const cellContext = useMemo(
+    () => ({ now, pendingStatus, commentsOpenId, onStatusChange: changeStatus, onToggleComments: toggleComments }),
+    [now, pendingStatus, commentsOpenId, changeStatus, toggleComments],
+  );
+
+  // Exports every row of the current filters and sort (all pages), with the columns and values the table shows.
+  const exportAll = async () => {
+    setExporting(true);
+    try {
+      const all = await api.listTenders({ ...query, page: 1, pageSize: EXPORT_PAGE_SIZE, now });
+      await exportTendersXlsx<TenderSummary>(
+        all.items,
+        LIST_COLUMNS.map((c) => ({ header: c.header, text: c.text, width: c.id === 'title' ? 48 : c.id === 'customer' ? 30 : 18 })),
+        now,
+      );
+    } catch {
+      showNotification({ type: 'error', message: ru.list.exportError });
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const failedSources = data?.sources.filter((s) => !s.ok) ?? [];
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
     <CommonLayout bleed>
-      <ScrollBody>
-    <Group align="stretch" gap="md" p="md" style={{ flexDirection: 'column', alignItems: 'stretch', minWidth: 0 }}>
-      <DemoNotice />
-      <Group justify="space-between">
-        <Group gap="sm" align="baseline">
-          <Title order={1}>{ru.list.title}</Title>
-          {data && <Text c="dimmed">{data.total}</Text>}
-        </Group>
-        <Group gap="xs">
-          <Button
-            variant="default"
-            disabled={!data}
-            loading={exporting}
-            onClick={exportAll}
-          >
-            {ru.list.exportCsv}
-          </Button>
-          {isMockApi && (
-            <Button variant="default" loading={reset.isLoading} onClick={() => reset.mutate()}>
-              {ru.list.resetDemo}
+      <ListHeader
+        title={ru.list.title}
+        count={data?.total}
+        countForms={ru.list.titleForms}
+        reset={
+          <>
+            {data && (
+              <span className={classes.updated}>
+                {ru.list.updatedAt} {formatMsk(data.updatedAt, true)}
+              </span>
+            )}
+            <ResetFiltersButton visible={hasActiveFilters(filters)} label={ru.list.resetFilters} onReset={resetFilters} />
+          </>
+        }
+        actions={
+          <>
+            <Button kind="secondary" disabled={!data} loading={exporting} onClick={exportAll} leftSection={<IconDownload width={14} height={14} />}>
+              {ru.list.export}
             </Button>
-          )}
-        </Group>
-      </Group>
-
-      {data && (
-        <Text size="xs" c="dimmed">
-          {ru.list.updatedAt} {formatMsk(data.updatedAt, true)}
-        </Text>
-      )}
+            <Button leftSection={<IconPlus size={14} stroke={2} />} onClick={() => setAddOpen(true)}>
+              {ru.list.add}
+            </Button>
+          </>
+        }
+      />
+      <ListFilters value={filters} onChange={changeFilters} />
       {failedSources.length > 0 && (
-        <Alert variant="light" color="red" py={6} role="alert">
+        <Alert variant="light" color="red" py={6} role="alert" className={classes.alert}>
           {ru.list.sourcesFailed(failedSources.map((s) => SOURCE_LABEL[s.source]).join(', '))}
         </Alert>
       )}
-
-      <Tabs
-        value={tab}
-        onChange={(v) =>
-          setState((st) => ({ ...st, filters: { ...st.filters, admission: [v as Admission['state']] }, page: 1 }))
-        }
-      >
-        <Tabs.List>
-          <Tabs.Tab value="admitted">{ru.list.tabs.admitted}</Tabs.Tab>
-          <Tabs.Tab value="review">{ru.list.tabs.review}</Tabs.Tab>
-          <Tabs.Tab value="excluded">{ru.list.tabs.excluded}</Tabs.Tab>
-        </Tabs.List>
-      </Tabs>
-
-      <FilterBar value={filters} onChange={changeFilters} />
-
-      <TenderTable
-        items={data?.items ?? []}
-        now={now}
-        sort={sort}
-        onSort={onSort}
-        onOpen={(id) => router.push(`/tenders/${id}`)}
-        state={data ? 'ready' : isError ? 'error' : 'loading'}
-        onRetry={() => refetch()}
-      />
-
-      {pages > 1 && <Pagination total={pages} value={page} onChange={(p) => setState((st) => ({ ...st, page: p }))} />}
-    </Group>
-      </ScrollBody>
+      {isError && !data ? (
+        <div className={classes.stateBox}>
+          <div>{ru.list.error}</div>
+          <Button kind="secondary" mt="xs" onClick={() => refetch()}>
+            {ru.list.retry}
+          </Button>
+        </div>
+      ) : (
+        <div className={classes.tableWrap}>
+          <ListColumnContext.Provider value={cellContext}>
+          <Table<TenderSummary>
+            columns={columns}
+            data={data?.items ?? []}
+            getRowId={(t) => t.id}
+            density="compact"
+            loading={!data}
+            emptyText={ru.list.empty}
+            onRowClick={(t) => router.push(`/tenders/${t.id}`)}
+            sort={sort ? { id: COLUMN_BY_SORT_KEY[sort.key] ?? sort.key, dir: sort.dir } : null}
+            onSort={onSort}
+          />
+          </ListColumnContext.Provider>
+        </div>
+      )}
+      {pages > 1 && (
+        <div className={classes.pagination}>
+          <Pagination total={pages} value={page} onChange={(p) => setState((st) => ({ ...st, page: p }))} />
+        </div>
+      )}
+      {(commentsOpenId ?? commentsLastId) && (
+        <CommentsDrawer
+          tenderId={(commentsOpenId ?? commentsLastId)!}
+          opened={commentsOpenId !== null}
+          onClose={() => setCommentsOpenId(null)}
+          ignoreOutsideSelector="[data-comments-button]"
+        />
+      )}
+      <AddRequestModal opened={addOpen} onClose={() => setAddOpen(false)} />
     </CommonLayout>
   );
 }

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ThemeProvider } from '@/ui/theme-provider';
 import { TendersPage } from '@/pages/tenders';
 
 jest.mock('next/router', () => ({
@@ -12,9 +12,9 @@ describe('tenders page smoke', () => {
   it('renders the list title', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <MantineProvider>
+        <ThemeProvider>
           <TendersPage />
-        </MantineProvider>
+        </ThemeProvider>
       </QueryClientProvider>,
     );
     expect(screen.getByRole('heading', { name: ru.list.title })).toBeInTheDocument();

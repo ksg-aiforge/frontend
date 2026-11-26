@@ -96,3 +96,13 @@ describe('list URL state', () => {
     expect(merged).toEqual({ now: '2026-12-03T00:00:00Z', page: '2' });
   });
 });
+
+describe('list state and foreign query params', () => {
+  it('keeps ?reset=1 and ?now= through a state change (the page strips reset itself)', () => {
+    expect(mergeQuery({ reset: '1', now: '2026-12-01' }, DEFAULT_LIST_STATE)).toEqual({ reset: '1', now: '2026-12-01' });
+  });
+  it('keeps «Все» (no admission) as admission=all and the default as no param', () => {
+    expect(serializeListState({ ...DEFAULT_LIST_STATE, filters: {} })).toEqual({ admission: 'all' });
+    expect(serializeListState(DEFAULT_LIST_STATE)).toEqual({});
+  });
+});
