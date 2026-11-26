@@ -71,7 +71,7 @@ describe('tender card page', () => {
     expect(within(info).getByText(d.customer.name)).toBeInTheDocument();
     const analysis = screen.getByTestId('analysis-block');
     expect(within(analysis).getByRole('heading', { name: 'Анализ' })).toBeInTheDocument();
-    expect(within(analysis).getByTestId('score-digit')).toHaveTextContent(d.score === null ? '—' : `${d.score}/5`);
+    expect(within(analysis).getByTestId('score-digit')).toHaveTextContent(d.score === null ? '—' : String(d.score));
     expect(within(analysis).getAllByTestId('score-mark').length).toBe(d.scoreConditions.length);
     expect(within(analysis).getAllByTestId('admission-mark').length).toBe(d.admission.conditions.length);
   });
@@ -104,6 +104,16 @@ describe('tender card page', () => {
       fireEvent.click(screen.getByRole('option', { name: 'В архиве', hidden: true }));
       await waitFor(() => expect(input).toHaveValue('В архиве'));
       await waitFor(async () => expect((await api.getTender('tnd-12', DEFAULT_NOW))!.status).toBe('archived'));
+    });
+
+    it('is read-only for a final status, as in the list', async () => {
+      const real = await api.getTender('tnd-12', DEFAULT_NOW);
+      const spy = jest.spyOn(api, 'getTender').mockResolvedValue({ ...real!, status: 'won' });
+      open('tnd-12');
+      const input = await statusInput();
+      expect(input).toHaveValue('Выиграна');
+      expect(input).toBeDisabled();
+      spy.mockRestore();
     });
 
     it('rolls back and notifies when the API fails', async () => {

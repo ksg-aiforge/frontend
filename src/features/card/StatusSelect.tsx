@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { statusOptions } from '@/domain/status';
+import { isTerminalStatus, statusOptions } from '@/domain/status';
 import { useStatus } from '@/hooks/useTender';
 import { STATUS_LABEL } from '@/i18n/ru';
 import type { TenderStatus } from '@/model/tender';
@@ -16,6 +16,7 @@ export function StatusSelect({ tenderId, status }: { tenderId: string; status: T
   const { showNotification } = useNotifications();
   const [pending, setPending] = useState<TenderStatus | null>(null);
   const options = statusOptions(status);
+  const readOnly = isTerminalStatus(status) || options.length <= 1;
 
   const onChange = (value: string | null) => {
     const next = options.find((s) => s === value);
@@ -42,7 +43,7 @@ export function StatusSelect({ tenderId, status }: { tenderId: string; status: T
         data={options.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
         value={pending ?? status}
         onChange={onChange}
-        disabled={options.length <= 1}
+        disabled={readOnly}
         withErrorText={false}
         styles={{ input: { height: 36, minHeight: 36, fontSize: 13.5, paddingInlineEnd: 28 } }}
       />
