@@ -1,4 +1,5 @@
 import { createTheme } from '@mantine/core';
+import classes from './tabs.module.css';
 
 const FONT_FAMILY = "'Onest Variable', Onest, system-ui, sans-serif";
 
@@ -22,14 +23,7 @@ export const theme = createTheme({
   },
   components: {
     Tabs: {
-      styles: {
-        list: { gap: 4, flexWrap: 'nowrap' },
-        tab: {
-          fontWeight: 700,
-          borderBottom: 'var(--tab-underline-thickness) solid transparent',
-          borderRadius: 0,
-        },
-      },
+      classNames: { list: classes.list, tab: classes.tab },
     },
     Anchor: {
       defaultProps: { underline: 'always' },
