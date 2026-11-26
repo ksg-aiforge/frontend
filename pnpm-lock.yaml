@@ -5,6 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 dependencies:
+  '@fontsource-variable/onest':
+    specifier: ^5.3.1
+    version: 5.3.1
   '@mantine/core':
     specifier: ^8.3.9
     version: 8.3.18(@mantine/hooks@8.3.18)(@types/react@18.3.32)(react-dom@18.2.0)(react@18.2.0)
@@ -675,6 +678,10 @@ packages:
 
   /@floating-ui/utils@0.2.12:
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+    dev: false
+
+  /@fontsource-variable/onest@5.3.1:
+    resolution: {integrity: sha512-xaaw6G4HDB2/RczsWLD/2bnib4ykmQlTlBUN3GOEOiyErilZukQWVJG95h9zwAy0i8KY+QzDa+COPfqhI72Acw==}
     dev: false
 
   /@istanbuljs/load-nyc-config@1.1.0:
