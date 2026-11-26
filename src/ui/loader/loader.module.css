@@ -1,0 +1,24 @@
+.root {
+  position: relative;
+
+  /* Тоньше дефолтного овала Mantine (там border-width = размер / 8). */
+  &::after {
+    border-width: calc(var(--loader-size) / 14);
+  }
+
+  /* Трек: полное бледное кольцо под крутящейся дугой (если задан trackColor). */
+  &[data-track]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border-width: calc(var(--loader-size) / 14);
+    border-style: solid;
+    border-color: var(--loader-track-color, transparent);
+  }
+
+  /* При наличии трека крутится только одна цветная дуга сверху. */
+  &[data-track]::after {
+    border-color: var(--loader-color) transparent transparent transparent;
+  }
+}

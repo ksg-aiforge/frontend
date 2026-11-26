@@ -1,0 +1,36 @@
+.root {
+  width: 100%;
+  /* padding: 8px 0; */
+}
+
+.row {
+  /* padding: 4px 0; */
+  /* min-height: 24px; */
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mantine-color-dark-2);
+  flex-shrink: 0;
+  width: 20px;
+}
+
+.text {
+  flex: 1;
+  cursor: text;
+  user-select: none;
+  font-size: var(--mantine-font-size-sm);
+  line-height: var(--mantine-line-height-sm);
+  color: var(--mantine-color-dark-9);
+  padding: 2px 4px;
+  overflow: hidden;
+  padding-top: 3px;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background-color: var(--mantine-color-gray-1);
+  }
+}

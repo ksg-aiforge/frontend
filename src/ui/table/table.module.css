@@ -1,0 +1,125 @@
+/*
+ * Скроллбары живут в системе координат самого контейнера (absolute), а не
+ * координат вьюпорта: рядом с таблицей может стоять сайдбар или другой блок
+ * (например, панель документа в деталке спеки), и старая привязка к вьюпорту,
+ * посчитанная когда-то от старого хедера, в такой раскладке «уезжала» из
+ * контейнера. Абсолютный режим (раньше — только .contained) стал единственным.
+ */
+.ScrollContainer {
+  border: 1px solid var(--mantine-color-line-3);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-surface-0);
+  /*
+   * До C3 (ревью 16.09) ушко DnD жило за левым краем таблицы (-25px), и это
+   * поле было clip-path/margin-трюком, чтобы его не резало overflow:hidden.
+   * Жёлоб переехал внутрь первой колонки (row.module.css, .dndGrip) — обычный
+   * overflow: hidden снова корректно клипует контент по скруглённой рамке.
+   */
+  overflow: hidden;
+
+  :global(.mantine-ScrollArea-viewport) {
+    padding-bottom: 0 !important;
+  }
+
+  :global(.mantine-ScrollArea-scrollbar) {
+    display: flex;
+    justify-content: center;
+  }
+
+  :global(.mantine-ScrollArea-scrollbar[data-orientation='vertical']) {
+    position: absolute !important;
+    top: 2px;
+    right: 2px;
+    bottom: 2px;
+    width: 12px;
+  }
+
+  :global(.mantine-ScrollArea-scrollbar[data-orientation='horizontal']) {
+    position: absolute !important;
+    left: 2px;
+    right: 2px;
+    bottom: 2px;
+    height: 12px;
+  }
+
+  :global(.mantine-ScrollArea-thumb) {
+    background-color: var(--mantine-color-grey-3);
+  }
+}
+
+/* режим стал единственным (редизайн 13.09), класс сохранён для потребителей */
+.ScrollContainer.contained {
+}
+
+/*
+ * C9 (ревью 16.09): рамка и радиус контейнера снимаются внутри страницы с
+ * полным прилеганием — атрибут `data-bleed` на `.page` (`CommonLayout`,
+ * `CommonLayoutProps.bleed`, см. её jsdoc). Стоит на всех экранах списков,
+ * подбора и админки (P2-4 финального ревью 17.09) — не крючок на будущее, а
+ * действующий контракт между `common-layout.module.css` и этим файлом.
+ * [data-bleed] — атрибут, а не класс, поэтому селектор работает сквозь
+ * границы CSS-модулей независимо от хеширования имён классов в другом файле.
+ */
+[data-bleed] .ScrollContainer {
+  border: none;
+  border-radius: 0;
+}
+
+.footer {
+  background: var(--mantine-color-surface-2);
+  font-weight: 600;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  --table-gutter-bg: var(--mantine-color-surface-2);
+}
+
+.tableHeader {
+  background-color: var(--mantine-color-surface-2);
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  --table-gutter-bg: var(--mantine-color-surface-2);
+}
+
+/*
+ * Ячейки-заглушки колонки DnD в шапке, футере и строке «Создать новую» —
+ * та же ширина 22px, что и у грип-ячейки строки (row.module.css, .dndGrip),
+ * чтобы колонка не «гуляла» между строками таблицы. C3: фон — переменная,
+ * контейнеры (шапка, футер) задают её под свой цвет; по умолчанию — цвет
+ * поверхности таблицы.
+ */
+.dndGutterCover {
+  padding: 0;
+  width: 22px;
+  position: sticky;
+  left: 0;
+  z-index: 95;
+  background: var(--table-gutter-bg, var(--mantine-color-surface-0));
+}
+
+.headerDndPlaceholder {
+  composes: dndGutterCover;
+  z-index: 100;
+}
+
+.skeletonRow td {
+  height: 56px;
+  padding: 12px 16px;
+}
+
+table[data-density='compact'] .skeletonRow td {
+  height: 46px;
+  padding: 8px 16px;
+}
+
+.skeletonBar {
+  height: 20px;
+}
+
+.emptyState {
+  color: var(--mantine-color-ink-4);
+  padding: 48px;
+  text-align: center;
+  white-space: pre-line;
+}

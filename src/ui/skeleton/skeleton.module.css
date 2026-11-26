@@ -1,0 +1,20 @@
+.container {
+  flex-grow: 1;
+}
+
+.root {
+  flex-grow: 1;
+  background: var(--mantine-color-surface-2);
+  border-radius: 8px;
+  /* Mantine 8 (Skeleton.css) рисует основу через ::before (непрозрачный
+     var(--mantine-color-body), обычно белый) поверх фона .root, а бегущий блик — через ::after
+     (opacity 0.4↔1 из встроенной анимации m_299c329c, keyframes не трогаем). Без переопределения
+     обоих псевдоэлементов фон .root никогда не виден: ::before перекрывает его белым, а прежний
+     градиент ::after пульсировал белым по белому. */
+  &::before {
+    background-color: var(--mantine-color-surface-2);
+  }
+  &::after {
+    background-color: var(--mantine-color-surface-0);
+  }
+}

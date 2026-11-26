@@ -1,0 +1,203 @@
+.root {
+  &:active {
+    transform: none;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.section {
+  &[data-position='left'] {
+    margin-right: 4px;
+  }
+
+  &[data-position='right'] {
+    margin-left: 4px;
+  }
+}
+
+/* Общее выключенное состояние всех видов (спека §8.1): фон/текст/иконка — токены disabled,
+   рамка прозрачная. Правило лежит в каждом виде отдельно — при равной специфичности с `.root`
+   позже объявленное в файле правило и должно победить. */
+.primary {
+  border: 1px solid transparent;
+  background-color: var(--mantine-color-accent-5);
+  color: var(--mantine-color-ink-9);
+  font-weight: 600;
+  &:hover {
+    background-color: var(--dealmate-color-accent-hover);
+  }
+  &:active {
+    background-color: var(--mantine-color-accent-7);
+  }
+  &:disabled {
+    background-color: var(--dealmate-color-disabled-bg);
+    color: var(--dealmate-color-placeholder);
+    border-color: transparent;
+    & svg {
+      color: var(--dealmate-color-disabled-icon);
+    }
+  }
+}
+.secondary {
+  background-color: transparent;
+  border: 1px solid var(--mantine-color-ink-3);
+  color: var(--mantine-color-ink-9);
+  font-weight: 600;
+  &:hover {
+    background-color: var(--mantine-color-surface-2);
+  }
+  &:active {
+    background-color: var(--mantine-color-surface-1);
+  }
+  &:disabled {
+    background-color: var(--dealmate-color-disabled-bg);
+    color: var(--dealmate-color-placeholder);
+    border-color: transparent;
+    & svg {
+      color: var(--dealmate-color-disabled-icon);
+    }
+  }
+}
+/* Экшен функции («Найти»): чёрная заливка, иконка акцентом. */
+.action {
+  border: 1px solid transparent;
+  background-color: var(--mantine-color-ink-9);
+  color: var(--mantine-color-surface-0);
+  font-weight: 600;
+  & svg {
+    color: var(--mantine-color-accent-5);
+  }
+  &:hover {
+    background-color: var(--mantine-color-ink-6);
+  }
+  &:active {
+    background-color: var(--mantine-color-ink-7);
+  }
+  &:disabled {
+    background-color: var(--dealmate-color-disabled-bg);
+    color: var(--dealmate-color-placeholder);
+    border-color: transparent;
+    & svg {
+      color: var(--dealmate-color-disabled-icon);
+    }
+  }
+}
+/* Служебные операции («Перезапустить», «Заменить файл»): тихий контур. */
+.grey {
+  background-color: var(--mantine-color-surface-0);
+  border: 1px solid var(--mantine-color-line-3);
+  color: var(--mantine-color-ink-9);
+  font-weight: 500;
+  &:hover {
+    background-color: var(--mantine-color-surface-2);
+  }
+  &:active {
+    background-color: var(--mantine-color-surface-1);
+  }
+  &:disabled {
+    background-color: var(--dealmate-color-disabled-bg);
+    color: var(--dealmate-color-placeholder);
+    border-color: transparent;
+    & svg {
+      color: var(--dealmate-color-disabled-icon);
+    }
+  }
+}
+/* Только удаление. */
+.danger {
+  background-color: transparent;
+  border: 1px solid var(--dealmate-color-danger-border);
+  color: var(--mantine-color-danger-5);
+  font-weight: 600;
+  &:hover {
+    background-color: var(--mantine-color-danger-0);
+  }
+  &:active {
+    background-color: var(--mantine-color-danger-1);
+  }
+  &:disabled {
+    background-color: var(--dealmate-color-disabled-bg);
+    color: var(--dealmate-color-placeholder);
+    border-color: transparent;
+    & svg {
+      color: var(--dealmate-color-disabled-icon);
+    }
+  }
+}
+.ghost {
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--mantine-color-ink-4);
+  font-weight: 500;
+  &:hover {
+    background-color: var(--mantine-color-surface-2);
+    color: var(--mantine-color-ink-9);
+  }
+  &:active {
+    background-color: var(--mantine-color-surface-1);
+  }
+  &:disabled {
+    background-color: transparent;
+    color: var(--dealmate-color-placeholder);
+    & svg {
+      color: var(--dealmate-color-disabled-icon);
+    }
+  }
+}
+/*
+ * dashed — кнопка «+ Добавить» игнорирует size/radius потребителя (спека §8.1): своя высота
+ * (padding, а не --button-height), радиус и ширина 100%. !important — здесь и только здесь,
+ * чтобы продавить инлайновые padding/шрифт из button.tsx и var(--button-radius) из Mantine.
+ */
+.dashed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  height: auto !important;
+  padding: 15px !important;
+  border: 1px dashed var(--mantine-color-line-5) !important;
+  border-radius: 16px !important;
+  background-color: var(--mantine-color-surface-0);
+  color: var(--mantine-color-ink-9);
+  font-weight: 600;
+  &:hover {
+    background-color: var(--mantine-color-surface-2);
+  }
+  &:active {
+    background-color: var(--mantine-color-surface-1);
+  }
+  &:disabled {
+    background-color: var(--dealmate-color-disabled-bg);
+    color: var(--dealmate-color-placeholder);
+    border-color: var(--mantine-color-line-3) !important;
+    & svg {
+      color: var(--dealmate-color-disabled-icon);
+    }
+  }
+}
+.onlyIcon {
+  &:hover {
+    background-color: var(--mantine-color-surface-2);
+  }
+  &:disabled {
+    background-color: var(--dealmate-color-disabled-bg);
+    color: var(--dealmate-color-placeholder);
+    & svg {
+      color: var(--dealmate-color-disabled-icon);
+    }
+  }
+}
+
+.label {
+  overflow: visible;
+}
+
+.loading {
+  pointer-events: none;
+  opacity: 0.5;
+}

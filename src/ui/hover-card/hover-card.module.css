@@ -1,0 +1,22 @@
+.dropdown {
+  padding: 6px 12px;
+  white-space: wrap;
+  border-radius: 12px;
+  border: 1px solid var(--mantine-color-line-3);
+  max-width: calc(100% - 10px);
+  box-shadow: var(--dealmate-shadow-popover);
+  backdrop-filter: none;
+  /* Карточка — подсказка, не интерактив (во всех использованиях внутри только
+     текст): без этого портальный дропдаун перехватывает колесо мыши, и скролл
+     контента под ним «умирает». Побочно карточка закрывается при уходе с
+     таргета — навести на неё саму больше нельзя (и не нужно). */
+  pointer-events: none;
+}
+
+.text {
+  color: var(--mantine-color-ink-4);
+}
+
+.title {
+  color: var(--mantine-color-ink-9);
+}

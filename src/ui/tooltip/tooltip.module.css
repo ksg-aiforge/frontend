@@ -1,0 +1,65 @@
+.tooltip {
+  background-color: var(--mantine-color-ink-9);
+  color: var(--mantine-color-surface-0);
+  font-size: var(--mantine-font-size-s);
+  border-radius: 8px;
+  padding: 6px 10px;
+  box-shadow: none !important;
+  /* Тултип — не интерактивный элемент (дефолт Mantine, где-то теряется):
+     без этого он перехватывает колесо мыши, и скролл страницы «умирает»,
+     пока курсор над подсказкой. */
+  pointer-events: none !important;
+}
+.arrow {
+  width: 20px !important;
+  height: 12px !important;
+  border: none;
+  background-color: var(--mantine-color-ink-9);
+  clip-path: polygon(
+    50% 0%,
+    45.85% 0%,
+    45.85% 23.603%,
+    45.85% 23.603%,
+    45.249% 35.997%,
+    43.509% 47.754%,
+    40.724% 58.716%,
+    36.988% 68.726%,
+    32.394% 77.627%,
+    27.036% 85.262%,
+    21.009% 91.474%,
+    14.407% 96.106%,
+    7.322% 99%,
+    -0.15% 100%,
+    50% 100%,
+    100% 100%,
+    100% 100%,
+    92.526% 99.009%,
+    85.438% 96.173%,
+    78.83% 91.7%,
+    72.796% 85.796%,
+    67.431% 78.67%,
+    62.83% 70.527%,
+    59.087% 61.576%,
+    56.296% 52.024%,
+    54.552% 42.077%,
+    53.95% 31.943%,
+    53.95% 0%,
+    50% 0%
+  );
+}
+
+.arrowTop {
+  transform: rotate(180deg) !important;
+}
+
+.arrowRight {
+  transform: rotate(-90deg) !important;
+}
+
+.arrowBottom {
+  transform: rotate(0deg) !important;
+}
+
+.arrowLeft {
+  transform: rotate(90deg) !important;
+}

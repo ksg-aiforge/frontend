@@ -1,0 +1,42 @@
+.root {
+  composes: root from '../input/field.module.css';
+}
+
+.input {
+  composes: input from '../input/field.module.css';
+  height: auto;
+  padding: 6.5px 12px;
+}
+
+.label {
+  composes: label from '../input/field.module.css';
+}
+
+.required {
+  color: var(--mantine-color-accent-8);
+}
+
+.error {
+  color: var(--mantine-color-danger-5);
+  font-size: var(--mantine-font-size-s);
+  line-height: 16px;
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.description {
+  color: var(--mantine-color-ink-4);
+  font-size: var(--mantine-font-size-s);
+}
+
+.pill {
+  background: var(--mantine-color-surface-3);
+  color: var(--mantine-color-ink-9);
+  border-radius: 8px;
+
+  svg {
+    color: var(--mantine-color-ink-4);
+  }
+}

@@ -1,0 +1,33 @@
+.input {
+  margin: 0;
+  height: 20px;
+  width: 100%;
+  min-height: unset;
+  background-color: transparent;
+  padding: 0;
+  padding-right: 24px;
+  overflow: hidden;
+  border-radius: 0;
+  &:hover,
+  &:focus {
+    background-color: transparent;
+  }
+}
+
+.root {
+  width: 100%;
+  height: 100%;
+}
+
+.wrapper {
+  width: 100%;
+  height: 100%;
+}
+
+.section {
+  width: 20px;
+}
+
+.dropdown {
+  padding: 0;
+}

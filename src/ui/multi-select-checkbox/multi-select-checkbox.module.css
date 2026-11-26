@@ -1,0 +1,106 @@
+.input {
+  border: 1px solid transparent;
+  background-color: var(--mantine-color-surface-1);
+
+  &:hover {
+    background-color: var(--mantine-color-surface-2);
+    border-color: var(--mantine-color-line-5);
+  }
+}
+
+.root {
+  composes: root from '../input/field.module.css';
+}
+
+.label {
+  composes: label from '../input/field.module.css';
+}
+
+.dropdown {
+  background-color: var(--mantine-color-surface-0);
+  border: 1px solid var(--mantine-color-line-3);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: var(--dealmate-shadow-popover);
+}
+
+.option {
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--mantine-color-ink-9);
+  font-size: 13.5px;
+
+  &:hover,
+  &[data-combobox-active] {
+    background-color: var(--mantine-color-surface-2);
+  }
+
+  &[data-combobox-selected] {
+    background-color: var(--mantine-color-surface-1);
+    font-weight: 500;
+  }
+}
+
+.section {
+  &[data-position='right'] {
+    color: var(--mantine-color-ink-9);
+  }
+}
+
+.optionLabel {
+  white-space: nowrap;
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+/* Триггер без иконки — поле, а не кнопка (спека 2026-09-16 §4.3): высоту/шрифт/радиус
+   задаёт fieldSizeVars('sm') инлайн-стилем компонента. */
+.trigger {
+  composes: input from '../input/field.module.css';
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 11px;
+  text-align: left;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.triggerValue {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.triggerIcon {
+  flex: none;
+  color: var(--mantine-color-ink-3);
+}
+
+.iconButton {
+  &:hover {
+    [class~='icon-active'] {
+      border-color: var(--mantine-color-line-5);
+    }
+  }
+}
+
+.iconActive {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--mantine-color-ink-9);
+  position: absolute;
+  border: 1px solid var(--mantine-color-surface-1);
+  right: 7px;
+  box-sizing: content-box;
+  top: 6px;
+}

@@ -1,0 +1,66 @@
+.label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  padding-left: 8px;
+}
+
+/* `justify-content: space-between; width: 100%` уводило подпись к дальнему
+   краю контейнера, а не ставило её рядом с треком (V6 ревью волны 2:
+   отладчик, «Использовать моки»; тот же `label` — у «По документам» в
+   SelectionRuleMatches). Ни один потребитель не рассчитывает на «трек слева,
+   подпись у правого края» — у настроечных строк подпись выводится отдельным
+   элементом рядом со Switch, а не через его `label`. */
+.body {
+  justify-content: flex-start;
+
+  &:has(input:disabled) label {
+    color: var(--mantine-color-grey-5);
+    pointer-events: none;
+  }
+}
+
+.track {
+  background-color: var(--mantine-color-line-3);
+  border-color: var(--mantine-color-line-3);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+  cursor: pointer;
+
+  input:disabled + & {
+    background-color: var(--mantine-color-surface-3);
+    border-color: var(--mantine-color-line-5);
+    pointer-events: none;
+  }
+
+  input:checked + & {
+    background-color: var(--mantine-color-accent-5);
+    border-color: var(--mantine-color-accent-5);
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  input:checked:disabled + & {
+    background-color: var(--mantine-color-surface-3);
+    border-color: var(--mantine-color-line-5);
+  }
+}
+
+/* Бегунок всегда белый (спека §8.1/§9.3) — вкл./выкл. отличает только цвет трека. */
+.thumb {
+  background-color: var(--mantine-color-surface-0);
+  border-color: var(--mantine-color-line-5);
+
+  &::before {
+    background-color: inherit;
+  }
+
+  input:disabled + * > & {
+    background-color: var(--mantine-color-surface-0);
+    border-color: var(--mantine-color-line-5);
+
+    color: var(--mantine-color-grey-9);
+  }
+}

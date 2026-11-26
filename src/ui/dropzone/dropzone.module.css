@@ -1,0 +1,129 @@
+.root {
+  width: fit-content;
+  padding: 0 !important;
+  display: flex;
+  border: none !important;
+
+  &:hover {
+    border: none !important;
+    background-color: var(--mantine-color-white) !important;
+  }
+}
+
+.text {
+  color: var(--mantine-color-ink-9);
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 300px;
+  overflow: hidden;
+}
+
+.inner {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  pointer-events: all !important;
+}
+
+.error {
+  color: var(--mantine-color-danger-5);
+}
+
+/* Иконка кнопки-триггера (concept-reference §3.2): 15px, штрих 1.7 — сама
+   IconUpload задаёт strokeWidth={2} атрибутом, CSS-свойство его перебивает. */
+.triggerIcon {
+  stroke-width: 1.7;
+}
+
+
+/* Строка прикреплённого файла (concept-reference §3.3). */
+.fileRow {
+  border: 1px solid var(--mantine-color-line-3);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--mantine-color-surface-1);
+}
+
+.fileBadge {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--mantine-color-line-3);
+  border-radius: 8px;
+  background: var(--mantine-color-surface-0);
+  font: 500 9px/1 var(--mantine-font-family-monospace);
+  color: var(--mantine-color-ink-4);
+}
+
+.fileName {
+  font: 500 13px/1.2 var(--mantine-font-family);
+  color: var(--mantine-color-ink-9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fileSize {
+  margin-top: 3px;
+  font: 400 11.5px/1.2 var(--mantine-font-family);
+  color: var(--mantine-color-ink-3);
+}
+
+/* Пунктирная зона: переопределяет .root из темы (потому !important + порядок ниже). */
+.area {
+  width: 100% !important;
+  height: 88px !important;
+  box-sizing: border-box;
+  padding: 0 24px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 1px dashed var(--mantine-color-line-5) !important;
+  border-radius: 14px;
+  background-color: var(--mantine-color-white) !important;
+  cursor: pointer;
+  transition: border-color 0.1s ease, background-color 0.1s ease;
+}
+
+.area:hover {
+  /* Полный border (не только color): иначе .root:hover { border: none } из темы
+     обнулит ширину/стиль рамки при наведении. */
+  border: 1px dashed var(--mantine-color-ink-9) !important;
+  background-color: var(--mantine-color-surface-2) !important;
+}
+
+.area[data-accept] {
+  background-color: var(--mantine-color-surface-1) !important;
+}
+
+.area[data-reject] {
+  border-color: var(--mantine-color-danger-5) !important;
+}
+
+.areaIcon {
+  color: var(--mantine-color-ink-4);
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+.areaText {
+  color: var(--mantine-color-dark-9);
+}
+
+.areaLink {
+  color: var(--mantine-color-ink-9);
+  text-decoration: underline;
+  text-decoration-color: var(--mantine-color-accent-5);
+  text-decoration-thickness: var(--dealmate-link-underline-thickness);
+  text-underline-offset: var(--dealmate-underline-offset);
+}
+
+.areaDesc {
+  color: var(--mantine-color-dark-2);
+}

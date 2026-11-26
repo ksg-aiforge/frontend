@@ -36,3 +36,9 @@ body {
   outline: var(--focus-ring);
   outline-offset: 2px;
 }
+
+/* Round-1 pages scroll the document; the ported Dealmate global.css locks body scroll for its
+   app shell (not ported yet). Remove together with the round-1 pages. */
+body {
+  overflow: auto;
+}

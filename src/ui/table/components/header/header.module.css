@@ -1,0 +1,143 @@
+.header {
+  user-select: none;
+  /* Высота 36 и вертикальный центр: отступ сверху = снизу (спека ui-compact, п. 2). */
+  height: 36px;
+  padding: 0 8px;
+  vertical-align: middle;
+  background: var(--mantine-color-surface-2);
+  font: 500 11.5px/1 var(--mantine-font-family);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mantine-color-ink-3);
+  /*
+   * Усечение текста уже даёт внутренний Box (header.tsx: inline
+   * whiteSpace/overflow/textOverflow) — он же меряет переполнение для
+   * HoverCard. overflow: hidden здесь же клипал ушедшую вправо на 20px
+   * стрелку сортировки (.sortIconContainer, right: -20px): титул-контейнер
+   * сжимается до доступной ширины (fit-content), поэтому стрелка всегда
+   * оказывалась за пределами паддинга th и обрезалась почти целиком
+   * (P2-4 ревью волны 1).
+   */
+  border-bottom: 1px solid var(--mantine-color-line-3);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* Первая/последняя колонка данных — те же отступы, что и у ячеек (спека §8.5). */
+.header.firstDataColumn {
+  padding-left: 22px;
+}
+
+/* Симметрично cell.module.css: жёлоб DnD в шапке уже занимает 22px. */
+[data-dnd-grip] + .header.firstDataColumn {
+  padding-left: 8px;
+}
+
+.header.lastDataColumn {
+  padding-right: 22px;
+}
+
+.header:hover svg {
+  visibility: visible;
+}
+
+.visible {
+  visibility: visible !important;
+}
+
+.titleContainer {
+  position: relative;
+  /* Подпись и стрелка сортировки/фильтра — в одном потоке: место под стрелку
+   * зарезервировано всегда (svg скрыт visibility, не display), подпись усекается
+   * раньше, чем наедет на стрелку. */
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: fit-content;
+  /* fit-content держит контейнер по контенту (нужно для позиции стрелки
+   * сортировки, см. комментарий у .sortIconContainer), но без потолка он рос
+   * шире самой колонки, если заголовку не хватало места, — внутренний блок
+   * с ellipsis (header.tsx) так и не получал более узкую ширину, чем текст,
+   * и заголовок переносился на 2 строки вместо усечения (S7, задача 17). */
+  max-width: 100%;
+}
+
+.titleContainer svg {
+  visibility: hidden;
+}
+
+.hoverCardContainer {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.titleContainer:hover svg {
+  visibility: visible;
+}
+
+.sortIcon {
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.pin {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  background: var(--mantine-color-surface-2);
+}
+
+.titleLabel {
+  min-width: 0;
+}
+
+.sortIconContainer {
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+.description:empty {
+  display: none;
+}
+
+.description {
+  color: var(--mantine-color-grey-5);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.templatePlaceholderContent {
+  width: 25px;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: -25px;
+  background: var(--mantine-color-white);
+}
+
+.templatePlaceholder {
+  position: relative;
+}
+
+.resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: 6px;
+  cursor: col-resize;
+  user-select: none;
+  touch-action: none;
+  z-index: 1;
+}
+
+.resizer:hover,
+.resizerActive {
+  background-color: var(--mantine-color-grey-2);
+}
+
+.borderedCell {
+  border-left: 1px solid var(--table-border-color);
+  border-right: 1px solid var(--table-border-color);
+}

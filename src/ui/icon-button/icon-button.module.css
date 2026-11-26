@@ -1,0 +1,93 @@
+.root {
+  padding: 0;
+  /* Иконочная кнопка — круг (концепция, владелец 21.09). */
+  border-radius: 50%;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  &:active {
+    transform: none;
+  }
+  &:disabled {
+    cursor: default;
+  }
+}
+.section {
+  &[data-position='left'] {
+    margin-right: 4px;
+  }
+  &[data-position='right'] {
+    margin-left: 4px;
+  }
+}
+.grey {
+  background-color: var(--mantine-color-surface-0);
+  border: 1px solid var(--mantine-color-line-3);
+  color: var(--mantine-color-ink-4);
+  &:hover {
+    background-color: var(--mantine-color-surface-2);
+    color: var(--mantine-color-ink-9);
+  }
+  &:active {
+    background-color: var(--mantine-color-surface-1);
+  }
+  &:disabled {
+    color: var(--dealmate-color-disabled-icon);
+    pointer-events: none;
+  }
+}
+.greyBordered {
+  background-color: var(--mantine-color-surface-0);
+  border: 1px solid var(--mantine-color-line-3);
+  color: var(--mantine-color-ink-9);
+  &:hover {
+    background-color: var(--mantine-color-surface-2);
+  }
+  &:active {
+    background-color: var(--mantine-color-surface-1);
+  }
+  &:disabled {
+    color: var(--dealmate-color-disabled-icon);
+    pointer-events: none;
+  }
+}
+.glassy {
+  background-color: transparent;
+  color: var(--mantine-color-ink-4);
+  &:hover {
+    color: var(--mantine-color-ink-9);
+  }
+  &:disabled {
+    color: var(--dealmate-color-disabled-icon);
+    pointer-events: none;
+  }
+}
+.primary {
+  border: 1px solid transparent;
+  background-color: var(--mantine-color-accent-5);
+  color: var(--mantine-color-ink-9);
+  &:hover {
+    background-color: var(--dealmate-color-accent-hover);
+  }
+  &:active {
+    background-color: var(--mantine-color-accent-7);
+  }
+  &:disabled {
+    background-color: var(--dealmate-color-disabled-bg);
+    color: var(--dealmate-color-disabled-icon);
+  }
+}
+/* Удаление, ошибка: иконка danger на тихом контуре. */
+.danger {
+  background-color: transparent;
+  border: 1px solid var(--dealmate-color-danger-border);
+  color: var(--mantine-color-danger-5);
+  &:hover {
+    background-color: var(--mantine-color-danger-0);
+  }
+  &:active {
+    background-color: var(--mantine-color-danger-1);
+  }
+  &:disabled {
+    color: var(--dealmate-color-disabled-icon);
+    pointer-events: none;
+  }
+}

@@ -1,0 +1,63 @@
+.content {
+  margin: auto;
+  border-radius: var(--mantine-radius-xl);
+  padding: 26px 28px 22px;
+  height: unset;
+  max-height: unset;
+  min-width: 560px;
+  flex: unset;
+  overflow: hidden;
+  box-shadow: var(--dealmate-shadow-modal);
+}
+.title {
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--mantine-color-ink-9);
+  padding-right: 40px;
+}
+.header {
+  padding: 0;
+  margin-bottom: 20px;
+  min-height: unset;
+}
+.inner {
+  overflow-y: auto;
+}
+.body {
+  padding: 0;
+  overflow: hidden;
+  /* Подписи полей в модалах чуть крупнее и просторнее (спека concept-reference §3.2). */
+  --dealmate-field-label-size: 12.5px;
+  --dealmate-field-label-gap: 7px;
+}
+.close {
+  display: none;
+}
+.overlay {
+  background: var(--dealmate-overlay);
+}
+/*
+ * Двойной класс — не трюк ради трюка: `kind="grey"` (icon-button.module.css)
+ * и .closeButton — оба одиночные классы (специфичность 0,1,0), а бандлятся
+ * они из разных CSS-модулей, так что кто победит при равной специфичности,
+ * решал бы порядок чанков в сборке. .closeButton.closeButton поднимает нашу
+ * специфичность до 0,2,0 — надёжно поверх kind вне зависимости от порядка
+ * (P2-5 ревью волны 1: шаг 4 плана — 32×32, фон surface-2, ink-4; с 21.09 — круг).
+ */
+.closeButton.closeButton {
+  position: absolute;
+  z-index: 1001;
+  top: 22px;
+  /* правый край кнопки — на линии правого отступа содержимого (28), а не на 4px правее */
+  right: 28px;
+  min-height: unset;
+  min-width: unset;
+  background: var(--mantine-color-surface-2);
+  border: 0;
+  border-radius: 50%; /* иконочная кнопка — круг (владелец 21.09) */
+  color: var(--mantine-color-ink-4);
+}
+.closeButton.closeButton:hover {
+  background: var(--mantine-color-surface-2);
+}

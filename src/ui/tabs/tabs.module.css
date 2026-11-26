@@ -1,0 +1,61 @@
+.list {
+  /* Сплошной линии под табами нет — подчёркивание только у активного таба (владелец, 18.11). */
+  gap: 4px;
+  overflow-x: auto;
+  /* overflow-x: auto форсит overflow-y тоже в auto (спецификация CSS2 §11.1.1): без
+     overflow-y: hidden и padding-bottom список сам себе обрежет нижний край и заведёт
+     паразитную вертикальную прокрутку на 1px (P1-1 ревью волны 1). */
+  overflow-y: hidden;
+  padding-bottom: 1px;
+  scrollbar-width: none;
+  flex-wrap: nowrap;
+  &::before {
+    /* Mantine рисует собственный ::before-индикатор под табами (--tab-border-color
+       по умолчанию #dee2e6 — набора gray в теме нет) поверх нашей border-bottom
+       линии. Прячем его, линию рисуем сами. */
+    display: none;
+  }
+}
+/* Временный отступ под контентом вкладки (P2-10 ревью волны 1): на экранах,
+   ещё не пересобранных задачами 14–15, контент Tabs.Panel прилипал к линии
+   табов после того, как список потерял margin-bottom. AdminPage/страницы
+   позиции снимут его своим отступом при пересборке. */
+.panel {
+  padding-top: 16px;
+}
+.tab {
+  /* Подчёркивание таба: толстое (токен), отступ от текста — тот же, что у ссылок
+     (`--dealmate-underline-offset` считается от базовой линии, ~2px от низа бокса
+     строки при line-height:1 уже занимает сам шрифт). */
+  padding: 7px 12px calc(var(--dealmate-underline-offset) - 2px);
+  border: 0;
+  border-bottom: var(--dealmate-tab-underline-thickness) solid transparent;
+  border-radius: 0;
+  color: var(--mantine-color-ink-3);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  &:hover { background: transparent; color: var(--mantine-color-ink-9); }
+  &[data-active] {
+    padding: 7px 2px calc(var(--dealmate-underline-offset) - 2px);
+    font-weight: 600;
+    border-bottom-color: var(--mantine-color-accent-5);
+    color: var(--mantine-color-ink-9);
+    p { font-weight: 600; }
+  }
+}
+/* Компактный размер табов (админка, спека concept-reference §9.3: "13 в админке"):
+   потребитель ставит data-size="compact" на корень Tabs — атрибут доходит до DOM-узла
+   как обычный проп (см. C24 плана), root замаплен в TabsTheme ниже. */
+.root[data-size='compact'] .tab {
+  font-size: 13px;
+}
+/* Текст таба завёрнут потребителями в `<Text size="m2">` — она несёт свой
+   font-size/line-height через CSS-переменные на самом `<p>`, и размер `.tab`
+   до него не доходил (P2-10 ревью волны 2): текст оставался 13.5/20 и высотой
+   33 вместо 13/26. `.tab p` специфичнее `.text` Text-компонента (тег+класс
+   против класса), поэтому переопределяет её без `!important`. */
+.tab p {
+  font: inherit;
+  line-height: 1;
+}
