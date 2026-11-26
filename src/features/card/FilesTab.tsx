@@ -5,7 +5,7 @@ import type { TenderDetail } from '@/model/tender';
 import { isHttpUrl } from './links';
 import classes from './card.module.css';
 
-const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} КБ`;
+const kb = (n: number) => ru.card.files.sizeKb(Math.max(1, Math.round(n / 1024)));
 
 export function FilesTab({ tender: t }: { tender: TenderDetail }) {
   const f = ru.card.files;
@@ -25,8 +25,7 @@ export function FilesTab({ tender: t }: { tender: TenderDetail }) {
                 <span>{file.name}</span>
               )}
               {file.sizeBytes !== undefined && <span className={classes.note}>{kb(file.sizeBytes)}</span>}
-              {/* The prototype parses every attached document; the model has no per-file flag. */}
-              <span className={classes.note}>{f.parsed}</span>
+              {file.parsed === true && <span className={classes.note}>{f.parsed}</span>}
             </li>
           ))}
         </ul>

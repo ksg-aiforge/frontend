@@ -1,3 +1,4 @@
+import { VisuallyHidden } from '@mantine/core';
 import { formatRub } from '@/domain/format';
 import {
   ADMISSION_CONDITION_LABEL,
@@ -30,10 +31,11 @@ function Verdicts({
             className={classes.mark}
             data-testid={testId}
             data-verdict={r.verdict}
-            title={ru.list.scoreMarks[r.verdict]}
+            aria-hidden="true"
           >
             {MARK[r.verdict]}
           </span>
+          <VisuallyHidden>{ru.card.analysis.verdict[r.verdict]}</VisuallyHidden>
           <span>{r.label}</span>
           {r.note && <span className={classes.note}> — {r.note}</span>}
         </li>

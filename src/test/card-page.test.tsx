@@ -104,6 +104,10 @@ describe('tender card page', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Комментарии и решение' }));
     await waitFor(() => expect(screen.getAllByTestId('history-entry')).toHaveLength(before + 1));
+    // `reason` is optional for "later": stored as an empty string.
+    const stored = (await api.getTender('tnd-12', DEFAULT_NOW))!;
+    expect(stored.decision).toMatchObject({ value: 'later', reason: '' });
+    expect(stored.decisionHistory).toHaveLength(before + 1);
     expect(screen.getByTestId('card-status')).toHaveTextContent('На проверке');
   });
 

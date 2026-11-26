@@ -72,6 +72,14 @@ describe('AnalysisTab', () => {
     expect(screen.getByText('Два из пяти условий выполнены')).toBeInTheDocument();
   });
 
+  it('gives every verdict mark readable text for assistive tech', () => {
+    renderUi(<AnalysisTab tender={t} />);
+    const marks = [...screen.getAllByTestId('admission-mark'), ...screen.getAllByTestId('score-mark')];
+    const texts = marks.map((m) => within(m.closest('li')!).getByText(/^(да|нет|неизвестно)$/).textContent);
+    expect(texts).toEqual(['да', 'нет', 'неизвестно', 'да', 'да', 'нет', 'неизвестно', 'да', 'нет']);
+    expect(marks.every((m) => m.getAttribute('aria-hidden') === 'true')).toBe(true);
+  });
+
   it('shows payment, contract format, quote prep, delivery and validity', () => {
     renderUi(<AnalysisTab tender={t} />);
     expect(screen.getByText(/Постоплата/)).toBeInTheDocument();
@@ -107,13 +115,20 @@ describe('FilesTab', () => {
     renderUi(
       <FilesTab
         tender={makeDetail({
-          files: [{ name: 'ТЗ.docx', url: 'https://example.test/tz.docx', sizeBytes: 2048 }],
+          files: [
+            { name: 'ТЗ.docx', url: 'https://example.test/tz.docx', sizeBytes: 2048, parsed: true },
+            { name: 'Скан.pdf', url: 'https://example.test/scan.pdf' },
+          ],
           quoteDraft: { lines: [{ name: 'Лицензия', qty: 2, priceRub: 100 }], totalRub: 200, createdAt: '2026-12-01T10:00:00+03:00' },
         })}
       />,
     );
     expect(screen.getByRole('link', { name: 'ТЗ.docx' })).toBeInTheDocument();
-    expect(screen.getByText('разобрано')).toBeInTheDocument();
+    // The mark appears only for the file the backend flagged as parsed.
+    expect(screen.getAllByText('разобрано')).toHaveLength(1);
+    expect(within(screen.getByText('ТЗ.docx').closest('li')!).getByText('разобрано')).toBeInTheDocument();
+    expect(within(screen.getByText('Скан.pdf').closest('li')!).queryByText('разобрано')).not.toBeInTheDocument();
+    expect(screen.getByText('2 КБ')).toBeInTheDocument();
     expect(screen.queryByText('Черновик КП ещё не подготовлен')).not.toBeInTheDocument();
     expect(screen.getByText(/200 ₽/)).toBeInTheDocument();
   });

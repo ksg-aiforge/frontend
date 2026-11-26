@@ -122,10 +122,12 @@ export const ru = {
       itemQty: 'Кол-во',
       itemMatch: 'Позиция каталога',
       noMatch: 'нет совпадения',
+      verdict: { yes: 'да', no: 'нет', unknown: 'неизвестно' },
     },
     files: {
       empty: 'Файлов нет',
       parsed: 'разобрано',
+      sizeKb: (n: number) => `${n} КБ`,
       quoteDraft: 'Черновик КП',
       quoteDraftStub: 'Черновик КП ещё не подготовлен',
       quoteTotal: 'Итого',

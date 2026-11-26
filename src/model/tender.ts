@@ -61,6 +61,7 @@ export type Nmc = z.infer<typeof NmcSchema>;
 export const DecisionValueSchema = z.enum(['go', 'no', 'later']);
 export type DecisionValue = z.infer<typeof DecisionValueSchema>;
 
+// `reason` is required for go/no (enforced by the UI) and may be an empty string for later.
 export const DecisionSchema = z.object({
   value: DecisionValueSchema,
   reason: z.string(),
@@ -159,6 +160,8 @@ export const FileRefSchema = z.object({
   name: z.string(),
   url: z.string(),
   sizeBytes: z.number().optional(),
+  // Set by the backend when the document text was extracted.
+  parsed: z.boolean().optional(),
 });
 export type FileRef = z.infer<typeof FileRefSchema>;
 

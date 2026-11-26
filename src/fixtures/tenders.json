@@ -650,6 +650,7 @@
    {
     "name": "Техническое задание.docx",
     "url": "https://example.test/files/9/tz.docx",
+    "parsed": true,
     "sizeBytes": 64000
    },
    {
@@ -732,6 +733,7 @@
    {
     "name": "Извещение.pdf",
     "url": "https://example.test/files/10/notice.pdf",
+    "parsed": true,
     "sizeBytes": 190000
    },
    {
@@ -814,6 +816,7 @@
    {
     "name": "Извещение.pdf",
     "url": "https://example.test/files/11/notice.pdf",
+    "parsed": true,
     "sizeBytes": 191000
    }
   ],
