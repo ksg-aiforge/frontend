@@ -54,18 +54,18 @@ const c = ru.list.columns;
  */
 export const LIST_COLUMNS: ListColumnSpec[] = [
   { id: 'score', header: c.score, width: 68, align: 'center', sortKey: 'score', text: (t) => scoreText(t.score) },
-  { id: 'title', header: c.title, minWidth: 162, sortKey: 'title', text: (t) => `${t.listings[0].number} ${t.title}` },
+  { id: 'title', header: c.title, minWidth: 120, sortKey: 'title', text: (t) => `${t.listings[0].number} ${t.title}` },
   { id: 'vendors', header: c.vendors, width: 94, grow: 0.18, sortKey: 'vendor', text: (t) => t.vendors.map((v) => VENDOR_LABEL[v]).join(', ') },
   { id: 'customer', header: c.customer, width: 99, grow: 0.22, sortKey: 'customer', text: (t) => t.customer.name },
   { id: 'source', header: c.source, width: 108, grow: 0.1, sortKey: 'source', text: (t) => SOURCE_SHORT[t.listings[0].source] },
   { id: 'deadline', header: c.deadline, width: 124, sortKey: 'deadline', text: (t) => formatMskShort(t.deadlineAt) },
   { id: 'nmc', header: c.nmc, width: 88, sortKey: 'nmc', text: (t) => formatRub(t.nmc.amountRub, t.nmc.state) },
-  { id: 'offer', header: c.offer, width: 80, headerTip: ru.list.offerTip, text: (t) => (t.offerRub === null ? '' : formatRub(t.offerRub, 'known')) },
+  { id: 'offer', header: c.offer, width: 110, headerTip: ru.list.offerTip, sortKey: 'offer', text: (t) => (t.offerRub === null ? '' : formatRub(t.offerRub, 'known')) },
   { id: 'status', header: c.status, width: 170, sortKey: 'status', text: (t) => STATUS_LABEL[t.status] },
 ];
 
-/** The trailing column: delete on row hover; the room at the end of the row, as in Dealmate. Not exported to xlsx. */
-const ACTIONS_WIDTH = 40;
+/** The trailing column: delete on row hover; 32 px button + 24 px at the end: the 12 px scrollbar (2 px from the edge) and 10 px of air.  Not exported to xlsx. */
+const ACTIONS_WIDTH = 56;
 
 export const SORT_KEY_BY_COLUMN: Partial<Record<string, SortKey>> = Object.fromEntries(
   LIST_COLUMNS.filter((col) => col.sortKey).map((col) => [col.id, col.sortKey]),
@@ -76,7 +76,8 @@ export type ColumnContext = {
   /** Optimistic statuses of rows whose change is in flight. */
   pendingStatus: Record<string, TenderStatus>;
   commentsOpenId: string | null;
-  onStatusChange: (id: string, status: TenderStatus) => void;
+  /** `from` is the status shown in the row when the new one was chosen. */
+  onStatusChange: (id: string, status: TenderStatus, from: TenderStatus) => void;
   onToggleComments: (id: string) => void;
   /** Asks the page to delete the tender (it confirms first). */
   onDelete: (tender: TenderSummary) => void;
@@ -107,6 +108,7 @@ function StatusConnected({ t }: { t: TenderSummary }) {
       tender={t}
       status={ctx.pendingStatus[t.id] ?? t.status}
       commentsOpen={ctx.commentsOpenId === t.id}
+      saving={t.id in ctx.pendingStatus}
       onStatusChange={ctx.onStatusChange}
       onToggleComments={ctx.onToggleComments}
     />
@@ -161,7 +163,7 @@ const CELLS: Record<Exclude<ListColumnId, 'actions'>, (t: TenderSummary) => Reac
   source: (t) => <TruncatedText label={SOURCE_LABEL[t.listings[0].source]}>{SOURCE_SHORT[t.listings[0].source]}</TruncatedText>,
   deadline: (t) => <DeadlineConnected t={t} />,
   nmc: (t) => <NmcCell nmc={t.nmc} />,
-  offer: (t) => (t.offerRub === null ? null : <span data-testid="offer-cell">{formatRub(t.offerRub, 'known')}</span>),
+  offer: (t) => (t.offerRub === null ? null : <span data-testid="offer-cell" className={classes.offer}>{formatRub(t.offerRub, 'known')}</span>),
   status: (t) => <StatusConnected t={t} />,
 };
 

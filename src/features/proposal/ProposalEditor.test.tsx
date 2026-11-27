@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from '@/ui/theme-provider';
 import { makeDetail } from '@/test/factory';
 import type { ProposalDraft, TenderDetail } from '@/model/tender';
+import { formatAmount } from './format';
 import { ProposalEditor } from './ProposalEditor';
 import { ProposalToolbar } from './ProposalToolbar';
 import { useProposalDraft } from './useProposalDraft';
@@ -31,7 +32,7 @@ function renderUi(ui: ReactElement) {
 const system: ProposalDraft = {
   rows: [
     { id: 'r1', sku: 'KL-A', name: 'Альфа', qty: 2, priceRub: 1000, vatRate: 22 },
-    { id: 'r2', sku: 'RG-B', name: 'Бета реестровое', qty: 1, priceRub: 500, vatRate: 0 },
+    { id: 'r2', sku: 'RG-B', name: 'Бета реестровое', qty: 1, priceRub: 500, vatRate: 0 }, // a legacy 0 is ignored: VAT is 22 %
   ],
   payment: 'prepay',
   deliveryDate: '2026-12-20',
@@ -51,10 +52,18 @@ function Harness({ tender }: { tender: TenderDetail }) {
 const tender = (over: Partial<TenderDetail['proposal']> = {}) =>
   makeDetail({ id: 'tnd-x', proposal: { system, saved: null, ...over } });
 
-const skuInputs = () =>
-  screen.getAllByLabelText('Артикул').filter((el): el is HTMLInputElement => el instanceof HTMLInputElement);
-const skuOrder = () => skuInputs().map((el) => el.value);
-const qtyInputs = () => screen.getAllByLabelText('Кол-во') as HTMLInputElement[];
+/** The cells of a column are plain text until clicked: their accessible name is «column: value». */
+const cells = (label: string) =>
+  screen.getAllByLabelText(new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:`)) as HTMLElement[];
+const skuOrder = () => cells('Артикул').map((el) => el.textContent);
+const field = (label: string) => screen.getByRole('textbox', { name: label }) as HTMLInputElement;
+/** Click the cell, type into the whole-cell field, confirm with Enter. */
+async function edit(user: ReturnType<typeof userEvent.setup>, label: string, row: number, text: string) {
+  await user.click(cells(label)[row]);
+  const input = field(label);
+  await user.clear(input);
+  await user.type(input, `${text}{Enter}`);
+}
 
 beforeAll(() => {
   // jsdom has no scrollIntoView; Mantine's combobox calls it.
@@ -64,44 +73,161 @@ beforeAll(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('ProposalEditor', () => {
-  it('shows columns, rows, VAT («Без НДС» for rate 0) and the totals row', () => {
+  it('shows the columns, the rows, 22 % VAT in every row and the totals row', () => {
     renderUi(<Harness tender={tender()} />);
-    for (const h of ['Артикул', 'Наименование', 'Кол-во', 'Цена, руб.', 'Сумма, руб.', 'В т.ч. НДС, руб.']) {
+    for (const h of ['Артикул', 'Наименование', 'Кол-во', 'Цена, руб.', 'Сумма, руб.', 'НДС, руб.']) {
       expect(screen.getByText(h)).toBeInTheDocument();
     }
     expect(screen.getByText('Альфа')).toBeInTheDocument();
     expect(screen.getByText('2 000,00')).toBeInTheDocument(); // sum of row 1
-    expect(screen.getAllByText('360,66')).toHaveLength(2); // VAT 22 % of 2000: row and totals
-    expect(screen.getByText('Без НДС')).toBeInTheDocument();
+    expect(screen.getByText('360,66')).toBeInTheDocument(); // 2000 / 1.22 * 0.22
+    expect(screen.getByText('90,16')).toBeInTheDocument(); // row 2, although its stored vatRate is 0
+    expect(screen.getByText('450,82')).toBeInTheDocument(); // VAT total
+    expect(screen.queryByText('Без НДС')).not.toBeInTheDocument();
     expect(screen.getByText('Итого')).toBeInTheDocument();
     expect(screen.getByText('2 500,00')).toBeInTheDocument(); // total
   });
 
-  it('recomputes sum, VAT and total when the quantity changes', async () => {
-    renderUi(<Harness tender={tender()} />);
-    fireEvent.change(qtyInputs()[0], { target: { value: '3' } });
-    expect(screen.getByText('3 000,00')).toBeInTheDocument();
-    expect(screen.getAllByText('540,98')).toHaveLength(2);
-    expect(screen.getByText('3 500,00')).toBeInTheDocument();
-  });
-
-  it('choosing a sku from the catalogue fills name, price and VAT rate', async () => {
+  it('a click makes the whole cell the field; Enter commits and the sum, VAT and total follow', async () => {
     const user = userEvent.setup();
     const { container } = renderUi(<Harness tender={tender()} />);
-    const catalog = await api.listCatalog();
-    const item = catalog.find((c) => c.sku !== 'KL-A' && c.sku !== 'RG-B')!;
-    await waitFor(() => expect(skuOrder()).toEqual(['KL-A', 'RG-B']));
-    await user.click(skuInputs()[0]);
-    // The dropdown is mounted hidden under jsdom (no layout), hence hidden: true.
-    const options = await screen.findAllByRole('option', { name: new RegExp(item.sku), hidden: true });
-    fireEvent.click(options[0]); // the first row's dropdown
-    const firstRow = () => container.querySelectorAll('tbody tr')[0];
-    // cells: grip, sku, name
-    await waitFor(() => expect(firstRow().querySelectorAll('td')[2].textContent).toBe(item.name));
-    expect(skuOrder()[0]).toBe(item.sku);
-    const price = screen.getAllByLabelText('Цена, руб.')[0] as HTMLInputElement;
-    expect(Number(price.value)).toBe(item.priceRub);
-    if (item.vatRate === 0) expect(screen.getAllByText('Без НДС')).toHaveLength(3); // both rows and the total
+    await edit(user, 'Кол-во', 0, '3');
+    expect(screen.getByText('3 000,00')).toBeInTheDocument();
+    expect(screen.getByText('540,98')).toBeInTheDocument();
+    expect(screen.getByText('3 500,00')).toBeInTheDocument();
+    expect(container.querySelector('table input')).toBeNull();
+  });
+
+  it('clicking a number cell selects its text, so typing replaces the number; typing on a focused cell starts with that key', async () => {
+    const user = userEvent.setup();
+    renderUi(<Harness tender={tender()} />);
+    await user.click(cells('Кол-во')[0]);
+    await user.keyboard('7{Enter}');
+    expect(cells('Кол-во')[0]).toHaveTextContent('7');
+    cells('Кол-во')[1].focus();
+    await user.keyboard('4');
+    expect(field('Кол-во').value).toBe('4');
+    await user.keyboard('2{Enter}');
+    expect(cells('Кол-во')[1]).toHaveTextContent('42');
+  });
+
+  it('Escape drops the edit; leaving the cell commits it', async () => {
+    const user = userEvent.setup();
+    renderUi(<Harness tender={tender()} />);
+    await user.click(cells('Кол-во')[0]);
+    await user.type(field('Кол-во'), '9{Escape}');
+    expect(cells('Кол-во')[0]).toHaveTextContent('2');
+    await user.click(cells('Кол-во')[0]);
+    await user.clear(field('Кол-во'));
+    await user.type(field('Кол-во'), '8');
+    await user.click(document.body);
+    expect(cells('Кол-во')[0]).toHaveTextContent('8');
+  });
+
+  it('quantity takes up to three digits, the price up to 9 999 999,99 with comma decimals', async () => {
+    const user = userEvent.setup();
+    renderUi(<Harness tender={tender()} />);
+    await user.click(cells('Цена, руб.')[0]);
+    await user.clear(field('Цена, руб.'));
+    await user.type(field('Цена, руб.'), '12345678');
+    expect(field('Цена, руб.').value).toBe('1234567'); // no eighth integer digit
+    await user.type(field('Цена, руб.'), ',555');
+    expect(field('Цена, руб.').value).toBe('1234567,55'); // no third decimal
+    await user.clear(field('Цена, руб.'));
+    await user.type(field('Цена, руб.'), '9999999,999');
+    expect(field('Цена, руб.').value).toBe('9999999,99');
+    await user.keyboard('{Enter}');
+    expect(cells('Цена, руб.')[0]).toHaveTextContent('9 999 999,99');
+    await user.click(cells('Кол-во')[1]);
+    await user.clear(field('Кол-во'));
+    await user.type(field('Кол-во'), '12345');
+    expect(field('Кол-во').value).toBe('123');
+    await user.keyboard('{Enter}');
+  });
+
+  it('has no limit on a sum: 999 x 9 999 999,99 is shown in full, in the row and in the totals', async () => {
+    const user = userEvent.setup();
+    renderUi(<Harness tender={tender()} />);
+    await edit(user, 'Цена, руб.', 0, '9999999,99');
+    await edit(user, 'Кол-во', 0, '999');
+    expect(cells('Кол-во')[0]).toHaveTextContent('999');
+    expect(cells('Цена, руб.')[0]).toHaveTextContent('9 999 999,99');
+    expect(screen.getAllByText('9 989 999 990,01').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('1 801 475 408,03').length).toBeGreaterThan(0);
+  });
+
+  it('an editable cell is announced with its value, not only the column name', () => {
+    renderUi(<Harness tender={tender()} />);
+    expect(screen.getByLabelText('Кол-во: 2')).toBeInTheDocument();
+    expect(screen.getByLabelText('Цена, руб.: 1000')).toBeInTheDocument();
+  });
+
+  it('name, sum and VAT are not editable', async () => {
+    const user = userEvent.setup();
+    const { container } = renderUi(<Harness tender={tender()} />);
+    await user.click(screen.getByText('Альфа'));
+    await user.click(screen.getByText('2 000,00'));
+    await user.click(screen.getByText('360,66'));
+    expect(container.querySelector('table input')).toBeNull();
+  });
+
+  it('a typed article that exactly matches the catalogue fills the name and the price (the price stays editable)', async () => {
+    const user = userEvent.setup();
+    renderUi(<Harness tender={tender()} />);
+    const item = (await api.listCatalog()).find((c) => c.sku === 'KL4863RAPFS')!;
+    await edit(user, 'Артикул', 0, item.sku);
+    expect(await screen.findByText(item.name)).toBeInTheDocument();
+    expect(cells('Цена, руб.')[0]).toHaveTextContent(formatAmount(item.priceRub));
+    await edit(user, 'Цена, руб.', 0, '3000');
+    expect(cells('Цена, руб.')[0]).toHaveTextContent('3 000,00');
+    expect(cells('Артикул')[0]).toHaveTextContent(item.sku);
+  });
+
+  it('the same article in another letter case keeps a hand-edited price', async () => {
+    const user = userEvent.setup();
+    renderUi(<Harness tender={tender()} />);
+    const item = (await api.listCatalog()).find((c) => c.sku === 'KL4863RAPFS')!;
+    await edit(user, 'Артикул', 0, item.sku);
+    await screen.findByText(item.name);
+    await edit(user, 'Цена, руб.', 0, '3000');
+    await edit(user, 'Артикул', 0, item.sku.toLowerCase());
+    expect(cells('Цена, руб.')[0]).toHaveTextContent('3 000,00');
+    expect(cells('Артикул')[0]).toHaveTextContent(item.sku);
+  });
+
+  it('an article typed before the catalogue has loaded keeps the name, and is matched when the catalogue arrives', async () => {
+    const user = userEvent.setup();
+    const real = await api.listCatalog();
+    let arrive!: () => void;
+    const spy = jest.spyOn(api, 'listCatalog').mockImplementation(() => new Promise((resolve) => (arrive = () => resolve(real))));
+    renderUi(<Harness tender={tender()} />);
+    const item = real.find((c) => c.sku === 'KL4863RAPFS')!;
+    await edit(user, 'Артикул', 0, item.sku);
+    expect(screen.getByText('Альфа')).toBeInTheDocument(); // not cleared while the catalogue is unknown
+    await act(async () => arrive());
+    expect(await screen.findByText(item.name)).toBeInTheDocument();
+    expect(cells('Цена, руб.')[0]).toHaveTextContent(formatAmount(item.priceRub));
+    spy.mockRestore();
+  });
+
+  it('an unknown article is kept as typed, its name shows a dash and the row cannot be saved', async () => {
+    const user = userEvent.setup();
+    renderUi(<Harness tender={tender()} />);
+    expect(screen.getByRole('button', { name: 'Сохранить' })).toBeEnabled();
+    await edit(user, 'Артикул', 0, 'NO-SUCH-1');
+    expect(cells('Артикул')[0]).toHaveTextContent('NO-SUCH-1');
+    expect(screen.queryByText('Альфа')).not.toBeInTheDocument();
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
+  });
+
+  it('marks a cell the user changed against the system proposal', async () => {
+    const user = userEvent.setup();
+    renderUi(<Harness tender={tender()} />);
+    expect(cells('Кол-во')[0].className).not.toMatch(/editedCell/);
+    await edit(user, 'Кол-во', 0, '5');
+    expect(cells('Кол-во')[0].className).toMatch(/editedCell/);
+    expect(cells('Кол-во')[1].className).not.toMatch(/editedCell/);
   });
 
   it('adds a row, which blocks saving until it is filled', async () => {
@@ -109,20 +235,31 @@ describe('ProposalEditor', () => {
     renderUi(<Harness tender={tender()} />);
     expect(screen.getByRole('button', { name: 'Сохранить' })).toBeEnabled();
     await user.click(screen.getByRole('button', { name: /Добавить позицию/ }));
-    expect(qtyInputs()).toHaveLength(3);
+    expect(cells('Кол-во')).toHaveLength(3);
     expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
+  });
+
+  it('the «Добавить позицию» bar is the full-width dashed button inside the table, under the last row and above the totals', () => {
+    const { container } = renderUi(<Harness tender={tender()} />);
+    const bar = screen.getByRole('button', { name: /Добавить позицию/ });
+    expect(container.querySelectorAll('button').length).toBeGreaterThan(0);
+    const body = container.querySelector('tbody')!;
+    expect(body.contains(bar)).toBe(true);
+    expect(body.lastElementChild!.contains(bar)).toBe(true);
+    expect(container.querySelector('tfoot')!.contains(bar)).toBe(false);
+    expect(bar.className).toMatch(/dashed/);
   });
 
   it('a row can be deleted with the trash icon in the row', async () => {
     const user = userEvent.setup();
     renderUi(<Harness tender={tender()} />);
     await user.click(screen.getByRole('button', { name: /Добавить позицию/ }));
-    expect(qtyInputs()).toHaveLength(3);
+    expect(cells('Кол-во')).toHaveLength(3);
     expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
     const buttons = screen.getAllByRole('button', { name: 'Удалить позицию' });
     expect(buttons).toHaveLength(3);
     await user.click(buttons[2]);
-    expect(qtyInputs()).toHaveLength(2);
+    expect(cells('Кол-во')).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Сохранить' })).toBeEnabled();
   });
 
@@ -153,7 +290,7 @@ describe('ProposalEditor', () => {
     expect(screen.queryByRole('button', { name: 'Сохранить' })).not.toBeInTheDocument();
     await act(async () => finish());
     expect(await screen.findByText('Коммерческое предложение сохранено')).toBeInTheDocument();
-    fireEvent.change(qtyInputs()[0], { target: { value: '5' } });
+    await edit(user, 'Кол-во', 0, '5');
     expect(screen.queryByText('Коммерческое предложение сохранено')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Сохранить' })).toBeEnabled();
   });
@@ -180,11 +317,11 @@ describe('ProposalEditor', () => {
 
 describe('ProposalToolbar', () => {
   const buttons = () => ({
-    pdf: screen.getByRole('button', { name: '.pdf' }),
-    docx: screen.getByRole('button', { name: '.docx' }),
+    pdf: screen.getByRole('button', { name: 'Скачать КП в pdf' }),
+    docx: screen.getByRole('button', { name: 'Скачать КП в docx' }),
   });
 
-  it('has the title, Обновить and both downloads disabled while nothing is saved', () => {
+  it('has the title, Обновить and both round downloads, disabled while nothing is saved', () => {
     renderUi(<Harness tender={tender()} />);
     expect(screen.getByText('Коммерческое предложение')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Обновить/ })).toBeEnabled();
@@ -192,11 +329,18 @@ describe('ProposalToolbar', () => {
     expect(buttons().docx).toBeDisabled();
   });
 
+  it('the downloads have tooltips even while disabled', async () => {
+    const user = userEvent.setup();
+    renderUi(<Harness tender={tender()} />);
+    await user.hover(buttons().pdf.parentElement!);
+    expect(await screen.findByText('Скачать КП в pdf', { selector: '[role="tooltip"]' })).toBeInTheDocument();
+  });
+
   it('downloads stay enabled for the saved version while the draft is dirty, and use `saved`', async () => {
     const user = userEvent.setup();
     const saved = { ...system, savedAt: '2026-11-25T12:00:00Z' };
     renderUi(<Harness tender={tender({ saved })} />);
-    fireEvent.change(qtyInputs()[0], { target: { value: '9' } });
+    await edit(user, 'Кол-во', 0, '9');
     expect(buttons().pdf).toBeEnabled();
     await user.click(buttons().pdf);
     await waitFor(() => expect(downloadKp).toHaveBeenCalledTimes(1));
@@ -207,13 +351,17 @@ describe('ProposalToolbar', () => {
     await waitFor(() => expect((downloadKp as jest.Mock).mock.calls[1][0]).toBe('docx'));
   });
 
-  it('Обновить resets the table to the system proposal without an API call', async () => {
+  it('Обновить has the orange dot only while the draft differs from the system proposal, and resets without an API call', async () => {
     const user = userEvent.setup();
     const save = jest.spyOn(api, 'saveProposal');
     renderUi(<Harness tender={tender()} />);
-    fireEvent.change(qtyInputs()[0], { target: { value: '9' } });
-    await user.click(screen.getByRole('button', { name: /Обновить/ }));
-    expect(qtyInputs()[0].value).toBe('2');
+    const refresh = () => screen.getByRole('button', { name: /Обновить/ });
+    expect(refresh()).not.toHaveAttribute('data-stale');
+    await edit(user, 'Кол-во', 0, '9');
+    expect(refresh()).toHaveAttribute('data-stale', 'true');
+    await user.click(refresh());
+    expect(cells('Кол-во')[0]).toHaveTextContent('2');
+    expect(refresh()).not.toHaveAttribute('data-stale');
     expect(save).not.toHaveBeenCalled();
   });
 });

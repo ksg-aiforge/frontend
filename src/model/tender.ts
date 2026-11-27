@@ -175,13 +175,33 @@ export const FileRefSchema = z.object({
 });
 export type FileRef = z.infer<typeof FileRefSchema>;
 
-export const CommentSchema = z.object({
-  id: z.string(),
-  author: z.string(),
-  at: z.string(),
-  text: z.string(),
-});
-export type Comment = z.infer<typeof CommentSchema>;
+export const FEED_ENTRY_KINDS = ['comment', 'status_change'] as const;
+export type FeedEntryKind = (typeof FEED_ENTRY_KINDS)[number];
+
+/**
+ * One entry of a tender's feed (the «Комментарии» tab and the list drawer): a manager's comment or a status change.
+ * `text` is the comment; for `status_change` it is the optional comment of the change (may be empty).
+ */
+export const FeedEntrySchema = z
+  .object({
+    id: z.string(),
+    kind: z.enum(FEED_ENTRY_KINDS),
+    authorName: z.string(),
+    /** ISO 8601. */
+    createdAt: z.string(),
+    /** Set once the text was edited. */
+    editedAt: z.string().optional(),
+    text: z.string(),
+    /** `status_change` only. */
+    fromStatus: TenderStatusSchema.optional(),
+    toStatus: TenderStatusSchema.optional(),
+  })
+  .refine((e) => e.kind === 'comment' || (e.fromStatus !== undefined && e.toStatus !== undefined), {
+    message: 'status_change needs fromStatus and toStatus',
+  });
+export type FeedEntry = z.infer<typeof FeedEntrySchema>;
+/** Old name of the feed entry type; the feed holds more than comments now. */
+export type Comment = FeedEntry;
 
 export const VAT_RATES = [0, 22] as const;
 export const VatRateSchema = z.union([z.literal(0), z.literal(22)]);
@@ -229,7 +249,7 @@ export type CatalogItem = z.infer<typeof CatalogItemSchema>;
 export const TenderDetailSchema = TenderSchema.extend({
   items: z.array(ItemSchema),
   files: z.array(FileRefSchema),
-  comments: z.array(CommentSchema),
+  comments: z.array(FeedEntrySchema),
   decisionHistory: z.array(DecisionSchema),
   proposal: ProposalSchema,
 });

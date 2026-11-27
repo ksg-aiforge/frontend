@@ -97,7 +97,7 @@
   "hasTechSpec": false,
   "smbOnly": false,
   "simplifiedSubmission": true,
-  "commentsCount": 4,
+  "commentsCount": 5,
   "offerRub": 197400,
   "mock": true,
   "items": [
@@ -122,27 +122,40 @@
   "comments": [
     {
       "id": "tnd-07-c1",
-      "author": "Юлиана Смирнова",
-      "at": "2026-11-30T12:20:00+03:00",
+      "kind": "comment",
+      "authorName": "Юлиана Смирнова",
+      "createdAt": "2026-11-30T12:20:00+03:00",
       "text": "Поликлиника просит продление на 12 месяцев и установку силами поставщика. Установку считаем отдельной строкой."
     },
     {
       "id": "tnd-07-c2",
-      "author": "Мария Лебедева",
-      "at": "2026-11-30T15:02:00+03:00",
+      "kind": "comment",
+      "authorName": "Мария Лебедева",
+      "createdAt": "2026-11-30T15:02:00+03:00",
       "text": "Предоплаты нет, оплата 15 рабочих дней. Для нас приемлемо."
     },
     {
       "id": "tnd-07-c3",
-      "author": "Алексей Громов",
-      "at": "2026-12-02T08:10:00+03:00",
+      "kind": "comment",
+      "authorName": "Алексей Громов",
+      "createdAt": "2026-12-02T08:10:00+03:00",
       "text": "Подаём сегодня до обеда: до срока подачи осталось несколько часов."
     },
     {
       "id": "tnd-07-c4",
-      "author": "Юлиана Смирнова",
-      "at": "2026-12-02T08:48:00+03:00",
+      "kind": "comment",
+      "authorName": "Юлиана Смирнова",
+      "createdAt": "2026-12-02T08:48:00+03:00",
       "text": "КП загрузила, жду подтверждения цены от Kaspersky по спецпредложению."
+    },
+    {
+      "id": "c-mwyvsoj1-0",
+      "kind": "status_change",
+      "authorName": "Система",
+      "createdAt": "2026-11-27T11:11:41.101Z",
+      "text": "",
+      "fromStatus": "new",
+      "toStatus": "quote_ready"
     }
   ],
   "decisionHistory": [],
@@ -155,7 +168,7 @@
           "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
           "qty": 60,
           "priceRub": 3290,
-          "vatRate": 0
+          "vatRate": 22
         }
       ],
       "payment": "prepay",
@@ -170,7 +183,7 @@
           "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
           "qty": 60,
           "priceRub": 3290,
-          "vatRate": 0
+          "vatRate": 22
         }
       ],
       "payment": "postpay",

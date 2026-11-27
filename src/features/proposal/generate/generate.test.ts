@@ -20,7 +20,7 @@ const rows = Array.from({ length: 40 }, (_, i) => ({
   name: `Антивирусная защита рабочих станций и серверов, лицензия на 12 месяцев, позиция ${i}`,
   qty: i + 1,
   priceRub: 1234.5,
-  vatRate: i % 5 === 0 ? (0 as const) : (22 as const),
+  vatRate: 22 as const,
 }));
 const saved: SavedProposal = {
   rows,

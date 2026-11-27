@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { formatMsk } from "@/domain/format";
+import { CURRENT_USER } from "@/domain/author";
 import { useAddComment } from "@/hooks/useTender";
 import { ru } from "@/i18n/ru";
 import { IconButton } from "@/ui/icon-button";
 import { TextArea } from "@/ui/text-area";
 import { IconSend } from "@tabler/icons-react";
+import { FeedEntryItem } from "./FeedEntryItem";
 import { useComments } from "./useComments";
 import classes from "./comment-thread.module.css";
 
-/** Messenger-like thread: scrollable messages (oldest first) and a fixed input with a send button. */
+/** Messenger-like feed of comments and status changes: scrollable entries (oldest first, newest at the bottom) and a fixed input with a send button. */
 export function CommentThread({ tenderId }: { tenderId: string }) {
   const c = ru.comments;
   const { data, isLoading, isError } = useComments(tenderId);
@@ -27,7 +28,7 @@ export function CommentThread({ tenderId }: { tenderId: string }) {
   const send = () => {
     if (!trimmed || add.isLoading) return;
     add.mutate(
-      { id: tenderId, text: trimmed, author: ru.card.me },
+      { id: tenderId, text: trimmed, author: CURRENT_USER },
       { onSuccess: () => setText("") },
     );
   };
@@ -51,13 +52,7 @@ export function CommentThread({ tenderId }: { tenderId: string }) {
         {isError && <p className={classes.hint}>{c.error}</p>}
         {data && data.length === 0 && <p className={classes.hint}>{c.empty}</p>}
         {data?.map((m) => (
-          <div key={m.id} className={classes.message} data-testid="comment">
-            <div className={classes.meta}>
-              {m.author} · {formatMsk(m.at, true)}
-            </div>
-            {/* Text node: comment text is never interpreted as HTML. */}
-            <div className={classes.text}>{m.text}</div>
-          </div>
+          <FeedEntryItem key={m.id} tenderId={tenderId} entry={m} />
         ))}
       </div>
       <div className={classes.composer}>

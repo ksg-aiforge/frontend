@@ -1,0 +1,224 @@
+import type { TenderDetail } from '@/model/tender';
+import { DEFAULT_NOW } from '../clock';
+import { mockApi } from '../mock/adapter';
+import { getAspects } from '../mock/store';
+import { hybridApi, lastFallbacks } from './adapter';
+import { ApiError } from './rest';
+
+type Handler = (url: URL, init: RequestInit) => Response | Promise<Response> | never;
+const json = (status: number, body?: unknown) => ({ status, ok: status >= 200 && status < 300, json: async () => body }) as unknown as Response;
+
+let handler: Handler;
+const calls: { method: string; url: URL; init: RequestInit }[] = [];
+
+const toSummary = (d: TenderDetail) => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { items, files, comments, decisionHistory, proposal, ...summary } = d;
+  return summary;
+};
+
+let server: TenderDetail;
+const list = (...rows: TenderDetail[]) => json(200, { items: rows.map(toSummary), total: rows.length, updatedAt: '2026-12-02T06:00:00Z', sources: [{ source: 'tektorg', ok: true }] });
+
+beforeEach(async () => {
+  process.env.NEXT_PUBLIC_API_URL = 'https://api.example.test';
+  window.localStorage.clear();
+  await mockApi.resetDemo();
+  calls.length = 0;
+  const base = (await mockApi.getTender('tnd-12'))!;
+  server = { ...base, id: 'srv-1', comments: [], commentsCount: 0 };
+  handler = (url) => {
+    if (url.pathname === '/api/v1/tenders/srv-1') return json(200, server);
+    return json(501, { code: 'not_implemented', message: 'later' });
+  };
+  global.fetch = jest.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = new URL(String(input));
+    calls.push({ method: init.method ?? 'GET', url, init });
+    return handler(url, init);
+  }) as unknown as typeof fetch;
+});
+
+afterEach(() => {
+  delete process.env.NEXT_PUBLIC_API_URL;
+  jest.useRealTimers();
+});
+
+const status = (d: TenderDetail | null) => d?.status;
+
+describe('hybrid adapter', () => {
+  it('reads from the server and sends the author in X-User-Name (URL-encoded)', async () => {
+    const d = await hybridApi.getTender('srv-1');
+    expect(d?.id).toBe('srv-1');
+    expect(calls[0].url.href).toBe('https://api.example.test/api/v1/tenders/srv-1');
+    expect((calls[0].init.headers as Record<string, string>)['X-User-Name']).toBe(encodeURIComponent('Менеджер'));
+  });
+
+  it('keeps /api/v1 from the configured URL once', async () => {
+    process.env.NEXT_PUBLIC_API_URL = 'https://api.example.test/api/v1/';
+    await hybridApi.getTender('srv-1');
+    expect(calls[0].url.href).toBe('https://api.example.test/api/v1/tenders/srv-1');
+  });
+
+  it('501 on one method falls back to the mock for that method only; the others keep using the server', async () => {
+    const d = await hybridApi.setStatus('srv-1', 'excluded', { comment: 'не наш', expectedStatus: 'new' });
+    expect(calls.map((c) => `${c.method} ${c.url.pathname}`)).toEqual(['POST /api/v1/tenders/srv-1/status', 'GET /api/v1/tenders/srv-1']);
+    expect(JSON.parse(calls[0].init.body as string)).toEqual({ status: 'excluded', comment: 'не наш', expectedStatus: 'new' });
+    expect(d.status).toBe('excluded');
+    expect(d.comments.at(-1)).toMatchObject({ kind: 'status_change', fromStatus: 'new', toStatus: 'excluded', text: 'не наш', authorName: 'Менеджер' });
+    expect(lastFallbacks().at(-1)).toMatchObject({ method: 'setStatus', reason: 'not_implemented' });
+
+    // The read still asks the server and shows the overlay on top.
+    calls.length = 0;
+    const again = await hybridApi.getTender('srv-1');
+    expect(calls).toHaveLength(1);
+    expect(status(again)).toBe('excluded');
+    expect(again?.commentsCount).toBe(1);
+    expect(await hybridApi.listComments('srv-1')).toHaveLength(1);
+  });
+
+  it('a network error falls back too', async () => {
+    handler = (url, init) => {
+      if (init.method === 'POST') throw new TypeError('Failed to fetch');
+      return json(200, server);
+    };
+    const d = await hybridApi.addComment('srv-1', 'привет', 'Менеджер');
+    expect(d.comments).toHaveLength(1);
+    expect(lastFallbacks().at(-1)).toMatchObject({ method: 'addComment', reason: 'network' });
+    expect(getAspects('srv-1')).toEqual(['comments']);
+  });
+
+  it('a timeout (3 s) falls back', async () => {
+    jest.useFakeTimers();
+    handler = (url, init) => {
+      if (init.method !== 'POST') return json(200, server);
+      return new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))) as never;
+    };
+    const p = hybridApi.addComment('srv-1', 'медленно', 'Менеджер');
+    await jest.advanceTimersByTimeAsync(3100);
+    expect((await p).comments).toHaveLength(1);
+    expect(lastFallbacks().at(-1)).toMatchObject({ method: 'addComment', reason: 'timeout' });
+  });
+
+  it('a server answer that says no (409) is an error, not a fallback, and leaves no overlay', async () => {
+    handler = (url, init) => (init.method === 'POST' ? json(409, { code: 'status_conflict', message: 'moved' }) : json(200, server));
+    await expect(hybridApi.setStatus('srv-1', 'excluded', {})).rejects.toBeInstanceOf(ApiError);
+    expect(getAspects('srv-1')).toEqual([]);
+  });
+
+  it('a server success wins and drops the overlay of what it wrote', async () => {
+    await hybridApi.setStatus('srv-1', 'excluded', { comment: 'локально' });
+    expect(getAspects('srv-1').sort()).toEqual(['comments', 'status']);
+    const serverNow: TenderDetail = { ...server, status: 'declined', comments: [{ id: 's1', kind: 'status_change', authorName: 'Менеджер', createdAt: '2026-12-02T06:00:00Z', text: '', fromStatus: 'new', toStatus: 'declined' }], commentsCount: 1 };
+    handler = (url, init) => (init.method === 'POST' ? json(200, serverNow) : json(200, server));
+    const d = await hybridApi.setStatus('srv-1', 'declined', {});
+    expect(d.status).toBe('declined');
+    expect(d.comments.map((c) => c.id)).toEqual(['s1']);
+    expect(getAspects('srv-1')).toEqual([]);
+    // Reads now show the server alone.
+    handler = () => json(200, serverNow);
+    expect(status(await hybridApi.getTender('srv-1'))).toBe('declined');
+  });
+
+  it('a comment written on the server drops only the feed overlay; the status override stays', async () => {
+    await hybridApi.setStatus('srv-1', 'excluded', {});
+    const withComment: TenderDetail = { ...server, comments: [{ id: 's2', kind: 'comment', authorName: 'Менеджер', createdAt: '2026-12-02T06:00:00Z', text: 'x' }], commentsCount: 1 };
+    handler = (url, init) => (init.method === 'POST' ? json(200, withComment) : json(200, server));
+    const d = await hybridApi.addComment('srv-1', 'x', 'Менеджер');
+    expect(d.comments.map((c) => c.id)).toEqual(['s2']);
+    expect(d.status).toBe('excluded');
+    expect(getAspects('srv-1')).toEqual(['status']);
+  });
+
+  it('saveProposal and the feed rules work on a server tender through the overlay', async () => {
+    const draft = { ...server.proposal.system, payment: 'prepay' as const, deliveryDate: '2026-12-20', validUntil: '2026-12-31' };
+    const p = await hybridApi.saveProposal('srv-1', draft, DEFAULT_NOW);
+    expect(p.saved?.savedAt).toBe(DEFAULT_NOW.toISOString());
+    const d = (await hybridApi.getTender('srv-1'))!;
+    expect(d.status).toBe('quote_ready');
+    expect(d.offerRub).toBeGreaterThan(0);
+    expect(d.comments.at(-1)).toMatchObject({ authorName: 'Система', toStatus: 'quote_ready' });
+    // «КП готово» → «Подана» now passes the rule that needs a saved КП.
+    expect((await hybridApi.setStatus('srv-1', 'submitted', {})).status).toBe('submitted');
+  });
+
+  it('edit and delete of local entries; a status change cannot be deleted', async () => {
+    await hybridApi.addComment('srv-1', 'один', 'Менеджер');
+    const s = (await hybridApi.setStatus('srv-1', 'excluded', {})).comments;
+    const [c, st] = s;
+    expect((await hybridApi.updateComment('srv-1', c.id, 'правка')).comments[0]).toMatchObject({ text: 'правка' });
+    await expect(hybridApi.deleteComment('srv-1', st.id)).rejects.toThrow();
+    const d = await hybridApi.deleteComment('srv-1', c.id);
+    expect(d.commentsCount).toBe(1);
+  });
+
+  it('getTender: 404 is null; a deleted tender is null even if the server still has it; a malformed answer falls back', async () => {
+    handler = () => json(404, { code: 'not_found', message: 'no' });
+    expect(await hybridApi.getTender('srv-1')).toBeNull();
+    handler = (url) => (url.pathname.endsWith('/srv-1') ? json(200, { id: 'srv-1' }) : json(501));
+    expect(await hybridApi.getTender('srv-1')).toBeNull(); // the mock does not know the id
+    expect(lastFallbacks().at(-1)).toMatchObject({ method: 'getTender', reason: 'invalid' });
+    handler = () => json(200, server);
+    await hybridApi.deleteTender('srv-1'); // DELETE falls to the mock? the handler answers 200 (server success)
+    expect(await hybridApi.getTender('srv-1')).toBeNull();
+  });
+});
+
+describe('hybrid list', () => {
+  const rows = async () => {
+    const base = (await mockApi.getTender('tnd-12'))!;
+    return ['a', 'b', 'c'].map((s) => ({ ...base, id: `srv-${s}`, comments: [] as TenderDetail['comments'], commentsCount: 0 }));
+  };
+
+  it('passes the query through (repeated values, sort key:dir) and returns the server page as is', async () => {
+    const r = await rows();
+    handler = () => list(...r);
+    const res = await hybridApi.listTenders({
+      filters: { text: ' kaspersky ', status: ['new', 'excluded'], source: ['tektorg'], score: [5, 'none'], vendor: ['kaspersky'], deadlineFrom: '2026-12-01', deadlineTo: '2026-12-31', nmcMin: 1000, nmcMax: 9000, includeArchived: true },
+      sort: { key: 'offer', dir: 'desc' },
+      page: 2,
+      pageSize: 50,
+    });
+    const u = calls[0].url;
+    expect(u.pathname).toBe('/api/v1/tenders');
+    expect(u.searchParams.getAll('status')).toEqual(['new', 'excluded']);
+    expect(u.searchParams.getAll('score')).toEqual(['5', 'none']);
+    expect(u.searchParams.get('q')).toBe('kaspersky');
+    expect(u.searchParams.get('sort')).toBe('offer:desc');
+    expect(u.searchParams.get('includeArchived')).toBe('true');
+    expect([u.searchParams.get('page'), u.searchParams.get('pageSize'), u.searchParams.get('nmcMin'), u.searchParams.get('deadlineTo')]).toEqual(['2', '50', '1000', '2026-12-31']);
+    // The server filtered: rows that do not match the filters are not removed here.
+    expect(res.items.map((t) => t.id)).toEqual(['srv-a', 'srv-b', 'srv-c']);
+    expect(res.total).toBe(3);
+  });
+
+  it('merges the overlay over the server rows: status, count and offer are local, deleted rows are gone', async () => {
+    const r = await rows();
+    handler = (url, init) => {
+      if (url.pathname === '/api/v1/tenders' && init.method === 'GET') return list(...r);
+      const m = /tenders\/(srv-[abc])$/.exec(url.pathname);
+      return m && init.method === 'GET' ? json(200, r.find((x) => x.id === m[1])) : json(501, {});
+    };
+    await hybridApi.setStatus('srv-b', 'excluded', {});
+    await hybridApi.addComment('srv-b', 'x', 'Менеджер');
+    await hybridApi.deleteTender('srv-c');
+    const res = await hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 50 });
+    expect(res.items.map((t) => [t.id, t.status, t.commentsCount])).toEqual([
+      ['srv-a', 'new', 0],
+      ['srv-b', 'excluded', 2],
+    ]);
+    expect(res.total).toBe(2);
+  });
+
+  it('501 on the list falls back to the mock list (fixtures, filtered by the mock)', async () => {
+    handler = () => json(501, { code: 'not_implemented', message: '' });
+    const res = await hybridApi.listTenders({ filters: { status: ['excluded'], includeArchived: true }, sort: null, page: 1, pageSize: 1000 });
+    expect(res.items.length).toBeGreaterThan(0);
+    expect(res.items.every((t) => t.status === 'excluded')).toBe(true);
+    expect(lastFallbacks().at(-1)).toMatchObject({ method: 'listTenders' });
+  });
+
+  it('the catalogue and reset stay on the mock', async () => {
+    expect((await hybridApi.listCatalog()).length).toBeGreaterThan(0);
+    expect(calls).toHaveLength(0);
+  });
+});

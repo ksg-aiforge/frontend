@@ -130,9 +130,15 @@ describe('mock adapter', () => {
     expect(d.status).toBe('new');
     expect(d.archived).toBe(false);
     expect(d.comments.map((c) => c.text)).toEqual(['сохранённый комментарий']);
+    // An old plain comment becomes a feed entry of kind `comment`.
+    expect(d.comments[0]).toMatchObject({ id: 'c1', kind: 'comment', authorName: 'Юлиана', createdAt: '2026-11-30T10:00:00+03:00' });
     expect(d.decision?.value).toBe('later');
     expect(d.proposal.saved).toBeNull();
     expect(upgradeLegacyRecord({ ...old, status: 'archived' })).toMatchObject({ status: 'excluded', archived: false });
+    const row = { id: 'r', sku: 'S', name: 'n', qty: 1, priceRub: 5, vatRate: 0 };
+    const withVat = upgradeLegacyRecord({ ...old, proposal: { system: { rows: [row] }, saved: { rows: [row] } } }) as any;
+    expect(withVat.proposal.system.rows[0].vatRate).toBe(22);
+    expect(withVat.proposal.saved.rows[0].vatRate).toBe(22);
 
   });
 
@@ -142,7 +148,7 @@ describe('mock adapter', () => {
     const before = (await api.getTender(t.id))!.comments.length;
     const after = await api.addComment(t.id, '<b>hi</b>', 'Юлиана');
     expect(after.comments).toHaveLength(before + 1);
-    expect(after.comments.at(-1)).toMatchObject({ text: '<b>hi</b>', author: 'Юлиана' });
+    expect(after.comments.at(-1)).toMatchObject({ kind: 'comment', text: '<b>hi</b>', authorName: 'Юлиана' });
     await expect(api.addComment(t.id, '   ', 'a')).rejects.toThrow();
     const ids = new Set(after.comments.map((c) => c.id));
     expect(ids.size).toBe(after.comments.length);
@@ -245,7 +251,7 @@ describe('mock adapter', () => {
 
   describe('comments, proposal and catalogue', () => {
     const draftOf = (d: TenderDetail) => ({
-      rows: [{ id: 'r1', sku: 'KL4863RAPFS', name: 'Kaspersky', qty: 2, priceRub: 3290, vatRate: 0 as const }],
+      rows: [{ id: 'r1', sku: 'KL4863RAPFS', name: 'Kaspersky', qty: 2, priceRub: 3290, vatRate: 22 as const }],
       payment: 'prepay' as const,
       deliveryDate: '2026-12-20',
       validUntil: d.deadlineAt.slice(0, 10),
@@ -277,7 +283,7 @@ describe('mock adapter', () => {
       const api = freshApi();
       const p = await api.getProposal('tnd-07');
       expect(p.saved).toBeNull();
-      expect(p.system.rows[0]).toMatchObject({ sku: 'KL4863RAPFS', vatRate: 0 });
+      expect(p.system.rows[0]).toMatchObject({ sku: 'KL4863RAPFS', vatRate: 22 });
       expect(p.system.rows.length).toBeGreaterThan(0);
     });
 
@@ -285,7 +291,7 @@ describe('mock adapter', () => {
       const p = await freshApi().getProposal('tnd-11');
       expect(p.saved).toBeNull();
       expect(p.system.rows).toEqual([
-        expect.objectContaining({ sku: 'KL4863RAPFS', name: 'Kaspersky Endpoint Security для бизнеса Стандартный', qty: 50, priceRub: 3290, vatRate: 0 }),
+        expect.objectContaining({ sku: 'KL4863RAPFS', name: 'Kaspersky Endpoint Security для бизнеса Стандартный', qty: 50, priceRub: 3290, vatRate: 22 }),
       ]);
     });
 
@@ -340,12 +346,11 @@ describe('mock adapter', () => {
       expect((await api.getProposal(t.id)).saved).toBeNull();
     });
 
-    it('listCatalog returns the mock catalogue with a VAT rate per item', async () => {
+    it('listCatalog returns the mock catalogue; every price includes 22 % VAT', async () => {
       const cat = await freshApi().listCatalog();
       expect(cat.length).toBeGreaterThanOrEqual(20);
       expect(new Set(cat.map((c) => c.sku)).size).toBe(cat.length);
-      expect(cat.find((c) => c.sku === 'KL4863RAPFS')?.vatRate).toBe(0);
-      expect(cat.some((c) => c.vatRate === 22)).toBe(true);
+      expect(cat.every((c) => c.vatRate === 22)).toBe(true);
     });
 
     it('every fixture catalogue match exists in the catalogue at the same price', async () => {
@@ -426,5 +431,150 @@ describe('deleteTender', () => {
     expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}')).not.toHaveProperty(t.id);
     await expect(api.deleteTender(t.id)).rejects.toThrow();
     await expect(api.deleteTender('nope')).rejects.toThrow();
+  });
+});
+
+describe('feed of comments and status changes', () => {
+  const last = (d: TenderDetail) => d.comments[d.comments.length - 1];
+
+  it('setStatus appends a status_change entry with from, to, author and the comment', async () => {
+    const api = freshApi();
+    const t = await pick(api, (x) => x.status === 'new');
+    const before = (await api.getTender(t.id))!.comments.length;
+    const d = await api.setStatus(t.id, 'excluded', { comment: '  не наш профиль ', author: 'Менеджер' });
+    expect(d.comments).toHaveLength(before + 1);
+    expect(d.commentsCount).toBe(before + 1);
+    expect(last(d)).toMatchObject({ kind: 'status_change', authorName: 'Менеджер', fromStatus: 'new', toStatus: 'excluded', text: 'не наш профиль' });
+    expect(Number.isNaN(Date.parse(last(d).createdAt))).toBe(false);
+    expect(TenderDetailSchema.safeParse(d).success).toBe(true);
+  });
+
+  it('an empty comment still creates the entry; the author defaults to the current user', async () => {
+    const api = freshApi();
+    const t = await pick(api, (x) => x.status === 'new');
+    const d = await api.setStatus(t.id, 'declined');
+    expect(last(d)).toMatchObject({ kind: 'status_change', authorName: 'Менеджер', fromStatus: 'new', toStatus: 'declined', text: '' });
+  });
+
+  it('a rejected transition creates no entry', async () => {
+    const api = freshApi();
+    const t = await pick(api, (x) => x.status === 'new');
+    const before = (await api.getTender(t.id))!.comments.length;
+    await expect(api.setStatus(t.id, 'won', { comment: 'x' })).rejects.toThrow();
+    expect((await api.getTender(t.id))!.comments).toHaveLength(before);
+  });
+
+  it('saving a КП writes the system entry «new → quote_ready», without a dialog', async () => {
+    const api = freshApi();
+    const t = (await api.getTender('tnd-07'))!;
+    await api.saveProposal(t.id, { ...t.proposal.system, payment: 'postpay', deliveryDate: '2026-12-20', validUntil: '2026-12-31' });
+    expect(last((await api.getTender(t.id))!)).toMatchObject({ kind: 'status_change', authorName: 'Система', fromStatus: 'new', toStatus: 'quote_ready', text: '' });
+  });
+
+  it('listComments returns the feed oldest first: new entries go to the end', async () => {
+    const api = freshApi();
+    const t = await pick(api, (x) => x.status === 'new');
+    await api.addComment(t.id, 'первый', 'Менеджер');
+    await api.setStatus(t.id, 'excluded', { comment: 'второй' });
+    await api.addComment(t.id, 'третий', 'Менеджер');
+    expect((await api.listComments(t.id)).slice(-3).map((e) => e.text)).toEqual(['первый', 'второй', 'третий']);
+  });
+
+  it('updateComment edits the text and sets editedAt; a comment cannot be emptied, a status comment can', async () => {
+    const api = freshApi();
+    const t = await pick(api, (x) => x.status === 'new');
+    const c = last(await api.addComment(t.id, 'было', 'Менеджер'));
+    const s = last(await api.setStatus(t.id, 'excluded', { comment: 'причина' }));
+    const d = await api.updateComment(t.id, c.id, ' стало ');
+    expect(d.comments.find((e) => e.id === c.id)).toMatchObject({ text: 'стало', kind: 'comment' });
+    expect(d.comments.find((e) => e.id === c.id)?.editedAt).toBeDefined();
+    expect(d.comments.find((e) => e.id === s.id)?.editedAt).toBeUndefined();
+    await expect(api.updateComment(t.id, c.id, '   ')).rejects.toThrow();
+    const cleared = await api.updateComment(t.id, s.id, '');
+    expect(cleared.comments.find((e) => e.id === s.id)).toMatchObject({ kind: 'status_change', text: '', fromStatus: 'new', toStatus: 'excluded' });
+    await expect(api.updateComment(t.id, 'nope', 'x')).rejects.toThrow();
+  });
+
+  it('deleteComment removes a comment and the count follows; a status change cannot be deleted', async () => {
+    const api = freshApi();
+    const t = await pick(api, (x) => x.status === 'new');
+    const base = (await api.getTender(t.id))!.comments.length;
+    const c = last(await api.addComment(t.id, 'удалить', 'Менеджер'));
+    const s = last(await api.setStatus(t.id, 'excluded'));
+    expect((await api.getTender(t.id))!.commentsCount).toBe(base + 2);
+    await expect(api.deleteComment(t.id, s.id)).rejects.toThrow();
+    const d = await api.deleteComment(t.id, c.id);
+    expect(d.comments.map((e) => e.id)).not.toContain(c.id);
+    expect(d.comments.map((e) => e.id)).toContain(s.id);
+    expect(d.commentsCount).toBe(base + 1);
+    expect((await api.listTenders(all)).items.find((x) => x.id === t.id)?.commentsCount).toBe(base + 1);
+    await expect(api.deleteComment(t.id, c.id)).rejects.toThrow();
+  });
+
+  it('survives a reload from localStorage (edited entries included)', async () => {
+    const api = freshApi();
+    const t = await pick(api, (x) => x.status === 'new');
+    await api.setStatus(t.id, 'excluded', { comment: 'причина' });
+    const s = last((await api.getTender(t.id))!);
+    await api.updateComment(t.id, s.id, 'новая причина');
+    const again = (await freshApi().getTender(t.id))!;
+    expect(last(again)).toMatchObject({ kind: 'status_change', text: 'новая причина' });
+    expect(last(again).editedAt).toBeDefined();
+  });
+
+  it('upgrades stored plain comments {author, at} to kind comment and keeps current entries as they are', async () => {
+    const api0 = freshApi();
+    const t = await pick(api0, (x) => x.status === 'new');
+    const full = (await api0.getTender(t.id))!;
+    const entry = { id: 'e2', kind: 'status_change', authorName: 'Менеджер', createdAt: '2026-11-30T11:00:00+03:00', text: '', fromStatus: 'new', toStatus: 'excluded' };
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ [t.id]: { ...full, comments: [{ id: 'e1', author: 'Юлиана', at: '2026-11-30T10:00:00+03:00', text: 'старый' }, entry] } }),
+    );
+    const d = (await freshApi().getTender(t.id))!;
+    expect(d.comments).toEqual([
+      { id: 'e1', kind: 'comment', authorName: 'Юлиана', createdAt: '2026-11-30T10:00:00+03:00', text: 'старый' },
+      entry,
+    ]);
+    expect(d.commentsCount).toBe(2);
+  });
+
+  it('stamps new entries with the demo clock, so they come after the fixture entries', async () => {
+    const api = freshApi();
+    const t = await pick(api, (x) => x.commentsCount > 0);
+    const before = (await api.getTender(t.id))!.comments.map((c) => Date.parse(c.createdAt));
+    const after = await api.addComment(t.id, 'новый', 'Менеджер');
+    const stamped = Date.parse(last(after).createdAt);
+    expect(stamped).toBeGreaterThan(Math.max(...before));
+    expect(stamped).toBeGreaterThanOrEqual(DEFAULT_NOW.getTime());
+    const s = await api.setStatus(t.id, 'excluded', {}, DEFAULT_NOW);
+    expect(Date.parse(last(s).createdAt)).toBeGreaterThanOrEqual(stamped);
+    const edited = await api.updateComment(t.id, last(after).id, 'правка');
+    expect(Date.parse(edited.comments.find((c) => c.id === last(after).id)!.editedAt!)).toBeGreaterThanOrEqual(DEFAULT_NOW.getTime());
+  });
+
+  it('one stored entry without an author or a date is repaired, the saved tender is not dropped', async () => {
+    const api0 = freshApi();
+    const t = await pick(api0, (x) => x.status === 'new');
+    const full = (await api0.getTender(t.id))!;
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        [t.id]: {
+          ...full,
+          status: 'excluded',
+          comments: [
+            { id: 'bad-old', text: 'без автора и даты' },
+            { id: 'bad-new', kind: 'comment', text: 'тоже' },
+          ],
+        },
+      }),
+    );
+    const d = (await freshApi().getTender(t.id))!;
+    expect(d.status).toBe('excluded');
+    expect(d.comments).toEqual([
+      { id: 'bad-old', kind: 'comment', authorName: 'Менеджер', createdAt: DEFAULT_NOW.toISOString(), text: 'без автора и даты' },
+      { id: 'bad-new', kind: 'comment', authorName: 'Менеджер', createdAt: DEFAULT_NOW.toISOString(), text: 'тоже' },
+    ]);
   });
 });

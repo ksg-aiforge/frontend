@@ -20,9 +20,9 @@ describe('list columns', () => {
     expect(LIST_COLUMNS.find((c) => c.id === 'offer')?.headerTip).toBe('Цена из КП');
   });
 
-  it('sorts by score, title, vendor, customer, source, deadline, НМЦ and status, but not by the price', () => {
-    expect(Object.keys(SORT_KEY_BY_COLUMN).sort()).toEqual(['customer', 'deadline', 'nmc', 'score', 'source', 'status', 'title', 'vendors'].sort());
-    expect(SORT_KEY_BY_COLUMN.offer).toBeUndefined();
+  it('sorts by score, title, vendor, customer, source, deadline, НМЦ, ЦКП and status', () => {
+    expect(Object.keys(SORT_KEY_BY_COLUMN).sort()).toEqual(['customer', 'deadline', 'nmc', 'offer', 'score', 'source', 'status', 'title', 'vendors'].sort());
+    expect(SORT_KEY_BY_COLUMN.offer).toBe('offer');
     expect(SORT_KEY_BY_COLUMN.vendors).toBe('vendor');
   });
 

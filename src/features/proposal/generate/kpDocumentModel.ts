@@ -2,7 +2,7 @@ import { mskDateKey } from '@/domain/format';
 import { proposalTotals, rowSum, rowVat } from '@/domain/proposal';
 import { ru } from '@/i18n/ru';
 import type { SavedProposal, TenderDetail } from '@/model/tender';
-import { formatAmount, formatDate, formatVat } from '../format';
+import { formatAmount, formatDate } from '../format';
 
 export const KP_SENDER = {
   name: 'ПАО «Софтлайн»',
@@ -45,7 +45,6 @@ export interface KpDocumentModel {
 export function kpDocumentModel(tender: Pick<TenderDetail, 'customer'>, saved: SavedProposal): KpDocumentModel {
   const c = ru.proposal.columns;
   const totals = proposalTotals(saved.rows);
-  const allExempt = saved.rows.length > 0 && saved.rows.every((r) => r.vatRate === 0);
   const payment = saved.payment ? ru.proposal.paymentOptions[saved.payment] : '';
   return {
     sender: KP_SENDER,
@@ -60,12 +59,12 @@ export function kpDocumentModel(tender: Pick<TenderDetail, 'customer'>, saved: S
       qty: String(r.qty),
       price: formatAmount(r.priceRub),
       sum: formatAmount(rowSum(r)),
-      vat: formatVat(r.vatRate, rowVat(r)),
+      vat: formatAmount(rowVat(r)),
     })),
     totals: {
       label: ru.proposal.total,
       sum: formatAmount(totals.totalRub),
-      vat: allExempt ? ru.proposal.noVat : formatAmount(totals.vatRub),
+      vat: formatAmount(totals.vatRub),
     },
     priceNote: 'Цена указана с учетом всех налогов, сборов, и других обязательных платежей.',
     terms: [

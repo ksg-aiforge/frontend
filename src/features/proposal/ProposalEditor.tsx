@@ -1,21 +1,29 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { api } from '@/api';
 import { proposalTotals, rowSum, rowVat } from '@/domain/proposal';
+import {
+  PRICE_MATCH,
+  QTY_MATCH,
+  formatPriceInput,
+  parsePrice,
+  parseQty,
+  rowWithSku,
+} from '@/domain/proposalInput';
 import { ru } from '@/i18n/ru';
-import type { CatalogItem, ProposalRow } from '@/model/tender';
+import type { ProposalRow } from '@/model/tender';
 import { Button } from '@/ui/button';
 import { DatePickerInput } from '@/ui/date-picker-input';
 import { Loader } from '@/ui/loader';
+import { TruncatedText } from '@/ui/truncated-text';
 import { Select } from '@/ui/select';
-import { Table, InputCell } from '@/ui/table';
-import { Text } from '@/ui/text';
-import { Tooltip } from '@/ui/tooltip';
-import { IconDelete, IconPlus } from '@/ui/assets/icons';
+import { Table } from '@/ui/table';
+import { IconDelete } from '@/ui/assets/icons';
 import { IconButton } from '@/ui/icon-button';
-import { formatAmount, formatVat } from './format';
-import { rowWithCatalogItem, type ProposalController } from './useProposalDraft';
+import { formatAmount } from './format';
+import { COLUMN_WIDTH, tableMinWidth } from './layout';
+import type { ProposalController } from './useProposalDraft';
 import classes from './proposal.module.css';
 
 const p = ru.proposal;
@@ -25,172 +33,149 @@ export function useCatalog() {
   return useQuery({ queryKey: ['catalog'], queryFn: () => api.listCatalog(), staleTime: Infinity });
 }
 
-const parseNumber = (text: string): number | null => {
-  const n = Number(text.replace(/\s/g, '').replace(',', '.'));
-  return text.trim() !== '' && Number.isFinite(n) && n >= 0 ? n : null;
-};
+const SKU_MATCH = /^\S{0,24}$/;
 
-/** Editable number: keeps what is typed, commits every valid value, restores the value on blur. */
-export function NumberCell({
-  value,
-  onCommit,
-  label,
-  integer,
-}: {
-  value: number;
-  onCommit: (n: number) => void;
-  label: string;
-  integer?: boolean;
-}) {
-  const [text, setText] = useState(String(value));
-  useEffect(() => {
-    setText((t) => (parseNumber(t) === value ? t : String(value)));
-  }, [value]);
-  return (
-    <InputCell
-      autoFocus={false}
-      className={classes.numInput}
-      aria-label={label}
-      inputMode={integer ? 'numeric' : 'decimal'}
-      value={text}
-      onChange={(e) => {
-        const next = e.target.value;
-        setText(next);
-        const n = parseNumber(next);
-        if (n !== null && (!integer || Number.isInteger(n))) onCommit(n);
-      }}
-      onBlur={() => setText(String(value))}
-    />
+/** Plain text of a read-only or empty cell; «—» when there is nothing (Dealmate's empty cell). */
+const Plain = ({ text, right }: { text: string; right?: boolean }) =>
+  text ? (
+    // A value that does not fit its cell is cut with an ellipsis and shows in full in a tooltip (as in the list).
+    <TruncatedText className={right ? classes.readonly : classes.name}>{text}</TruncatedText>
+  ) : (
+    <span className={classes.empty}>—</span>
   );
-}
-
-function SkuCell({
-  row,
-  catalog,
-  onChoose,
-}: {
-  row: ProposalRow;
-  catalog: CatalogItem[];
-  onChoose: (item: CatalogItem) => void;
-}) {
-  const data = useMemo(() => {
-    const items = catalog.some((c) => c.sku === row.sku) || !row.sku ? catalog : [{ sku: row.sku }, ...catalog];
-    return items.map((c) => ({ value: c.sku, label: c.sku }));
-  }, [catalog, row.sku]);
-  const byValue = useMemo(() => new Map(catalog.map((c) => [c.sku, c])), [catalog]);
-  return (
-    <Select
-      size="sm"
-      searchable
-      aria-label={p.columns.sku}
-      styles={{ root: { width: '100%', minWidth: 0 } }}
-      placeholder={p.skuPlaceholder}
-      data={data}
-      value={row.sku || null}
-      nothingFoundMessage="—"
-      comboboxProps={{ width: 360, position: 'bottom-start', withinPortal: true }}
-      filter={({ options, search }) => {
-        const q = search.trim().toLowerCase();
-        return options.filter((o) => {
-          if (!('value' in o)) return false;
-          const c = byValue.get(o.value);
-          return !q || o.value.toLowerCase().includes(q) || (c?.name.toLowerCase().includes(q) ?? false);
-        });
-      }}
-      renderOption={({ option }) => (
-        <div style={{ minWidth: 0 }}>
-          <Text size="s" fw={500}>
-            {option.value}
-          </Text>
-          <Text size="s" c="var(--mantine-color-ink-3)" overflowEllipsis>
-            {byValue.get(option.value)?.name ?? ''}
-          </Text>
-        </div>
-      )}
-      onChange={(sku) => {
-        const item = sku ? byValue.get(sku) : undefined;
-        if (item) onChoose(item);
-      }}
-    />
-  );
-}
-
-/** grip 22 + sku 96 + name (min 190) + qty 56 + price 92 + sum 100 + VAT 84 + delete 36. */
-const TABLE_MIN_WIDTH = 22 + 96 + 190 + 56 + 92 + 100 + 84 + 36;
 
 export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
   const { draft, state, canSave, error, today } = ctl;
-  const { data: catalog = [] } = useCatalog();
+  const { data: loaded, isSuccess: catalogReady } = useCatalog();
+  const catalog = useMemo(() => loaded ?? [], [loaded]);
+  // Articles typed before the catalogue arrived: matched as soon as it does (until then the row keeps its name).
+  const typedEarly = useRef(new Set<string>());
+  const rowsRef = useRef(ctl.draft.rows);
+  rowsRef.current = ctl.draft.rows;
   const locked = state === 'generating';
   const totals = proposalTotals(draft.rows);
-  const allExempt = draft.rows.length > 0 && draft.rows.every((r) => r.vatRate === 0);
+  const systemRows = useMemo(
+    () => new Map(ctl.tender.proposal.system.rows.map((r) => [r.id, r])),
+    [ctl.tender.proposal.system.rows],
+  );
+  // «Edited»: differs from the system row; a row the user added counts when the field is not blank.
+  const changed = (r: ProposalRow, field: 'sku' | 'qty' | 'priceRub') => {
+    const sys = systemRows.get(r.id);
+    return sys ? sys[field] !== r[field] : field === 'sku' ? r.sku !== '' : field === 'priceRub' ? r.priceRub !== 0 : r.qty !== 1;
+  };
+
+  useEffect(() => {
+    if (!catalogReady || typedEarly.current.size === 0) return;
+    const ids = [...typedEarly.current];
+    typedEarly.current.clear();
+    for (const id of ids) {
+      const r = rowsRef.current.find((x) => x.id === id);
+      if (!r) continue;
+      const { id: _id, ...patch } = rowWithSku(r, r.sku, catalog);
+      ctl.updateRow(id, patch);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalogReady, catalog]);
 
   const columns = useMemo<ColumnDef<ProposalRow>[]>(
     () => [
       {
         id: 'sku',
         header: p.columns.sku,
-        meta: { width: 96 },
-        cell: ({ row }) => (
-          <SkuCell
-            row={row.original}
-            catalog={catalog}
-            onChoose={(item) => ctl.updateRow(row.original.id, rowWithCatalogItem(row.original, item))}
-          />
-        ),
+        meta: {
+          width: COLUMN_WIDTH.sku,
+          edit: {
+            label: p.columns.sku,
+            match: SKU_MATCH,
+            disabled: locked,
+            value: (r: ProposalRow) => r.sku,
+            // A known article fills the name and the price; an unknown one keeps the text (the name shows «—»).
+            onCommit: (r: ProposalRow, text: string) => {
+              // The same article in another letter case is the same article: the edited price stays.
+              if (text.trim().toLowerCase() === r.sku.toLowerCase()) return;
+              if (!catalogReady) {
+                typedEarly.current.add(r.id);
+                ctl.updateRow(r.id, { sku: text.trim() });
+                return;
+              }
+              typedEarly.current.delete(r.id);
+              const { id, ...patch } = rowWithSku(r, text, catalog);
+              ctl.updateRow(id, patch);
+            },
+            edited: (r: ProposalRow) => changed(r, 'sku'),
+          },
+        },
+        cell: ({ row }) => <Plain text={row.original.sku} />,
       },
       {
         id: 'name',
         header: p.columns.name,
         cell: ({ row }) => (
-          <Tooltip label={row.original.name} disabled={!row.original.name} multiline maw={360}>
-            <span className={classes.name}>{row.original.name}</span>
-          </Tooltip>
+          <Plain text={row.original.name} />
         ),
       },
       {
         id: 'qty',
         header: p.columns.qty,
-        meta: { width: 56, alignRight: true },
-        cell: ({ row }) => (
-          <NumberCell
-            integer
-            label={p.columns.qty}
-            value={row.original.qty}
-            onCommit={(qty) => ctl.updateRow(row.original.id, { qty })}
-          />
-        ),
+        meta: {
+          width: COLUMN_WIDTH.qty,
+          alignRight: true,
+          edit: {
+            label: p.columns.qty,
+            match: QTY_MATCH,
+            inputMode: 'numeric',
+            alignRight: true,
+            disabled: locked,
+            value: (r: ProposalRow) => String(r.qty),
+            onCommit: (r: ProposalRow, text: string) => {
+              const typed = parseQty(text);
+              const qty = typed;
+              if (qty !== null && qty !== r.qty) ctl.updateRow(r.id, { qty });
+            },
+            edited: (r: ProposalRow) => changed(r, 'qty'),
+          },
+        },
+        cell: ({ row }) => <Plain right text={String(row.original.qty)} />,
       },
       {
         id: 'price',
         header: p.columns.price,
-        meta: { width: 92, alignRight: true },
-        cell: ({ row }) => (
-          <NumberCell
-            label={p.columns.price}
-            value={row.original.priceRub}
-            onCommit={(priceRub) => ctl.updateRow(row.original.id, { priceRub })}
-          />
-        ),
+        meta: {
+          width: COLUMN_WIDTH.price,
+          alignRight: true,
+          edit: {
+            label: p.columns.price,
+            match: PRICE_MATCH,
+            inputMode: 'decimal',
+            alignRight: true,
+            disabled: locked,
+            value: (r: ProposalRow) => formatPriceInput(r.priceRub),
+            onCommit: (r: ProposalRow, text: string) => {
+              const typed = parsePrice(text);
+              const priceRub = typed;
+              if (priceRub !== null && priceRub !== r.priceRub) ctl.updateRow(r.id, { priceRub });
+            },
+            edited: (r: ProposalRow) => changed(r, 'priceRub'),
+          },
+        },
+        cell: ({ row }) => <Plain right text={formatAmount(row.original.priceRub)} />,
       },
       {
         id: 'sum',
         header: p.columns.sum,
-        meta: { width: 100, alignRight: true },
-        cell: ({ row }) => <span className={classes.readonly}>{formatAmount(rowSum(row.original))}</span>,
+        meta: { width: COLUMN_WIDTH.sum, alignRight: true },
+        cell: ({ row }) => <Plain right text={formatAmount(rowSum(row.original))} />,
       },
       {
         id: 'vat',
-        header: p.columns.vat,
-        meta: { width: 84, alignRight: true },
-        cell: ({ row }) => (
-          <span className={classes.readonly}>{formatVat(row.original.vatRate, rowVat(row.original))}</span>
-        ),
+        header: p.vatHeader,
+        meta: { width: COLUMN_WIDTH.vat, alignRight: true },
+        cell: ({ row }) => <Plain right text={formatAmount(rowVat(row.original))} />,
       },
       {
         id: 'remove',
         header: '',
-        meta: { width: 36, alignRight: true },
+        meta: { width: COLUMN_WIDTH.remove, alignRight: true, actions: true },
         cell: ({ row }) => (
           <IconButton
             kind="glassy"
@@ -205,7 +190,7 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
       },
     ],
     // ctl.updateRow and ctl.removeRow are stable (useCallback); the catalogue arrives once.
-    [catalog, ctl.updateRow, ctl.removeRow, locked],
+    [catalog, catalogReady, ctl.updateRow, ctl.removeRow, locked, systemRows],
   );
 
   return (
@@ -215,26 +200,18 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
           columns={columns}
           data={draft.rows}
           getRowId={(r) => r.id}
-          minWidth={TABLE_MIN_WIDTH}
+          density="compact"
+          minWidth={tableMinWidth()}
           reorderRow={locked ? undefined : ctl.moveRow}
+          addRow={{ label: p.addRow, onClick: ctl.addRow, disabled: locked }}
           totalsRow={{
             label: p.total,
             labelColspan: 4,
-            values: { sum: formatAmount(totals.totalRub), vat: allExempt ? p.noVat : formatAmount(totals.vatRub) },
+            values: { sum: formatAmount(totals.totalRub), vat: formatAmount(totals.vatRub) },
           }}
           emptyText={p.empty}
         />
       </div>
-      <Button
-        kind="grey"
-        size="xs"
-        className={classes.addRow}
-        leftSection={<IconPlus width={14} height={14} />}
-        disabled={locked}
-        onClick={ctl.addRow}
-      >
-        {p.addRow}
-      </Button>
 
       <div className={classes.terms}>
         <Select

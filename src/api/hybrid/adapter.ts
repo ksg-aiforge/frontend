@@ -1,0 +1,237 @@
+import { ZodError } from 'zod';
+import type { Filters } from '@/domain/filters';
+import {
+  ProposalSchema,
+  TenderDetailSchema,
+  TenderSchema,
+  SourceSchema,
+  type DecisionValue,
+  type Proposal,
+  type ProposalDraft,
+  type TenderDetail,
+  type TenderStatus,
+} from '@/model/tender';
+import { z } from 'zod';
+import { DEFAULT_NOW } from '../clock';
+import { markDeleted } from '../mock/store';
+import { mockApi } from '../mock/adapter';
+import {
+  applyAddComment,
+  applyDeleteComment,
+  applySaveProposal,
+  applySetDecision,
+  applySetStatus,
+  applyUpdateComment,
+} from '../mock/ops';
+import type { ListQuery, ListResult, StatusChangeInput, TenderApi } from '../types';
+import { dropOverlay, isDeleted, overlayDetail, overlaySummary, saveLocal } from './overlay';
+import { ApiError, call, FallbackSignal, type Query } from './rest';
+
+/** Why and when a method went to the mock; shown as `window.__aiforgeApi.lastFallbacks` in development only. */
+export type FallbackNote = { method: string; reason: string; at: string };
+const MAX_NOTES = 20;
+const notes: FallbackNote[] = [];
+
+function note(method: string, reason: string) {
+  notes.push({ method, reason, at: new Date().toISOString() });
+  if (notes.length > MAX_NOTES) notes.shift();
+  if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
+    (window as unknown as { __aiforgeApi?: unknown }).__aiforgeApi = { lastFallbacks: [...notes] };
+  }
+}
+
+/** Fallbacks recorded so far (newest last); for tests and the development console. */
+export const lastFallbacks = (): FallbackNote[] => [...notes];
+
+const ListResultSchema = z.object({
+  items: z.array(TenderSchema),
+  total: z.number().int().nonnegative(),
+  updatedAt: z.string(),
+  sources: z.array(z.object({ source: SourceSchema, ok: z.boolean(), error: z.string().optional() })),
+});
+
+/** A read whose answer has a wrong shape counts as «the server cannot answer»: the mock steps in. */
+function parseRead<T>(schema: z.ZodType<T>, json: unknown): T {
+  try {
+    return schema.parse(json);
+  } catch (e) {
+    if (e instanceof ZodError) throw new FallbackSignal('invalid', e.message);
+    throw e;
+  }
+}
+
+/** Real call first; on 501, a network error or a timeout the same method runs on the mock (and is noted). */
+async function viaServer<T>(method: string, real: () => Promise<T>, local: () => Promise<T>): Promise<T> {
+  try {
+    return await real();
+  } catch (e) {
+    if (e instanceof FallbackSignal) {
+      note(method, e.reason);
+      return local();
+    }
+    throw e;
+  }
+}
+
+function listQuery(q: ListQuery): Query {
+  const f: Filters = q.filters;
+  return {
+    q: f.text?.trim() || undefined,
+    source: f.source,
+    status: f.status,
+    score: f.score,
+    vendor: f.vendor,
+    deadlineFrom: f.deadlineFrom,
+    deadlineTo: f.deadlineTo,
+    nmcMin: f.nmcMin,
+    nmcMax: f.nmcMax,
+    includeArchived: f.includeArchived ? true : undefined,
+    sort: q.sort ? `${q.sort.key}:${q.sort.dir}` : undefined,
+    page: q.page,
+    pageSize: q.pageSize,
+  };
+}
+
+const path = (id: string) => `/tenders/${encodeURIComponent(id)}`;
+
+/** The merged detail (server + overlay), or the mock's own when the server cannot answer. */
+async function mergedDetail(id: string, now: Date): Promise<TenderDetail | null> {
+  return hybridApi.getTender(id, now);
+}
+
+/**
+ * A mutation that fell back: the rule runs on the merged detail (server tender + overlay) and the result is stored
+ * as the overlay of that tender.
+ */
+async function applyLocally(id: string, now: Date, op: (d: TenderDetail) => TenderDetail): Promise<TenderDetail> {
+  const base = await mergedDetail(id, now);
+  if (!base) throw new Error(`Tender not found: ${id}`);
+  return saveLocal(base, op(base));
+}
+
+/** A server detail after a successful mutation: the parts that mutation wrote lose their overlay, the rest stays on top. */
+function afterServer(id: string, json: unknown, drop: Parameters<typeof dropOverlay>[1]): TenderDetail {
+  const server = TenderDetailSchema.parse(json);
+  dropOverlay(id, drop);
+  return overlayDetail(server);
+}
+
+/**
+ * Hybrid adapter (ТЗ F-1): every method asks the real REST API first and falls back to the mock for that one method when
+ * the server answers 501, cannot be reached or does not answer within 3 s. Tenders that live on the server carry a local overlay
+ * (status, feed, saved КП, decision, deleted) so that mutations that fell back stay visible in reads.
+ * Filtering, sorting and paging of the list are the server's: its pages are never re-filtered here.
+ */
+export const hybridApi: TenderApi = {
+  listTenders: (q) =>
+    viaServer<ListResult>(
+      'listTenders',
+      async () => {
+        const r = parseRead(ListResultSchema, await call('GET', '/tenders', { query: listQuery(q) }));
+        // Only overlay-only changes touch the page: tenders deleted here disappear, the others get their local status, count and offer.
+        const kept = r.items.filter((t) => !isDeleted(t.id));
+        return { ...r, items: kept.map(overlaySummary), total: Math.max(0, r.total - (r.items.length - kept.length)) };
+      },
+      () => mockApi.listTenders(q),
+    ),
+
+  getTender: (id, now = DEFAULT_NOW) =>
+    viaServer<TenderDetail | null>(
+      'getTender',
+      async () => {
+        if (isDeleted(id)) return null;
+        try {
+          return overlayDetail(parseRead(TenderDetailSchema, await call('GET', path(id))));
+        } catch (e) {
+          if (e instanceof ApiError && e.status === 404) return null;
+          throw e;
+        }
+      },
+      () => mockApi.getTender(id, now),
+    ),
+
+  setDecision: (id: string, value: DecisionValue, reason: string, now = DEFAULT_NOW) =>
+    viaServer(
+      'setDecision',
+      async () => afterServer(id, await call('POST', `${path(id)}/decision`, { body: { value, reason } }), ['decision', 'status', 'comments']),
+      () => applyLocally(id, now, (d) => applySetDecision(d, value, reason, now)),
+    ),
+
+  setStatus: (id: string, s: TenderStatus, input: StatusChangeInput = {}, now = DEFAULT_NOW) =>
+    viaServer(
+      'setStatus',
+      async () =>
+        afterServer(
+          id,
+          await call('POST', `${path(id)}/status`, { body: { status: s, comment: input.comment ?? '', expectedStatus: input.expectedStatus } }),
+          ['status', 'comments'],
+        ),
+      () => applyLocally(id, now, (d) => applySetStatus(d, s, input, now)),
+    ),
+
+  addComment: (id: string, text: string, author: string, now = DEFAULT_NOW) =>
+    viaServer(
+      'addComment',
+      // The author travels in X-User-Name; a name in the body would be ignored by the server.
+      async () => afterServer(id, await call('POST', `${path(id)}/comments`, { body: { text } }), ['comments']),
+      () => applyLocally(id, now, (d) => applyAddComment(d, text, author, now)),
+    ),
+
+  updateComment: (id: string, commentId: string, text: string, now = DEFAULT_NOW) =>
+    viaServer(
+      'updateComment',
+      async () => afterServer(id, await call('PATCH', `${path(id)}/comments/${encodeURIComponent(commentId)}`, { body: { text } }), ['comments']),
+      () => applyLocally(id, now, (d) => applyUpdateComment(d, commentId, text, now)),
+    ),
+
+  deleteComment: (id: string, commentId: string, now = DEFAULT_NOW) =>
+    viaServer(
+      'deleteComment',
+      async () => afterServer(id, await call('DELETE', `${path(id)}/comments/${encodeURIComponent(commentId)}`), ['comments']),
+      () => applyLocally(id, now, (d) => applyDeleteComment(d, commentId)),
+    ),
+
+  // The feed and the КП come inside TenderDetail (ТЗ: no separate reads), so these two read the merged detail.
+  async listComments(id, now = DEFAULT_NOW) {
+    const d = await mergedDetail(id, now);
+    if (!d) throw new Error(`Tender not found: ${id}`);
+    return d.comments;
+  },
+
+  async getProposal(id, now = DEFAULT_NOW): Promise<Proposal> {
+    const d = await mergedDetail(id, now);
+    if (!d) throw new Error(`Tender not found: ${id}`);
+    return d.proposal;
+  },
+
+  saveProposal: (id: string, draft: ProposalDraft, now = DEFAULT_NOW) =>
+    viaServer<Proposal>(
+      'saveProposal',
+      async () => {
+        const proposal = ProposalSchema.parse(await call('PUT', `${path(id)}/proposal`, { body: draft }));
+        // The server may also have moved the status and written the system entry: its work layer is the truth again.
+        dropOverlay(id, ['proposal', 'status', 'comments']);
+        return proposal;
+      },
+      async () => (await applyLocally(id, now, (d) => applySaveProposal(d, draft, now))).proposal,
+    ),
+
+  // No endpoint lists the whole catalogue yet (ТЗ F-2 moves to search by article): the mock answers.
+  listCatalog: () => mockApi.listCatalog(),
+
+  deleteTender: (id: string) =>
+    viaServer<void>(
+      'deleteTender',
+      async () => {
+        await call('DELETE', path(id));
+        dropOverlay(id, ['status', 'comments', 'proposal', 'decision']);
+        // Reads of a deleted tender give 404 on the server; remember it here too, so a lagging cache cannot show it again.
+        markDeleted(id);
+      },
+      async () => {
+        if (!markDeleted(id)) throw new Error(`Tender not found: ${id}`);
+      },
+    ),
+
+  resetDemo: () => mockApi.resetDemo(),
+};

@@ -35,9 +35,10 @@ table[data-density='compact'] .cell {
   padding: 0 8px;
 }
 
-/* AI-Forge (round 3): row actions column; the button (32px) sits at the right with the end-of-row space. */
+/* AI-Forge (round 3): row actions column; the button (32px) sits at the right with the end-of-row space.
+   Round 4b: 24px, so a vertical scrollbar (12px at 2px from the edge, drawn over the cells) never covers the button (10px of air). */
 .cell.actionsCell {
-  padding: 0 8px 0 0;
+  padding: 0 24px 0 0;
 }
 
 /* Режим ресайза (детали спецификаций) отмечен на самой таблице (table.tsx,

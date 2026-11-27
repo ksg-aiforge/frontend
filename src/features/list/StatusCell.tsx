@@ -11,12 +11,14 @@ type Props = {
   /** Status shown right now (the optimistic value while a change is in flight). */
   status: TenderStatus;
   commentsOpen: boolean;
-  onStatusChange: (id: string, status: TenderStatus) => void;
+  /** A change of this row is being saved: the select is locked. */
+  saving?: boolean;
+  onStatusChange: (id: string, status: TenderStatus, from: TenderStatus) => void;
   onToggleComments: (id: string) => void;
 };
 
 /** «Статус»: a status dropdown (read-only for final and system-set statuses) and the comments button with the count. */
-export function StatusCell({ tender, status, commentsOpen, onStatusChange, onToggleComments }: Props) {
+export function StatusCell({ tender, status, commentsOpen, saving = false, onStatusChange, onToggleComments }: Props) {
   const label = ru.list.statusAria(tender.title);
   const hasQuote = tender.offerRub !== null;
   return (
@@ -35,8 +37,9 @@ export function StatusCell({ tender, status, commentsOpen, onStatusChange, onTog
           data={statusOptions(status, hasQuote).map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
           value={status}
           allowDeselect={false}
+          disabled={saving}
           onChange={(v) => {
-            if (v && v !== status) onStatusChange(tender.id, v as TenderStatus);
+            if (v && v !== status) onStatusChange(tender.id, v as TenderStatus, status);
           }}
         />
       )}

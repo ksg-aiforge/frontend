@@ -2,10 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api';
 import { mskDateKey } from '@/domain/format';
-import { isProposalComplete } from '@/domain/proposal';
+import { isProposalComplete, STANDARD_VAT_RATE } from '@/domain/proposal';
 import { useNow } from '@/hooks/useNow';
 import type {
-  CatalogItem,
   ProposalDraft,
   ProposalRow,
   SavedProposal,
@@ -39,11 +38,8 @@ export function deliveryDateFromTender(
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
-/** Same rows (in order), payment and dates; `savedAt` is not compared. */
-export const sameDraft = (a: ProposalDraft, b: ProposalDraft): boolean =>
-  a.payment === b.payment &&
-  a.deliveryDate === b.deliveryDate &&
-  a.validUntil === b.validUntil &&
+/** Same rows, in order. */
+export const sameRows = (a: ProposalDraft, b: ProposalDraft): boolean =>
   a.rows.length === b.rows.length &&
   a.rows.every((r, i) => {
     const o = b.rows[i];
@@ -57,14 +53,9 @@ export const sameDraft = (a: ProposalDraft, b: ProposalDraft): boolean =>
     );
   });
 
-/** The row a catalogue item makes: name, price and VAT rate come from the catalogue. */
-export const rowWithCatalogItem = (row: ProposalRow, item: CatalogItem): ProposalRow => ({
-  ...row,
-  sku: item.sku,
-  name: item.name,
-  priceRub: item.priceRub,
-  vatRate: item.vatRate,
-});
+/** Same rows (in order), payment and dates; `savedAt` is not compared. */
+export const sameDraft = (a: ProposalDraft, b: ProposalDraft): boolean =>
+  a.payment === b.payment && a.deliveryDate === b.deliveryDate && a.validUntil === b.validUntil && sameRows(a, b);
 
 export function useProposalDraft(tender: TenderDetail, options: UseProposalDraftOptions = {}) {
   const delay = options.generateDelayMs ?? GENERATE_DELAY_MS;
@@ -140,7 +131,7 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
           name: '',
           qty: 1,
           priceRub: 0,
-          vatRate: 22,
+          vatRate: STANDARD_VAT_RATE,
         };
         return { ...d, rows: [...d.rows, row] };
       }),
@@ -179,11 +170,22 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
    */
   const reset = useCallback(() => {
     if (stateRef.current === 'generating') return;
-    const next = systemDraft();
+    // The terms the manager entered stay unless the system proposal supplies its own: the system never proposes a
+    // validity date, so «Обновить» must not wipe it (a saved КП would become unsaveable).
+    const sys = systemDraft();
+    const next: ProposalDraft = {
+      ...sys,
+      payment: sys.payment ?? draft.payment,
+      deliveryDate: sys.deliveryDate ?? draft.deliveryDate,
+      validUntil: sys.validUntil ?? draft.validUntil,
+    };
     setDraft(next);
     setState(!saved ? 'clean' : sameDraft(next, saved) ? 'saved' : 'dirty');
     setError(null);
-  }, [systemDraft, saved]);
+  }, [systemDraft, saved, draft]);
+
+  /** The rows differ from what the system proposes: «Обновить» gets its dot. The terms are not compared: the system proposes no validity date. */
+  const differsFromSystem = !sameRows(draft, systemDraft());
 
   const canSave = (state === 'clean' || state === 'dirty') && isProposalComplete(draft);
 
@@ -213,6 +215,7 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
     state,
     error,
     canSave,
+    differsFromSystem,
     save,
     reset,
     saved,

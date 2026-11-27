@@ -1,11 +1,8 @@
 import { applyFilters } from '@/domain/filters';
 import { sortTenders } from '@/domain/queue';
-import { isProposalComplete } from '@/domain/proposal';
-import { allowedNextStatuses, nextStatusOnDecision } from '@/domain/status';
 import {
-  ProposalDraftSchema,
   SOURCES,
-  type Comment,
+  type FeedEntry,
   type DecisionValue,
   type Proposal,
   type ProposalDraft,
@@ -14,11 +11,10 @@ import {
   type TenderSummary,
 } from '@/model/tender';
 import { DEFAULT_NOW } from '../clock';
-import type { ListQuery, ListResult, TenderApi } from '../types';
+import type { ListQuery, ListResult, StatusChangeInput, TenderApi } from '../types';
 import { CATALOG } from './enrich';
+import { applyAddComment, applyDeleteComment, applySaveProposal, applySetDecision, applySetStatus, applyUpdateComment } from './ops';
 import { allDetails, deleteDetail, getDetail, resetStore, saveDetail, withDerived } from './store';
-
-const DEMO_USER = 'Менеджер';
 
 function toSummary(d: TenderDetail): TenderSummary {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -38,8 +34,6 @@ function commit(next: TenderDetail): TenderDetail {
   saveDetail(d);
   return d;
 }
-
-let seq = 0;
 
 export const mockApi: TenderApi = {
   async listTenders(q: ListQuery): Promise<ListResult> {
@@ -62,37 +56,26 @@ export const mockApi: TenderApi = {
   },
 
   async setDecision(id: string, value: DecisionValue, reason: string, now: Date = DEFAULT_NOW) {
-    const d = need(id, now);
-    const decision = { value, reason, at: new Date().toISOString(), by: DEMO_USER };
-    const next: TenderDetail = {
-      ...d,
-      decision,
-      decisionHistory: [...d.decisionHistory, decision],
-      status: nextStatusOnDecision(d.status, value, d.proposal.saved !== null),
-    };
-    return commit(next);
+    return commit(applySetDecision(need(id, now), value, reason, now));
   },
 
-  async setStatus(id: string, s: TenderStatus, now: Date = DEFAULT_NOW) {
-    const d = need(id, now);
-    if (!allowedNextStatuses(d.status, d.proposal.saved !== null).includes(s)) {
-      throw new Error(`Transition ${d.status} -> ${s} is not allowed`);
-    }
-    const next = { ...d, status: s };
-    return commit(next);
+  async setStatus(id: string, s: TenderStatus, input: StatusChangeInput = {}, now: Date = DEFAULT_NOW) {
+    return commit(applySetStatus(need(id, now), s, input, now));
   },
 
   async addComment(id: string, text: string, author: string, now: Date = DEFAULT_NOW) {
-    const d = need(id, now);
-    const trimmed = text.trim();
-    if (!trimmed) throw new Error('Comment is empty');
-    const at = new Date().toISOString();
-    const comment = { id: `c-${Date.now().toString(36)}-${seq++}`, author, at, text: trimmed };
-    const next = { ...d, comments: [...d.comments, comment] };
-    return commit(next);
+    return commit(applyAddComment(need(id, now), text, author, now));
   },
 
-  async listComments(id: string, now: Date = DEFAULT_NOW): Promise<Comment[]> {
+  async updateComment(id: string, commentId: string, text: string, now: Date = DEFAULT_NOW) {
+    return commit(applyUpdateComment(need(id, now), commentId, text, now));
+  },
+
+  async deleteComment(id: string, commentId: string, now: Date = DEFAULT_NOW) {
+    return commit(applyDeleteComment(need(id, now), commentId));
+  },
+
+  async listComments(id: string, now: Date = DEFAULT_NOW): Promise<FeedEntry[]> {
     return need(id, now).comments;
   },
 
@@ -101,14 +84,7 @@ export const mockApi: TenderApi = {
   },
 
   async saveProposal(id: string, draft: ProposalDraft, now: Date = DEFAULT_NOW): Promise<Proposal> {
-    const d = need(id, now);
-    const checked = ProposalDraftSchema.parse(draft);
-    if (!isProposalComplete(checked)) throw new Error('Proposal is incomplete');
-    // Stamped with the demo clock, so the contract examples stay reproducible.
-    const saved = { ...checked, savedAt: now.toISOString() };
-    // Saving a КП is what makes a new tender «КП готово» (the system sets it, as the contract says).
-    const status = d.status === 'new' ? 'quote_ready' : d.status;
-    return commit({ ...d, status, proposal: { system: d.proposal.system, saved } }).proposal;
+    return commit(applySaveProposal(need(id, now), draft, now)).proposal;
   },
 
   async listCatalog() {

@@ -1,4 +1,6 @@
+import { CURRENT_USER } from '@/domain/author';
 import { offerRubOf } from '@/domain/proposal';
+import { DEFAULT_NOW } from '../clock';
 import { TenderDetailSchema, type TenderDetail } from '@/model/tender';
 import { enrichDetail, proposalFromQuoteDraft, type RawQuoteDraft, type RawTender } from './enrich';
 import rawFixtures from '@/fixtures/tenders.json';
@@ -29,6 +31,27 @@ const storage = (): Storage | null => {
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
+/** Round 4: every КП price includes 22 % VAT, so an older row with rate 0 becomes 22. */
+function withStandardVat(proposal: unknown): unknown {
+  if (!isObject(proposal)) return proposal;
+  const fix = (draft: unknown): unknown =>
+    isObject(draft) && Array.isArray(draft.rows)
+      ? { ...draft, rows: draft.rows.map((r) => (isObject(r) ? { ...r, vatRate: 22 } : r)) }
+      : draft;
+  return { ...proposal, system: fix(proposal.system), saved: fix(proposal.saved) };
+}
+
+/** Round 4b: a plain comment `{author, at, text}` becomes a feed entry of kind `comment`; current entries stay as they are. */
+export function upgradeLegacyEntry(value: unknown): unknown {
+  if (!isObject(value)) return value;
+  const legacy = !('kind' in value);
+  const { author, at, ...rest } = value;
+  // One entry without an author or a date must not cost the manager the whole saved tender: repair it by defaults.
+  const authorName = typeof (legacy ? author : rest.authorName) === 'string' ? (legacy ? author : rest.authorName) : CURRENT_USER;
+  const createdAt = typeof (legacy ? at : rest.createdAt) === 'string' ? (legacy ? at : rest.createdAt) : DEFAULT_NOW.toISOString();
+  return legacy ? { ...rest, kind: 'comment', authorName, createdAt } : { ...rest, authorName, createdAt };
+}
+
 /**
  * Upgrades an older record (round 1: no `proposal`, `commentsCount`, `offerRub`; optional `quoteDraft`;
  * rounds 1-2: no `archived`, status `review` or `archived`) to the current shape. Status, decision, history and comments are kept as they were.
@@ -37,8 +60,13 @@ export function upgradeLegacyRecord(value: unknown): unknown {
   if (!isObject(value)) return value;
   // Round 3 retired the statuses `review` (-> new) and `archived` (-> excluded) and added the derived `archived` flag.
   const status = value.status === 'review' ? 'new' : value.status === 'archived' ? 'excluded' : value.status;
-  const current: Record<string, unknown> = { ...value, status, archived: typeof value.archived === 'boolean' ? value.archived : false };
-  if ('proposal' in current) return current;
+  const current: Record<string, unknown> = {
+    ...value,
+    status,
+    archived: typeof value.archived === 'boolean' ? value.archived : false,
+    ...(Array.isArray(value.comments) ? { comments: value.comments.map(upgradeLegacyEntry) } : {}),
+  };
+  if ('proposal' in current) return { ...current, proposal: withStandardVat(current.proposal) };
   const { quoteDraft, ...rest } = current;
   const comments = Array.isArray(rest.comments) ? rest.comments : [];
   const items = Array.isArray(rest.items) ? (rest.items as never[]) : [];
@@ -66,7 +94,8 @@ function readOverrides(): Record<string, TenderDetail> {
     const out: Record<string, TenderDetail> = {};
     for (const [id, value] of Object.entries(parsed)) {
       const r = TenderDetailSchema.safeParse(upgradeLegacyRecord(value));
-      if (r.success && r.data.id === id && rawById.has(id)) out[id] = r.data;
+      // Ids of server tenders (hybrid mode) are kept too: they are the overlay on top of what the server returns.
+      if (r.success && r.data.id === id) out[id] = r.data;
     }
     return out;
   } catch {
@@ -102,7 +131,7 @@ function compose(raw: RawTender, now: Date): TenderDetail {
 function readDeleted(): Set<string> {
   try {
     const parsed: unknown = JSON.parse(storage()?.getItem(DELETED_KEY) ?? '[]');
-    return new Set(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string' && rawById.has(v)) : []);
+    return new Set(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []);
   } catch {
     return new Set();
   }
@@ -110,6 +139,70 @@ function readDeleted(): Set<string> {
 
 let deleted: Set<string> | null = null;
 const ensureDeleted = () => (deleted ??= readDeleted());
+
+/** The stored record of a tender (a fixture's or a server tender's overlay), if any. */
+export function getStored(id: string): TenderDetail | undefined {
+  return ensure()[id];
+}
+
+/** Forgets the stored record of a tender (the server's answer wins). */
+export function dropStored(id: string): void {
+  const o = ensure();
+  if (!(id in o)) return;
+  delete o[id];
+  try {
+    storage()?.setItem(STORAGE_KEY, JSON.stringify(o));
+  } catch {
+    // see saveDetail
+  }
+}
+
+export function isDeleted(id: string): boolean {
+  return ensureDeleted().has(id);
+}
+
+/** Marks any tender (fixture or server) as deleted locally; false when it already is. */
+export function markDeleted(id: string): boolean {
+  const gone = ensureDeleted();
+  if (gone.has(id)) return false;
+  gone.add(id);
+  try {
+    storage()?.setItem(DELETED_KEY, JSON.stringify([...gone]));
+  } catch {
+    // see saveDetail
+  }
+  dropStored(id);
+  return true;
+}
+
+/** Which parts of a server tender the local overlay overrides (hybrid mode). */
+export type OverlayAspect = 'status' | 'comments' | 'proposal' | 'decision';
+export const ASPECTS_KEY = 'aiforge.api.overlay.v1';
+
+function readAspects(): Record<string, OverlayAspect[]> {
+  try {
+    const parsed: unknown = JSON.parse(storage()?.getItem(ASPECTS_KEY) ?? '{}');
+    return isObject(parsed) ? (parsed as Record<string, OverlayAspect[]>) : {};
+  } catch {
+    return {};
+  }
+}
+
+let aspects: Record<string, OverlayAspect[]> | null = null;
+const ensureAspects = () => (aspects ??= readAspects());
+
+export const getAspects = (id: string): OverlayAspect[] => ensureAspects()[id] ?? [];
+
+export function setAspects(id: string, list: OverlayAspect[]): void {
+  const a = ensureAspects();
+  if (list.length) a[id] = list;
+  else delete a[id];
+  try {
+    storage()?.setItem(ASPECTS_KEY, JSON.stringify(a));
+  } catch {
+    // see saveDetail
+  }
+}
 
 export function allDetails(now: Date): TenderDetail[] {
   const gone = ensureDeleted();
@@ -157,7 +250,9 @@ export function saveDetail(detail: TenderDetail): void {
 export function resetStore(): void {
   persisted = {};
   deleted = new Set();
+  aspects = {};
   try {
+    storage()?.removeItem(ASPECTS_KEY);
     storage()?.removeItem(STORAGE_KEY);
     storage()?.removeItem(DELETED_KEY);
   } catch {

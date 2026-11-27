@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api, DEFAULT_NOW } from '@/api';
 import { getDetail, saveDetail } from '@/api/mock/store';
@@ -60,7 +60,8 @@ describe('tender card page', () => {
     const right = screen.getByTestId('card-right');
     expect(within(right).getByText('Коммерческое предложение')).toBeInTheDocument();
     expect(within(right).getByRole('button', { name: 'Обновить' })).toBeInTheDocument();
-    expect(within(right).getByRole('button', { name: '.pdf' })).toBeDisabled();
+    expect(within(right).getByRole('button', { name: 'Скачать КП в pdf' })).toBeDisabled();
+    expect(within(right).getByRole('button', { name: 'Скачать КП в docx' })).toBeDisabled();
   });
 
   it('Обзор renders the information block with the tender title and the Анализ block with the score digit', async () => {
@@ -103,8 +104,38 @@ describe('tender card page', () => {
       // tnd-12 has no saved КП, so «КП готово» is not offered.
       expect(options).toEqual(['Новая', 'Исключена', 'Отклонена']);
       fireEvent.click(screen.getByRole('option', { name: 'Исключена', hidden: true }));
+      // The choice only opens the dialog: nothing is saved until «Сохранить».
+      const dialog = await screen.findByRole('dialog', { name: 'Смена статуса' });
+      expect(within(dialog).getByTestId('status-chips')).toHaveTextContent('сНоваянаИсключена');
+      expect((await api.getTender('tnd-12', DEFAULT_NOW))!.status).toBe('new');
+      const before = (await api.getTender('tnd-12', DEFAULT_NOW))!.comments.length;
+      fireEvent.change(within(dialog).getByRole('textbox', { name: 'Комментарий' }), { target: { value: 'не наш профиль' } });
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
       await waitFor(() => expect(input).toHaveValue('Исключена'));
       await waitFor(async () => expect((await api.getTender('tnd-12', DEFAULT_NOW))!.status).toBe('excluded'));
+      const after = (await api.getTender('tnd-12', DEFAULT_NOW))!;
+      expect(after.comments).toHaveLength(before + 1);
+      expect(after.comments.at(-1)).toMatchObject({ kind: 'status_change', authorName: 'Менеджер', fromStatus: 'new', toStatus: 'excluded', text: 'не наш профиль' });
+      // The same feed is in the «Комментарии» tab, with the count.
+      await userEvent.click(await screen.findByRole('tab', { name: /Комментарии/ }));
+      expect(await screen.findByRole('group', { name: 'Менеджер сменил статус с Новая на Исключена' })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: `Комментарии ${before + 1}` })).toBeInTheDocument();
+    });
+
+    it('cancelling the dialog changes nothing', async () => {
+      const spy = jest.spyOn(api, 'setStatus');
+      open('tnd-12');
+      const input = await statusInput();
+      fireEvent.click(screen.getByRole('option', { name: 'Исключена', hidden: true }));
+      const dialog = await screen.findByRole('dialog', { name: 'Смена статуса' });
+      expect(within(dialog).getAllByRole('button').map((b) => b.textContent).filter((t) => t === 'Отменить' || t === 'Сохранить')).toEqual(['Отменить', 'Сохранить']);
+      // The arrow is read as words: «с Новая на Исключена».
+      expect(within(dialog).getByTestId('status-chips')).toHaveTextContent('сНоваянаИсключена');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Отменить' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(input).toHaveValue('Новая');
+      expect(spy).not.toHaveBeenCalled();
+      spy.mockRestore();
     });
 
     it('is read-only for a final status, as in the list', async () => {
@@ -117,40 +148,42 @@ describe('tender card page', () => {
       spy.mockRestore();
     });
 
+    it('locks the select while the change is being saved', async () => {
+      let finish!: () => void;
+      const spy = jest.spyOn(api, 'setStatus').mockImplementation(() => new Promise((_, reject) => (finish = () => reject(new Error('late')))));
+      open('tnd-12');
+      const input = await statusInput();
+      fireEvent.click(screen.getByRole('option', { name: 'Исключена', hidden: true }));
+      await userEvent.click(within(await screen.findByRole('dialog', { name: 'Смена статуса' })).getByRole('button', { name: 'Сохранить' }));
+      await waitFor(() => expect(input).toBeDisabled());
+      await act(async () => finish());
+      await waitFor(() => expect(input).toBeEnabled());
+      spy.mockRestore();
+    });
+
     it('rolls back and notifies when the API fails', async () => {
       const spy = jest.spyOn(api, 'setStatus').mockRejectedValue(new Error('boom'));
       open('tnd-12');
       const input = await statusInput();
       fireEvent.click(screen.getByRole('option', { name: 'Исключена', hidden: true }));
+      await userEvent.click(within(await screen.findByRole('dialog', { name: 'Смена статуса' })).getByRole('button', { name: 'Сохранить' }));
       await waitFor(() => expect(mockNotify).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' })));
       await waitFor(() => expect(input).toHaveValue('Новая'));
+      expect((await api.getTender('tnd-12', DEFAULT_NOW))!.comments.filter((c) => c.kind === 'status_change')).toHaveLength(0);
       spy.mockRestore();
     });
   });
 
   describe('manager decision', () => {
-    it('"Позже" is recorded at once through the API', async () => {
+    it('is no longer in the Обзор UI (the status expresses it); the API still records it', async () => {
       const spy = jest.spyOn(api, 'setDecision');
       open('tnd-12');
-      await userEvent.click(await screen.findByRole('button', { name: 'Позже' }));
-      await waitFor(() => expect(spy).toHaveBeenCalledWith('tnd-12', 'later', '', expect.anything()));
-      await waitFor(() => expect(screen.getByTestId('decision-state')).toHaveTextContent('Позже'));
-      spy.mockRestore();
-    });
-
-    it('"Идём" and "Нет" need a reason, then call the API', async () => {
-      const spy = jest.spyOn(api, 'setDecision');
-      open('tnd-12');
-      await userEvent.click(await screen.findByRole('button', { name: 'Нет' }));
-      const confirm = screen.getByRole('button', { name: 'Подтвердить' });
-      expect(confirm).toBeDisabled();
-      await userEvent.type(screen.getByRole('textbox', { name: 'Причина решения' }), '   ');
-      expect(confirm).toBeDisabled();
-      await userEvent.type(screen.getByRole('textbox', { name: 'Причина решения' }), 'Не наш профиль');
-      await userEvent.click(confirm);
-      await waitFor(() => expect(spy).toHaveBeenCalledWith('tnd-12', 'no', 'Не наш профиль', expect.anything()));
-      await waitFor(() => expect(screen.getByTestId('decision-state')).toHaveTextContent('Нет · Не наш профиль'));
-      expect(screen.queryByRole('textbox', { name: 'Причина решения' })).not.toBeInTheDocument();
+      await screen.findByTestId('analysis-block');
+      for (const name of ['Идём', 'Нет', 'Позже']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+      expect(screen.queryByTestId('decision-state')).not.toBeInTheDocument();
+      expect(spy).not.toHaveBeenCalled();
+      const t = await api.setDecision('tnd-12', 'later', '', DEFAULT_NOW);
+      expect(t.decision?.value).toBe('later');
       spy.mockRestore();
     });
   });

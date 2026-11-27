@@ -15,6 +15,10 @@ interface TextLinkProps extends MantineTextProps {
   onClick?(e: any): void;
   /** Нативный `type` кнопки при `component="button"` — не даёт ей сработать как submit. */
   type?: string;
+  /** AI-Forge (round 4b): anchor attributes for `component="a"` (Dealmate passes them through `next/link`). */
+  href?: string;
+  target?: string;
+  rel?: string;
 }
 
 export const TextLink: FC<TextLinkProps> = ({

@@ -104,11 +104,12 @@ export function AddRequestModal({ opened, onClose }: { opened: boolean; onClose:
               />
             </div>
           </div>
-          <Flex gap={12} direction="row-reverse" className={classes.modalFooter}>
-            <Button type="submit">{m.save}</Button>
+          {/* «Отменить» left, «Сохранить» right, DOM order = visual order (Dealmate's row-reverse gives the same picture). */}
+          <Flex gap={12} justify="flex-end" className={classes.modalFooter}>
             <Button onClick={handleClose} kind="secondary">
               {m.cancel}
             </Button>
+            <Button type="submit">{m.save}</Button>
           </Flex>
         </Flex>
       </form>

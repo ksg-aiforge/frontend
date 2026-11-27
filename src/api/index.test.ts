@@ -15,18 +15,12 @@ describe('api switch', () => {
     });
   });
 
-  it('uses the http stub when NEXT_PUBLIC_API_URL is set', async () => {
+  it('uses the hybrid adapter when NEXT_PUBLIC_API_URL is set', () => {
     process.env.NEXT_PUBLIC_API_URL = 'https://api.example.test';
-    let stub: unknown;
-    let api: any;
     jest.isolateModules(() => {
-      api = require('./index').api;
-      stub = require('./http').httpApi;
+      const { api, isMockApi } = require('./index');
+      expect(api).toBe(require('./hybrid/adapter').hybridApi);
+      expect(isMockApi).toBe(false);
     });
-    expect(api).toBe(stub);
-    jest.isolateModules(() => expect(require('./index').isMockApi).toBe(false));
-    await expect(api.listTenders({ filters: {}, sort: null, page: 1, pageSize: 1 })).rejects.toThrow(
-      /not implemented/,
-    );
   });
 });

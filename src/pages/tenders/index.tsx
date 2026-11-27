@@ -14,7 +14,8 @@ import { ListFilters } from '@/features/list/ListFilters';
 import { DEFAULT_LIST_STATE, mergeQuery, parseListState, saveListQuery, serializeListState, type ListState } from '@/features/list/urlState';
 import { exportTendersXlsx } from '@/features/export/xlsx';
 import { useNow } from '@/hooks/useNow';
-import { useDeleteTender, useResetDemo, useStatus } from '@/hooks/useTender';
+import { useStatusChangeDialog } from '@/features/status/useStatusChangeDialog';
+import { useDeleteTender, useResetDemo } from '@/hooks/useTender';
 import { useTenders } from '@/hooks/useTenders';
 import { ru, SOURCE_LABEL } from '@/i18n/ru';
 import type { TenderStatus, TenderSummary } from '@/model/tender';
@@ -31,7 +32,7 @@ import classes from '@/features/list/list.module.css';
 
 const PAGE_SIZE = 50;
 const EXPORT_PAGE_SIZE = 10000;
-const DESC_FIRST: SortKey[] = ['score', 'nmc', 'published'];
+const DESC_FIRST: SortKey[] = ['score', 'nmc', 'offer', 'published'];
 const COLUMN_BY_SORT_KEY = Object.fromEntries(Object.entries(SORT_KEY_BY_COLUMN).map(([id, key]) => [key, id]));
 
 /** Any filter in the URL is an active filter (sort and page are not filters). */
@@ -41,7 +42,7 @@ export function TendersPage() {
   const router = useRouter();
   const now = useNow();
   const reset = useResetDemo();
-  const statusMutation = useStatus();
+  const statusDialog = useStatusChangeDialog();
   const deleteMutation = useDeleteTender();
   const { showNotification } = useNotifications();
   // Filters (archive flag included), sort and page live in the URL query so Back from the card restores the list.
@@ -50,7 +51,6 @@ export function TendersPage() {
   const { filters, sort, page } = state;
   const [addOpen, setAddOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [pendingStatus, setPendingStatus] = useState<Record<string, TenderStatus>>({});
   const [commentsOpenId, setCommentsOpenId] = useState<string | null>(null);
   const [commentsLastId, setCommentsLastId] = useState<string | null>(null);
 
@@ -104,23 +104,10 @@ export function TendersPage() {
   const changeFilters = (f: Filters) => setState((st) => ({ ...st, filters: f, page: 1 }));
   const resetFilters = () => setState((st) => ({ ...st, filters: DEFAULT_LIST_STATE.filters, page: 1 }));
 
-  // Optimistic: the new status shows at once; a failure restores the old one and says so.
-  const changeStatus = useCallback(
-    (id: string, status: TenderStatus) => {
-      setPendingStatus((p) => ({ ...p, [id]: status }));
-      statusMutation
-        .mutateAsync({ id, status })
-        .catch(() => showNotification({ type: 'error', message: ru.list.statusChangeFailed }))
-        .finally(() =>
-          setPendingStatus((p) => {
-            const { [id]: _done, ...rest } = p;
-            return rest;
-          }),
-        );
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [statusMutation.mutateAsync],
-  );
+  // A status choice opens the shared dialog (comment, then save); the dialog owns the optimistic value and the rollback.
+  const requestRef = useRef(statusDialog.request);
+  requestRef.current = statusDialog.request;
+  const changeStatus = useCallback((id: string, to: TenderStatus, from: TenderStatus) => requestRef.current({ id, from, to }), []);
 
   const toggleComments = useCallback((id: string) => {
     setCommentsLastId(id);
@@ -170,8 +157,8 @@ export function TendersPage() {
 
   const columns = useMemo(() => buildTableColumns(), []);
   const cellContext = useMemo(
-    () => ({ now, pendingStatus, commentsOpenId, onStatusChange: changeStatus, onToggleComments: toggleComments, onDelete: askDelete }),
-    [now, pendingStatus, commentsOpenId, changeStatus, toggleComments, askDelete],
+    () => ({ now, pendingStatus: statusDialog.pending, commentsOpenId, onStatusChange: changeStatus, onToggleComments: toggleComments, onDelete: askDelete }),
+    [now, statusDialog.pending, commentsOpenId, changeStatus, toggleComments, askDelete],
   );
 
   // Exports every row of the current filters and sort (all pages), with the columns and values the table shows.

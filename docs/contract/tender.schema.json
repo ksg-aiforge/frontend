@@ -482,20 +482,57 @@
           "id": {
             "type": "string"
           },
-          "author": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "comment",
+              "status_change"
+            ]
+          },
+          "authorName": {
             "type": "string"
           },
-          "at": {
+          "createdAt": {
+            "type": "string"
+          },
+          "editedAt": {
             "type": "string"
           },
           "text": {
             "type": "string"
+          },
+          "fromStatus": {
+            "type": "string",
+            "enum": [
+              "processing",
+              "new",
+              "excluded",
+              "quote_ready",
+              "submitted",
+              "won",
+              "lost",
+              "declined"
+            ]
+          },
+          "toStatus": {
+            "type": "string",
+            "enum": [
+              "processing",
+              "new",
+              "excluded",
+              "quote_ready",
+              "submitted",
+              "won",
+              "lost",
+              "declined"
+            ]
           }
         },
         "required": [
           "id",
-          "author",
-          "at",
+          "kind",
+          "authorName",
+          "createdAt",
           "text"
         ],
         "additionalProperties": false

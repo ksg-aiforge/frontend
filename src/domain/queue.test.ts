@@ -68,6 +68,17 @@ describe('column sort', () => {
   });
 });
 
+describe('offer (ЦКП) sort', () => {
+  const a = t('a', { offerRub: 759_000 });
+  const b = t('b', { offerRub: 1_200_000 });
+  const c = t('c', { offerRub: null });
+  const ids = (dir: 'asc' | 'desc') => sortTenders([c, a, b], { key: 'offer', dir }, now).map((x) => x.id);
+  it('by the offer price, no offer last in both directions', () => {
+    expect(ids('asc')).toEqual(['a', 'b', 'c']);
+    expect(ids('desc')).toEqual(['b', 'a', 'c']);
+  });
+});
+
 describe('alphabetical column sorts', () => {
   const sorted = (ts: Tender[], key: 'vendor' | 'customer' | 'source' | 'status', dir: 'asc' | 'desc') =>
     sortTenders(ts, { key, dir }, now).map((x) => x.id);
