@@ -10,8 +10,7 @@ import { useAddComment, useDecision, useResetDemo, useStatus, useTender } from '
 
 const q = { filters: {}, sort: null, page: 1, pageSize: 1000 };
 
-function setup() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function setup(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -67,6 +66,20 @@ describe('query hooks', () => {
     const direct = await api.listTenders(q);
     expect(result.current.data?.total).toBe(direct.total);
     expect(result.current.data!.total).toBeGreaterThan(0);
+  });
+
+  it('mock reads preserve the QueryClient retry setting', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: 2 } } });
+    const { wrapper } = setup(client);
+    const { items } = await api.listTenders(q);
+    const { result } = renderHook(
+      () => ({ list: useTenders(q), detail: useTender(items[0].id) }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.list.isSuccess && result.current.detail.isSuccess).toBe(true));
+
+    expect(client.getQueryCache().findAll({ queryKey: ['tenders'] })[0]?.options.retry).toBe(2);
+    expect(client.getQueryCache().findAll({ queryKey: ['tender', items[0].id] })[0]?.options.retry).toBe(2);
   });
 
 

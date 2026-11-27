@@ -9,7 +9,7 @@ export function useTenders(q: ListQuery, enabled = true) {
     queryKey: ['tenders', q, isMockApi ? now.getTime() : 'live'],
     queryFn: () => api.listTenders({ ...q, now }),
     keepPreviousData: isMockApi,
-    retry: isMockApi ? undefined : false,
+    ...(isMockApi ? {} : { retry: false }),
     enabled,
   });
 }
