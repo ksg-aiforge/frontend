@@ -24,6 +24,7 @@
       "deadlineTzVerified": true,
       "mayExtend": false,
       "status": "new",
+      "archived": false,
       "decision": null,
       "admission": {
         "state": "admitted",
@@ -126,6 +127,7 @@
       "deadlineTzVerified": true,
       "mayExtend": false,
       "status": "new",
+      "archived": false,
       "decision": null,
       "admission": {
         "state": "admitted",
@@ -227,7 +229,8 @@
       "deadlineAt": "2026-12-04T13:00:00+03:00",
       "deadlineTzVerified": true,
       "mayExtend": false,
-      "status": "review",
+      "status": "new",
+      "archived": false,
       "decision": {
         "value": "later",
         "reason": "Ждём ответа по количеству",
@@ -335,6 +338,7 @@
       "deadlineTzVerified": true,
       "mayExtend": false,
       "status": "new",
+      "archived": false,
       "decision": null,
       "admission": {
         "state": "admitted",
@@ -437,6 +441,7 @@
       "deadlineTzVerified": true,
       "mayExtend": false,
       "status": "quote_ready",
+      "archived": false,
       "decision": {
         "value": "go",
         "reason": "Ключевой вендор, быстрая поставка",
@@ -546,6 +551,7 @@
       "deadlineTzVerified": true,
       "mayExtend": false,
       "status": "new",
+      "archived": false,
       "decision": null,
       "admission": {
         "state": "admitted",
@@ -649,6 +655,7 @@
       "deadlineTzVerified": true,
       "mayExtend": false,
       "status": "new",
+      "archived": false,
       "decision": null,
       "admission": {
         "state": "admitted",
@@ -750,6 +757,7 @@
       "deadlineTzVerified": true,
       "mayExtend": false,
       "status": "new",
+      "archived": false,
       "decision": null,
       "admission": {
         "state": "admitted",
@@ -835,7 +843,7 @@
       "mock": true
     }
   ],
-  "total": 38,
+  "total": 37,
   "updatedAt": "2026-12-02T06:00:00.000Z",
   "sources": [
     {

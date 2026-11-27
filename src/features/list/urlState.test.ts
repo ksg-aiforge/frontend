@@ -8,12 +8,12 @@ describe('list URL state', () => {
   it('round-trips a full state', () => {
     const state: ListState = {
       filters: {
-        admission: ['review', 'excluded'],
+        includeArchived: true,
         score: [5, 0, 'none'],
         text: 'касперский, 10',
         source: ['tektorg', 'click'],
-        status: ['new'],
-        vendor: ['kaspersky'],
+        status: ['new', 'processing'],
+        vendor: ['kaspersky', 'drweb'],
         deadlineFrom: '2026-12-01',
         deadlineTo: '2026-12-31',
         nmcMin: 1000,
@@ -26,7 +26,7 @@ describe('list URL state', () => {
   });
 
   it('survives a trip through a URL query string', () => {
-    const state: ListState = { ...DEFAULT_LIST_STATE, filters: { admission: ['excluded'], text: 'a&b=c #1' }, page: 2 };
+    const state: ListState = { ...DEFAULT_LIST_STATE, filters: { includeArchived: true, text: 'a&b=c #1' }, page: 2 };
     const qs = new URLSearchParams(serializeListState(state)).toString();
     expect(parseListState(Object.fromEntries(new URLSearchParams(qs)))).toEqual(state);
   });
@@ -48,7 +48,7 @@ describe('list URL state', () => {
     });
     expect(parsed).toEqual({
       ...DEFAULT_LIST_STATE,
-      filters: { admission: ['admitted'], source: ['tektorg', 'click'] },
+      filters: { source: ['tektorg', 'click'] },
     });
     expect(parseListState({ page: '2.5' }).page).toBe(1);
     expect(parseListState({ page: '7' }).page).toBe(7);
@@ -56,43 +56,40 @@ describe('list URL state', () => {
   });
 
   it('takes the first value of repeated params and tolerates empty input', () => {
-    expect(parseListState({ admission: ['review', 'excluded'] }).filters.admission).toEqual(['review']);
+    expect(parseListState({ status: ['new', 'won'] }).filters.status).toEqual(['new']);
     expect(parseListState({})).toEqual(DEFAULT_LIST_STATE);
-    expect(parseListState({ q: '' }).filters).toEqual({ admission: ['admitted'] });
+    expect(parseListState({ q: '' }).filters).toEqual({});
   });
 
-  it('maps the legacy tab= to the admission filter', () => {
-    expect(parseListState({ tab: 'review' }).filters.admission).toEqual(['review']);
-    expect(parseListState({ tab: 'excluded' }).filters.admission).toEqual(['excluded']);
-    expect(parseListState({ tab: 'admitted' }).filters.admission).toEqual(['admitted']);
-    expect(parseListState({ tab: ['review', 'excluded'] }).filters.admission).toEqual(['review']);
+  it('has no default filter: no admission filter exists, the list opens unfiltered', () => {
+    expect(DEFAULT_LIST_STATE.filters).toEqual({});
+    expect(serializeListState(DEFAULT_LIST_STATE)).toEqual({});
   });
 
-  it('prefers admission= over the legacy tab=', () => {
-    expect(parseListState({ admission: 'excluded', tab: 'review' }).filters.admission).toEqual(['excluded']);
+  it('drops the retired tab=, admission= and quick= params for good', () => {
+    const parsed = parseListState({ tab: 'review', admission: 'excluded', quick: 'burning' });
+    expect(parsed.filters).toEqual({});
+    expect(mergeQuery({ tab: 'review', admission: 'all', quick: 'burning', now: 'x' }, parsed)).toEqual({ now: 'x' });
   });
 
-  it('drops the legacy quick= and writes tab links back as admission=', () => {
-    const parsed = parseListState({ tab: 'review', quick: 'burning' });
-    expect(parsed.filters).toEqual({ admission: ['review'] });
-    expect(parsed.filters).not.toHaveProperty('quick');
-    const merged = mergeQuery({ tab: 'review', quick: 'burning', now: 'x' }, parsed);
-    expect(merged).toEqual({ now: 'x', admission: 'review' });
+  it('archive=1 shows archived tenders; anything else keeps them hidden', () => {
+    expect(parseListState({ archive: '1' }).filters.includeArchived).toBe(true);
+    expect(parseListState({ archive: '0' }).filters.includeArchived).toBeUndefined();
+    expect(parseListState({ archive: 'yes' }).filters.includeArchived).toBeUndefined();
+    expect(serializeListState({ ...DEFAULT_LIST_STATE, filters: { includeArchived: true } })).toEqual({ archive: '1' });
+    expect(serializeListState({ ...DEFAULT_LIST_STATE, filters: { includeArchived: false } })).toEqual({});
   });
 
-  it('admission=all is «Все»: no admission filter, and it round-trips', () => {
-    const state = parseListState({ admission: 'all' });
-    expect(state.filters.admission).toBeUndefined();
-    expect(serializeListState(state)).toEqual({ admission: 'all' });
-    expect(parseListState(serializeListState(state))).toEqual(state);
-  });
-
-  it('serialises the default admission to nothing and keeps score', () => {
-    expect(serializeListState({ ...DEFAULT_LIST_STATE, filters: { admission: ['admitted'], score: [3, 'none'] } })).toEqual({ score: '3,none' });
+  it('reads the new sort keys and the removed statuses are ignored', () => {
+    expect(parseListState({ sort: 'vendor:asc' }).sort).toEqual({ key: 'vendor', dir: 'asc' });
+    expect(parseListState({ sort: 'customer:desc' }).sort).toEqual({ key: 'customer', dir: 'desc' });
+    expect(parseListState({ sort: 'source:asc' }).sort).toEqual({ key: 'source', dir: 'asc' });
+    expect(parseListState({ status: 'review,archived' }).filters.status).toBeUndefined();
+    expect(parseListState({ status: 'processing,excluded' }).filters.status).toEqual(['processing', 'excluded']);
   });
 
   it('merges list params into the current query without dropping foreign ones', () => {
-    const merged = mergeQuery({ now: '2026-12-03T00:00:00Z', admission: 'review', page: '4' }, { ...DEFAULT_LIST_STATE, page: 2 });
+    const merged = mergeQuery({ now: '2026-12-03T00:00:00Z', archive: '1', page: '4' }, { ...DEFAULT_LIST_STATE, page: 2 });
     expect(merged).toEqual({ now: '2026-12-03T00:00:00Z', page: '2' });
   });
 });
@@ -100,9 +97,5 @@ describe('list URL state', () => {
 describe('list state and foreign query params', () => {
   it('keeps ?reset=1 and ?now= through a state change (the page strips reset itself)', () => {
     expect(mergeQuery({ reset: '1', now: '2026-12-01' }, DEFAULT_LIST_STATE)).toEqual({ reset: '1', now: '2026-12-01' });
-  });
-  it('keeps «Все» (no admission) as admission=all and the default as no param', () => {
-    expect(serializeListState({ ...DEFAULT_LIST_STATE, filters: {} })).toEqual({ admission: 'all' });
-    expect(serializeListState(DEFAULT_LIST_STATE)).toEqual({});
   });
 });

@@ -111,15 +111,18 @@
     "status": {
       "type": "string",
       "enum": [
+        "processing",
         "new",
-        "review",
+        "excluded",
         "quote_ready",
         "submitted",
         "won",
         "lost",
-        "declined",
-        "archived"
+        "declined"
       ]
+    },
+    "archived": {
+      "type": "boolean"
     },
     "decision": {
       "anyOf": [
@@ -718,6 +721,7 @@
     "deadlineTzVerified",
     "mayExtend",
     "status",
+    "archived",
     "decision",
     "admission",
     "score",

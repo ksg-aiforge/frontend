@@ -1,37 +1,24 @@
 import type { ParsedUrlQuery } from 'querystring';
 import type { Filters } from '@/domain/filters';
 import type { SortKey } from '@/domain/queue';
-import { SOURCES, STATUSES, VENDORS, type Admission } from '@/model/tender';
+import { SOURCES, STATUSES, VENDORS } from '@/model/tender';
 
 export type ListSort = { key: SortKey; dir: 'asc' | 'desc' } | null;
 /** Everything the list page keeps between visits. */
 export type ListState = { filters: Filters; sort: ListSort; page: number };
 
-/** The default list is the working set: only admitted tenders. */
-const DEFAULT_ADMISSION: Admission['state'][] = ['admitted'];
-export const DEFAULT_LIST_STATE: ListState = { filters: { admission: DEFAULT_ADMISSION }, sort: null, page: 1 };
+/** The default list has no filters: it holds what the system admitted; archived tenders are hidden by the `archived` rule. */
+export const DEFAULT_LIST_STATE: ListState = { filters: {}, sort: null, page: 1 };
 
-const ADMISSIONS: readonly Admission['state'][] = ['admitted', 'review', 'excluded'];
 const SCORES: readonly string[] = ['0', '1', '2', '3', '4', '5', 'none'];
-/** `admission=all` is the explicit «Все»: no admission filter. */
-const ALL = 'all';
-const SORT_KEYS: readonly SortKey[] = ['score', 'deadline', 'nmc', 'published', 'title', 'status'];
-/** Query keys owned by the list state; any other key in the URL is left alone. */
-const KEYS = ['tab', 'admission', 'score', 'q', 'source', 'status', 'vendor', 'from', 'to', 'min', 'max', 'quick', 'sort', 'page'];
+const SORT_KEYS: readonly SortKey[] = ['score', 'deadline', 'nmc', 'published', 'title', 'vendor', 'customer', 'source', 'status'];
+/** Query keys owned by the list state; any other key in the URL is left alone. `tab`, `admission` and `quick` are retired and dropped. */
+const KEYS = ['tab', 'admission', 'archive', 'score', 'q', 'source', 'status', 'vendor', 'from', 'to', 'min', 'max', 'quick', 'sort', 'page'];
 
 const first = (v: string | string[] | undefined): string | undefined => (Array.isArray(v) ? v[0] : v);
 
 function oneOf<T extends string>(allowed: readonly T[], v: string | undefined): T | undefined {
   return allowed.find((a) => a === v);
-}
-
-/** `admission=` (a list, or `all`); the legacy single `tab=` is read as the same filter. */
-function admissionOf(admission: string | undefined, tab: string | undefined): Filters['admission'] {
-  if (admission === ALL) return undefined;
-  const list = listOf(ADMISSIONS, admission);
-  if (list) return list;
-  const legacy = oneOf(ADMISSIONS, tab);
-  return legacy ? [legacy] : DEFAULT_ADMISSION;
 }
 
 function scoreOf(v: string | undefined): Filters['score'] {
@@ -76,7 +63,7 @@ export function parseListState(query: ParsedUrlQuery): ListState {
   set('deadlineTo', dateOf(get('to')));
   set('nmcMin', amountOf(get('min')));
   set('nmcMax', amountOf(get('max')));
-  set('admission', admissionOf(get('admission'), get('tab')));
+  set('includeArchived', get('archive') === '1' ? true : undefined);
   set('score', scoreOf(get('score')));
 
   const [sortKey, sortDir] = (get('sort') ?? '').split(':');
@@ -94,9 +81,7 @@ export function parseListState(query: ParsedUrlQuery): ListState {
 export function serializeListState(s: ListState): Record<string, string> {
   const q: Record<string, string> = {};
   const f = s.filters;
-  const adm = f.admission ?? [];
-  if (adm.length === 0) q.admission = ALL;
-  else if (adm.join() !== DEFAULT_ADMISSION.join()) q.admission = adm.join(',');
+  if (f.includeArchived) q.archive = '1';
   if (f.score?.length) q.score = f.score.join(',');
   if (f.text) q.q = f.text;
   if (f.source?.length) q.source = f.source.join(',');

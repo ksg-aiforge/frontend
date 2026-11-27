@@ -1,22 +1,30 @@
 import type { TenderStatus } from '@/model/tender';
 
+/**
+ * Manual status transitions (reference rule for the backend, see docs/data-contract.md).
+ *
+ * - `processing` is system-set only: it is never offered in the dropdown and has no manual way out (the system
+ *   moves a tender to `new` when the LLM analysis and the КП generation are done).
+ * - `won` and `lost` are final outcomes: terminal.
+ * - `excluded` (a human decided the tender does not meet the selection criteria) and `declined` (something is wrong
+ *   with the tender) are reversible: a human who changes their mind returns the tender to `new`.
+ */
 const FORWARD: Record<TenderStatus, TenderStatus[]> = {
-  new: ['review'],
-  review: ['quote_ready'],
-  quote_ready: ['submitted'],
-  submitted: ['won', 'lost'],
+  processing: [],
+  new: ['quote_ready', 'excluded', 'declined'],
+  excluded: ['new'],
+  quote_ready: ['submitted', 'excluded', 'declined'],
+  submitted: ['won', 'lost', 'declined'],
   won: [],
   lost: [],
-  declined: [],
-  archived: [],
+  declined: ['new'],
 };
 
+/** Statuses only the system sets; a human never picks them. */
+export const SYSTEM_STATUSES: readonly TenderStatus[] = ['processing'];
+
 export function allowedNextStatuses(s: TenderStatus): TenderStatus[] {
-  const out = [...FORWARD[s]];
-  for (const any of ['declined', 'archived'] as const) {
-    if (any !== s) out.push(any);
-  }
-  return out;
+  return [...FORWARD[s]];
 }
 
 export function nextStatusOnDecision(
@@ -24,9 +32,9 @@ export function nextStatusOnDecision(
   d: 'go' | 'no' | 'later',
   hasQuoteDraft: boolean,
 ): TenderStatus {
-  if (d === 'no') return s === 'won' || s === 'lost' || s === 'archived' ? s : 'declined';
+  if (d === 'no') return s === 'new' || s === 'quote_ready' || s === 'submitted' ? 'declined' : s;
   if (d === 'later') return s;
-  if (s === 'new' || s === 'review') return hasQuoteDraft ? 'quote_ready' : 'review';
+  if (s === 'new') return hasQuoteDraft ? 'quote_ready' : 'new';
   return s;
 }
 
@@ -35,7 +43,12 @@ export function statusOptions(current: TenderStatus): TenderStatus[] {
   return [current, ...allowedNextStatuses(current)];
 }
 
-/** Final statuses: the list shows them read-only (no status dropdown). */
+/** Final statuses: shown read-only (no status dropdown). */
 export function isTerminalStatus(s: TenderStatus): boolean {
-  return s === 'won' || s === 'lost' || s === 'archived';
+  return s === 'won' || s === 'lost';
+}
+
+/** True when a human can change the status at all (not final, not system-set). */
+export function isStatusEditable(s: TenderStatus): boolean {
+  return allowedNextStatuses(s).length > 0;
 }

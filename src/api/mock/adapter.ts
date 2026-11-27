@@ -16,7 +16,7 @@ import {
 import { DEFAULT_NOW } from '../clock';
 import type { ListQuery, ListResult, TenderApi } from '../types';
 import { CATALOG } from './enrich';
-import { allDetails, getDetail, resetStore, saveDetail, withDerived } from './store';
+import { allDetails, deleteDetail, getDetail, resetStore, saveDetail, withDerived } from './store';
 
 const DEMO_USER = 'Менеджер';
 
@@ -111,6 +111,10 @@ export const mockApi: TenderApi = {
 
   async listCatalog() {
     return CATALOG;
+  },
+
+  async deleteTender(id: string) {
+    if (!deleteDetail(id)) throw new Error(`Tender not found: ${id}`);
   },
 
   async resetDemo() {

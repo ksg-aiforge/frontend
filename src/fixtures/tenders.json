@@ -111,7 +111,7 @@
   "deadlineTzVerified": true,
   "mayExtend": false,
   "closed": true,
-  "status": "archived",
+  "status": "excluded",
   "vendors": [
    "cryptopro"
   ],
@@ -185,7 +185,7 @@
   "deadlineAt": "2026-11-17T12:00:00+03:00",
   "deadlineTzVerified": true,
   "mayExtend": false,
-  "status": "archived",
+  "status": "excluded",
   "vendors": [
    "drweb"
   ],
@@ -675,7 +675,7 @@
   "deadlineAt": "2026-12-03T07:00:00+03:00",
   "deadlineTzVerified": true,
   "mayExtend": false,
-  "status": "review",
+  "status": "new",
   "vendors": [
    "astra_rusbitech"
   ],
@@ -763,7 +763,7 @@
   "deadlineAt": "2026-12-02T11:00:00+03:00",
   "deadlineTzVerified": true,
   "mayExtend": false,
-  "status": "review",
+  "status": "new",
   "vendors": [
    "yandex"
   ],
@@ -948,7 +948,7 @@
   "deadlineAt": "2026-12-04T13:00:00+03:00",
   "deadlineTzVerified": true,
   "mayExtend": false,
-  "status": "review",
+  "status": "new",
   "vendors": [
    "cryptopro"
   ],
@@ -1095,7 +1095,7 @@
   "deadlineAt": "2026-12-07T09:00:00+03:00",
   "deadlineTzVerified": true,
   "mayExtend": false,
-  "status": "review",
+  "status": "new",
   "vendors": [
    "yandex"
   ],
@@ -2684,7 +2684,7 @@
   "deadlineAt": "2026-12-05T21:00:00+03:00",
   "deadlineTzVerified": true,
   "mayExtend": false,
-  "status": "new",
+  "status": "processing",
   "vendors": [
    "cryptopro"
   ],
@@ -2757,7 +2757,7 @@
   "deadlineAt": "2026-12-03T13:00:00+03:00",
   "deadlineTzVerified": false,
   "mayExtend": false,
-  "status": "review",
+  "status": "new",
   "vendors": [
    "drweb"
   ],

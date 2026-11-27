@@ -45,5 +45,7 @@ export interface TenderApi {
   /** Stores the manager's КП; the backend rejects an incomplete draft (see isProposalComplete). */
   saveProposal(id: string, draft: ProposalDraft, now?: Date): Promise<Proposal>;
   listCatalog(): Promise<CatalogItem[]>;
+  /** Removes the tender from the list; a later `getTender` returns null. Unknown id is an error. */
+  deleteTender(id: string): Promise<void>;
   resetDemo(): Promise<void>;
 }

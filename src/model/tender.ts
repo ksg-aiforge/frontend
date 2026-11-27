@@ -31,15 +31,16 @@ export const VENDORS = [
 export const VendorSchema = z.enum(VENDORS);
 export type Vendor = z.infer<typeof VendorSchema>;
 
+/** In the order of the filter and of the lifecycle (sorting by status uses this order). */
 export const STATUSES = [
+  'processing',
   'new',
-  'review',
+  'excluded',
   'quote_ready',
   'submitted',
   'won',
   'lost',
   'declined',
-  'archived',
 ] as const;
 export const TenderStatusSchema = z.enum(STATUSES);
 export type TenderStatus = z.infer<typeof TenderStatusSchema>;
@@ -118,6 +119,8 @@ export const TenderSchema = z.object({
   deadlineTzVerified: z.boolean(),
   mayExtend: z.boolean(),
   status: TenderStatusSchema,
+  /** Derived by the backend: 30 days have passed after the submission deadline (src/domain/archive.ts). */
+  archived: z.boolean(),
   decision: DecisionSchema.nullable(),
   admission: AdmissionSchema,
   score: z

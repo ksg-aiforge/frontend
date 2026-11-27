@@ -67,3 +67,39 @@ describe('column sort', () => {
     ]);
   });
 });
+
+describe('alphabetical column sorts', () => {
+  const sorted = (ts: Tender[], key: 'vendor' | 'customer' | 'source' | 'status', dir: 'asc' | 'desc') =>
+    sortTenders(ts, { key, dir }, now).map((x) => x.id);
+
+  it('vendor: by the first vendor name as shown (Russian collation: Cyrillic names before Latin ones), empty last both ways', () => {
+    const a = t('a', { vendors: ['yandex'] }); // Яндекс
+    const b = t('b', { vendors: ['kaspersky', 'drweb'] }); // Kaspersky
+    const c = t('c', { vendors: ['cryptopro'] }); // КриптоПро
+    const d = t('d', { vendors: [] });
+    expect(sorted([a, b, c, d], 'vendor', 'asc')).toEqual(['c', 'a', 'b', 'd']);
+    expect(sorted([a, b, c, d], 'vendor', 'desc')).toEqual(['b', 'a', 'c', 'd']);
+  });
+  it('customer: alphabetical, case-insensitive', () => {
+    const a = t('a', { customer: { name: 'школа' } });
+    const b = t('b', { customer: { name: 'Администрация' } });
+    const c = t('c', { customer: { name: 'ООО Ромашка' } });
+    expect(sorted([a, b, c], 'customer', 'asc')).toEqual(['b', 'c', 'a']);
+    expect(sorted([a, b, c], 'customer', 'desc')).toEqual(['a', 'c', 'b']);
+  });
+  it('source: by the short platform name (Cyrillic before Latin)', () => {
+    const l = (source: 'sber' | 'tektorg' | 'click') => [{ source, number: '1', url: 'u' }];
+    const a = t('a', { listings: l('tektorg') }); // ТЭК-Торг
+    const b = t('b', { listings: l('click') }); // Click
+    const c = t('c', { listings: l('sber') }); // Сбербанк
+    expect(sorted([a, b, c], 'source', 'asc')).toEqual(['c', 'a', 'b']);
+  });
+  it('status: in the order of the lifecycle', () => {
+    const ids = sorted(
+      [t('won', { status: 'won' }), t('new', { status: 'new' }), t('proc', { status: 'processing' }), t('decl', { status: 'declined' })],
+      'status',
+      'asc',
+    );
+    expect(ids).toEqual(['proc', 'new', 'won', 'decl']);
+  });
+});

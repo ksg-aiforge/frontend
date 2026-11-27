@@ -4,6 +4,8 @@ import { enrichDetail, proposalFromQuoteDraft, type RawQuoteDraft, type RawTende
 import rawFixtures from '@/fixtures/tenders.json';
 
 export const STORAGE_KEY = 'aiforge.demo.v1';
+/** Ids of deleted tenders; kept next to the overrides and cleared with them by `resetStore` (`?reset=1`). */
+export const DELETED_KEY = 'aiforge.demo.deleted.v1';
 
 const raws: RawTender[] = rawFixtures as unknown as RawTender[];
 const rawById = new Map(raws.map((r) => [r.id, r]));
@@ -93,13 +95,49 @@ function compose(raw: RawTender, now: Date): TenderDetail {
   return withDerived({ ...base, ...saved, proposal: { system: base.proposal.system, saved: saved.proposal.saved } });
 }
 
+function readDeleted(): Set<string> {
+  try {
+    const parsed: unknown = JSON.parse(storage()?.getItem(DELETED_KEY) ?? '[]');
+    return new Set(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string' && rawById.has(v)) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+let deleted: Set<string> | null = null;
+const ensureDeleted = () => (deleted ??= readDeleted());
+
 export function allDetails(now: Date): TenderDetail[] {
-  return raws.map((r) => compose(r, now));
+  const gone = ensureDeleted();
+  return raws.filter((r) => !gone.has(r.id)).map((r) => compose(r, now));
 }
 
 export function getDetail(id: string, now: Date): TenderDetail | null {
   const raw = rawById.get(id);
-  return raw ? compose(raw, now) : null;
+  return raw && !ensureDeleted().has(id) ? compose(raw, now) : null;
+}
+
+/** Marks a fixture tender as deleted (persisted); false when it does not exist or is already gone. */
+export function deleteDetail(id: string): boolean {
+  if (!rawById.has(id)) return false;
+  const gone = ensureDeleted();
+  if (gone.has(id)) return false;
+  gone.add(id);
+  try {
+    storage()?.setItem(DELETED_KEY, JSON.stringify([...gone]));
+  } catch {
+    // Storage may be full or blocked: the in-memory state still works for this session.
+  }
+  const o = ensure();
+  if (o[id]) {
+    delete o[id];
+    try {
+      storage()?.setItem(STORAGE_KEY, JSON.stringify(o));
+    } catch {
+      // see above
+    }
+  }
+  return true;
 }
 
 export function saveDetail(detail: TenderDetail): void {
@@ -114,8 +152,10 @@ export function saveDetail(detail: TenderDetail): void {
 
 export function resetStore(): void {
   persisted = {};
+  deleted = new Set();
   try {
     storage()?.removeItem(STORAGE_KEY);
+    storage()?.removeItem(DELETED_KEY);
   } catch {
     // ignore
   }
