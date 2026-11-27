@@ -41,8 +41,9 @@ describe('VAT', () => {
     expect(rowVat(row({ qty: 50, priceRub: 3290, vatRate: 22 }))).toBe(29663.93);
   });
 
-  it('rowVat is zero for a registry-software row without VAT', () => {
-    expect(rowVat(row({ vatRate: 0, qty: 50, priceRub: 3290 }))).toBe(0);
+  it('every price includes 22 % VAT: sum / 1.22 * 0.22, whatever the stored vatRate says', () => {
+    expect(rowVat(row({ vatRate: 0, qty: 50, priceRub: 3290 }))).toBe(29663.93);
+    expect(rowVat(row({ qty: 660, priceRub: 1150 }))).toBe(136868.85); // sum 759 000,00
   });
 
   it('rounds VAT per row, so the total VAT is the sum of rounded row VATs', () => {
@@ -52,9 +53,9 @@ describe('VAT', () => {
     expect(proposalTotals(rows)).toEqual({ totalRub: 200.02, vatRub: 36.06 });
   });
 
-  it('totals mix rows with and without VAT', () => {
-    const rows = [row({ qty: 1, priceRub: 122, vatRate: 22 }), row({ id: 'r2', qty: 2, priceRub: 50, vatRate: 0 })];
-    expect(proposalTotals(rows)).toEqual({ totalRub: 222, vatRub: 22 });
+  it('totals sum the sums and the row VATs', () => {
+    const rows = [row({ qty: 1, priceRub: 122 }), row({ id: 'r2', qty: 2, priceRub: 61 })];
+    expect(proposalTotals(rows)).toEqual({ totalRub: 244, vatRub: 44 });
   });
 
   it('totals of no rows are zero', () => expect(proposalTotals([])).toEqual({ totalRub: 0, vatRub: 0 }));
@@ -62,7 +63,7 @@ describe('VAT', () => {
 
 describe('systemProposal', () => {
   const catalog: CatalogItem[] = [
-    { sku: 'KL', name: 'Kaspersky', priceRub: 3290, vatRate: 0 },
+    { sku: 'KL', name: 'Kaspersky', priceRub: 3290, vatRate: 0 }, // legacy catalogue value, ignored
     { sku: 'HW', name: 'Токен', priceRub: 1900, vatRate: 22 },
   ];
   const tender = {
@@ -77,24 +78,24 @@ describe('systemProposal', () => {
   };
 
   it('builds rows from items matched to the catalogue and skips unmatched items', () => {
-    const d = systemProposal(tender, catalog);
+    const d = systemProposal(tender);
     expect(d.rows.map((r) => r.sku)).toEqual(['KL', 'HW', 'ZZ']);
-    expect(d.rows[0]).toEqual({ id: 't1-0', sku: 'KL', name: 'Kaspersky', qty: 50, priceRub: 3290, vatRate: 0 });
+    expect(d.rows[0]).toEqual({ id: 't1-0', sku: 'KL', name: 'Kaspersky', qty: 50, priceRub: 3290, vatRate: 22 });
   });
 
-  it('takes the rate from the catalogue item and falls back to the standard one', () => {
-    const d = systemProposal(tender, catalog);
-    expect(d.rows.map((r) => r.vatRate)).toEqual([0, 22, STANDARD_VAT_RATE]);
+  it('uses the 22 % rate in every row, whatever the catalogue item says', () => {
+    const d = systemProposal(tender);
+    expect(d.rows.map((r) => r.vatRate)).toEqual([22, 22, STANDARD_VAT_RATE]);
   });
 
   it('maps payment and leaves the dates empty', () => {
-    expect(systemProposal(tender, catalog)).toMatchObject({ payment: 'postpay', deliveryDate: null, validUntil: null });
-    expect(systemProposal({ ...tender, payment: { kind: 'mixed', days: null } }, catalog).payment).toBeNull();
-    expect(systemProposal({ ...tender, payment: { kind: 'prepay', days: null } }, catalog).payment).toBe('prepay');
+    expect(systemProposal(tender)).toMatchObject({ payment: 'postpay', deliveryDate: null, validUntil: null });
+    expect(systemProposal({ ...tender, payment: { kind: 'mixed', days: null } }).payment).toBeNull();
+    expect(systemProposal({ ...tender, payment: { kind: 'prepay', days: null } }).payment).toBe('prepay');
   });
 
   it('gives an empty row list when nothing matched', () => {
-    expect(systemProposal({ ...tender, items: [] }, catalog).rows).toEqual([]);
+    expect(systemProposal({ ...tender, items: [] }).rows).toEqual([]);
   });
 });
 

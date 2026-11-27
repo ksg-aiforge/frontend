@@ -29,6 +29,16 @@ const storage = (): Storage | null => {
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
+/** Round 4: every КП price includes 22 % VAT, so an older row with rate 0 becomes 22. */
+function withStandardVat(proposal: unknown): unknown {
+  if (!isObject(proposal)) return proposal;
+  const fix = (draft: unknown): unknown =>
+    isObject(draft) && Array.isArray(draft.rows)
+      ? { ...draft, rows: draft.rows.map((r) => (isObject(r) ? { ...r, vatRate: 22 } : r)) }
+      : draft;
+  return { ...proposal, system: fix(proposal.system), saved: fix(proposal.saved) };
+}
+
 /**
  * Upgrades an older record (round 1: no `proposal`, `commentsCount`, `offerRub`; optional `quoteDraft`;
  * rounds 1-2: no `archived`, status `review` or `archived`) to the current shape. Status, decision, history and comments are kept as they were.
@@ -38,7 +48,7 @@ export function upgradeLegacyRecord(value: unknown): unknown {
   // Round 3 retired the statuses `review` (-> new) and `archived` (-> excluded) and added the derived `archived` flag.
   const status = value.status === 'review' ? 'new' : value.status === 'archived' ? 'excluded' : value.status;
   const current: Record<string, unknown> = { ...value, status, archived: typeof value.archived === 'boolean' ? value.archived : false };
-  if ('proposal' in current) return current;
+  if ('proposal' in current) return { ...current, proposal: withStandardVat(current.proposal) };
   const { quoteDraft, ...rest } = current;
   const comments = Array.isArray(rest.comments) ? rest.comments : [];
   const items = Array.isArray(rest.items) ? (rest.items as never[]) : [];

@@ -133,6 +133,10 @@ describe('mock adapter', () => {
     expect(d.decision?.value).toBe('later');
     expect(d.proposal.saved).toBeNull();
     expect(upgradeLegacyRecord({ ...old, status: 'archived' })).toMatchObject({ status: 'excluded', archived: false });
+    const row = { id: 'r', sku: 'S', name: 'n', qty: 1, priceRub: 5, vatRate: 0 };
+    const withVat = upgradeLegacyRecord({ ...old, proposal: { system: { rows: [row] }, saved: { rows: [row] } } }) as any;
+    expect(withVat.proposal.system.rows[0].vatRate).toBe(22);
+    expect(withVat.proposal.saved.rows[0].vatRate).toBe(22);
 
   });
 
@@ -245,7 +249,7 @@ describe('mock adapter', () => {
 
   describe('comments, proposal and catalogue', () => {
     const draftOf = (d: TenderDetail) => ({
-      rows: [{ id: 'r1', sku: 'KL4863RAPFS', name: 'Kaspersky', qty: 2, priceRub: 3290, vatRate: 0 as const }],
+      rows: [{ id: 'r1', sku: 'KL4863RAPFS', name: 'Kaspersky', qty: 2, priceRub: 3290, vatRate: 22 as const }],
       payment: 'prepay' as const,
       deliveryDate: '2026-12-20',
       validUntil: d.deadlineAt.slice(0, 10),
@@ -277,7 +281,7 @@ describe('mock adapter', () => {
       const api = freshApi();
       const p = await api.getProposal('tnd-07');
       expect(p.saved).toBeNull();
-      expect(p.system.rows[0]).toMatchObject({ sku: 'KL4863RAPFS', vatRate: 0 });
+      expect(p.system.rows[0]).toMatchObject({ sku: 'KL4863RAPFS', vatRate: 22 });
       expect(p.system.rows.length).toBeGreaterThan(0);
     });
 
@@ -285,7 +289,7 @@ describe('mock adapter', () => {
       const p = await freshApi().getProposal('tnd-11');
       expect(p.saved).toBeNull();
       expect(p.system.rows).toEqual([
-        expect.objectContaining({ sku: 'KL4863RAPFS', name: 'Kaspersky Endpoint Security для бизнеса Стандартный', qty: 50, priceRub: 3290, vatRate: 0 }),
+        expect.objectContaining({ sku: 'KL4863RAPFS', name: 'Kaspersky Endpoint Security для бизнеса Стандартный', qty: 50, priceRub: 3290, vatRate: 22 }),
       ]);
     });
 
@@ -340,12 +344,11 @@ describe('mock adapter', () => {
       expect((await api.getProposal(t.id)).saved).toBeNull();
     });
 
-    it('listCatalog returns the mock catalogue with a VAT rate per item', async () => {
+    it('listCatalog returns the mock catalogue; every price includes 22 % VAT', async () => {
       const cat = await freshApi().listCatalog();
       expect(cat.length).toBeGreaterThanOrEqual(20);
       expect(new Set(cat.map((c) => c.sku)).size).toBe(cat.length);
-      expect(cat.find((c) => c.sku === 'KL4863RAPFS')?.vatRate).toBe(0);
-      expect(cat.some((c) => c.vatRate === 22)).toBe(true);
+      expect(cat.every((c) => c.vatRate === 22)).toBe(true);
     });
 
     it('every fixture catalogue match exists in the catalogue at the same price', async () => {

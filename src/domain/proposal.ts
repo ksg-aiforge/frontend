@@ -1,5 +1,4 @@
 import type {
-  CatalogItem,
   Item,
   Proposal,
   ProposalDraft,
@@ -8,7 +7,7 @@ import type {
   VatRate,
 } from '@/model/tender';
 
-/** Standard VAT rate in percent (22 % from 2026-01-01). Registry software is exempt: rate 0. */
+/** VAT rate in percent (22 % from 2026-01-01). Every price in the КП includes it; the per-row `vatRate` field is not used. */
 export const STANDARD_VAT_RATE: VatRate = 22;
 
 const kopecks = (rub: number) => Math.round(rub * 100);
@@ -18,14 +17,14 @@ function sumKop(r: ProposalRow): number {
 }
 
 function vatKop(r: ProposalRow): number {
-  // The price already contains VAT, so VAT = sum * rate / (100 + rate); rounded per row.
-  return Math.round((sumKop(r) * r.vatRate) / (100 + r.vatRate));
+  // The price already contains VAT, so VAT = sum / 1.22 * 0.22 = sum * 22 / 122; rounded per row.
+  return Math.round((sumKop(r) * STANDARD_VAT_RATE) / (100 + STANDARD_VAT_RATE));
 }
 
 /** Row total in rubles, VAT included. */
 export const rowSum = (r: ProposalRow): number => sumKop(r) / 100;
 
-/** VAT contained in the row total, rounded to kopecks; 0 for a row without VAT. */
+/** VAT contained in the row total, rounded to kopecks. */
 export const rowVat = (r: ProposalRow): number => vatKop(r) / 100;
 
 export function proposalTotals(rows: ProposalRow[]): { totalRub: number; vatRub: number } {
@@ -36,9 +35,8 @@ export function proposalTotals(rows: ProposalRow[]): { totalRub: number; vatRub:
 
 type SystemSource = { id: string; items: Item[]; payment: Pick<Tender['payment'], 'kind'> & Partial<Tender['payment']> };
 
-/** The КП the system proposes: tender items matched to the catalogue, with the catalogue's VAT rate. */
-export function systemProposal(tender: SystemSource, catalog: CatalogItem[]): ProposalDraft {
-  const bySku = new Map(catalog.map((c) => [c.sku, c]));
+/** The КП the system proposes: tender items matched to the catalogue, at the standard 22 % VAT. */
+export function systemProposal(tender: SystemSource): ProposalDraft {
   const rows: ProposalRow[] = [];
   tender.items.forEach((item, index) => {
     const m = item.catalogMatch;
@@ -49,7 +47,7 @@ export function systemProposal(tender: SystemSource, catalog: CatalogItem[]): Pr
       name: m.name,
       qty: item.qty,
       priceRub: m.priceRub,
-      vatRate: bySku.get(m.sku)?.vatRate ?? STANDARD_VAT_RATE,
+      vatRate: STANDARD_VAT_RATE,
     });
   });
   const kind = tender.payment.kind;

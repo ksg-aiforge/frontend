@@ -384,9 +384,8 @@ export function proposalFromQuoteDraft(
   payment: Tender['payment'],
   quoteDraft: RawQuoteDraft | undefined,
 ): Proposal {
-  const built = systemProposal({ id, items, payment }, CATALOG);
+  const built = systemProposal({ id, items, payment });
   if (!quoteDraft) return { system: built, saved: null };
-  const bySku = new Map(CATALOG.map((c) => [c.sku, c]));
   const rows = quoteDraft.lines.map((l, i) => {
     const sku = items.find((it) => it.name === l.name)?.catalogMatch?.sku ?? '';
     return {
@@ -395,7 +394,7 @@ export function proposalFromQuoteDraft(
       name: l.name,
       qty: l.qty,
       priceRub: l.priceRub,
-      vatRate: bySku.get(sku)?.vatRate ?? STANDARD_VAT_RATE,
+      vatRate: STANDARD_VAT_RATE,
     };
   });
   return { system: { ...built, rows }, saved: null };
