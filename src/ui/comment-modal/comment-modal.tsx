@@ -64,7 +64,12 @@ export const CommentModal = ({
         mb={24}
         {...form.getInputProps('comment')}
       />
+      {/* AI-Forge (round 4b): the primary button comes first in the DOM, so with row-reverse «Отменить» is on the left and
+          the green button on the right, as in Dealmate's selection-add-modal (its comment-modal has them the other way round). */}
       <Flex gap={16} direction="row-reverse">
+        <Button type="submit" kind="primary" disabled={isLoading}>
+          {innerProps.saveLabel ?? 'Сохранить'}
+        </Button>
         <Button
           type="button"
           onClick={handleClose}
@@ -72,9 +77,6 @@ export const CommentModal = ({
           disabled={isLoading}
         >
           {innerProps.cancelLabel ?? 'Отменить'}
-        </Button>
-        <Button type="submit" kind="primary" disabled={isLoading}>
-          {innerProps.saveLabel ?? 'Сохранить'}
         </Button>
       </Flex>
     </form>
