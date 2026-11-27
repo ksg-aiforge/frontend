@@ -11,8 +11,7 @@ import { ru } from '@/i18n/ru';
 import { Button } from '@/ui/button';
 import { CommonLayout, type HeaderConfig } from '@/ui/common-layout';
 import { Loader } from '@/ui/loader';
-
-const centered = { padding: 24, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } as const;
+import roles from '@/ui/text/roles.module.css';
 
 function Shell({ header, children }: { header: Partial<HeaderConfig>; children: ReactNode }) {
   const listHref = useListHref();
@@ -26,8 +25,9 @@ function Shell({ header, children }: { header: Partial<HeaderConfig>; children: 
 function Loading() {
   return (
     <Shell header={{}}>
-      <div style={centered}>
-        <Loader size="sm" /> <span>{ru.card.loading}</span>
+      <div className={roles.state}>
+        <Loader size="sm" />
+        <div>{ru.card.loading}</div>
       </div>
     </Shell>
   );
@@ -39,9 +39,9 @@ function CardView({ id }: { id: string }) {
   if (isError) {
     return (
       <Shell header={{}}>
-        <div style={centered}>
-          <span>{ru.card.error}</span>
-          <Button kind="secondary" size="sm" onClick={() => refetch()}>
+        <div className={roles.state}>
+          <div>{ru.card.error}</div>
+          <Button kind="secondary" mt="xs" onClick={() => refetch()}>
             {ru.card.retry}
           </Button>
         </div>
@@ -52,7 +52,7 @@ function CardView({ id }: { id: string }) {
   if (data === null) {
     return (
       <Shell header={{}}>
-        <div style={centered}>{ru.card.notFound}</div>
+        <div className={roles.state}>{ru.card.notFound}</div>
       </Shell>
     );
   }
