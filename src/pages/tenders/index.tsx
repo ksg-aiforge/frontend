@@ -5,6 +5,7 @@ import { Pagination } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { IconPlus } from '@tabler/icons-react';
 import { api, isMockApi } from '@/api';
+import { fetchTendersXlsx } from '@/api/hybrid/adapter';
 import type { Filters } from '@/domain/filters';
 import { formatMsk } from '@/domain/format';
 import type { SortKey } from '@/domain/queue';
@@ -12,7 +13,7 @@ import { AddRequestModal } from '@/features/list/AddRequestModal';
 import { buildTableColumns, LIST_COLUMNS, LIST_MIN_WIDTH, ListColumnContext, SORT_KEY_BY_COLUMN } from '@/features/list/columns';
 import { ListFilters } from '@/features/list/ListFilters';
 import { DEFAULT_LIST_STATE, mergeQuery, parseListState, saveListQuery, serializeListState, type ListState } from '@/features/list/urlState';
-import { exportTendersXlsx } from '@/features/export/xlsx';
+import { exportFileName, exportTendersXlsx } from '@/features/export/xlsx';
 import { useNow } from '@/hooks/useNow';
 import { useStatusChangeDialog } from '@/features/status/useStatusChangeDialog';
 import { useDeleteTender, useResetDemo } from '@/hooks/useTender';
@@ -24,6 +25,7 @@ import { Button } from '@/ui/button';
 import { CommentThread } from '@/features/comments/CommentThread';
 import { CommentsDrawer } from '@/ui/comments-drawer';
 import { CommonLayout } from '@/ui/common-layout';
+import { downloadBlob } from '@/ui/download';
 import { ListHeader } from '@/ui/list-header';
 import { useNotifications } from '@/ui/notification';
 import { ResetFiltersButton } from '@/ui/reset-filters-button';
@@ -32,7 +34,6 @@ import classes from '@/features/list/list.module.css';
 import { useMutationError } from '@/hooks/useMutationError';
 
 const PAGE_SIZE = 50;
-const EXPORT_PAGE_SIZE = 10000;
 const DESC_FIRST: SortKey[] = ['score', 'nmc', 'offer', 'published'];
 const COLUMN_BY_SORT_KEY = Object.fromEntries(Object.entries(SORT_KEY_BY_COLUMN).map(([id, key]) => [key, id]));
 
@@ -176,11 +177,15 @@ export function TendersPage() {
     [now, statusDialog.pending, commentsOpenId, changeStatus, toggleComments, askDelete],
   );
 
-  // Exports every row of the current filters and sort (all pages), with the columns and values the table shows.
   const exportAll = async () => {
     setExporting(true);
     try {
-      const all = await api.listTenders({ ...query, page: 1, pageSize: EXPORT_PAGE_SIZE, pageToken: undefined, now });
+      if (!isMockApi) {
+        const { blob, fileName } = await fetchTendersXlsx({ filters, sort }, LIST_COLUMNS.map(({ id }) => id));
+        downloadBlob(blob, fileName ?? exportFileName(now));
+        return;
+      }
+      const all = await api.listTenders({ filters, sort, page: 1, pageSize: Number.MAX_SAFE_INTEGER, now });
       await exportTendersXlsx<TenderSummary>(
         all.items,
         LIST_COLUMNS.map((c) => ({ header: c.header, text: c.text, width: c.id === 'title' ? 48 : c.id === 'customer' ? 30 : 18 })),

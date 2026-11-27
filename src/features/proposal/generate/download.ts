@@ -1,4 +1,5 @@
 import type { SavedProposal, TenderDetail } from '@/model/tender';
+import { downloadBlob } from '@/ui/download';
 
 export type KpFormat = 'pdf' | 'docx';
 
@@ -14,17 +15,8 @@ export function kpFileName(tender: Pick<TenderDetail, 'id' | 'listings'>, format
   return `kp-${safe}.${format}`;
 }
 
-/** Download through a Blob and a temporary anchor. */
 export function saveBlob(bytes: Uint8Array, mime: string, fileName: string): void {
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mime }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  a.style.display = 'none';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBlob(new Blob([bytes as BlobPart], { type: mime }), fileName);
 }
 
 /** Builds the КП from the saved version and downloads it; heavy libraries load only here. */
