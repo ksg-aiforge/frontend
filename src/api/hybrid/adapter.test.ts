@@ -3,13 +3,15 @@ import { DEFAULT_NOW, resetServerClock, serverNow } from '../clock';
 import { mockApi } from '../mock/adapter';
 import { getAspects } from '../mock/store';
 import { hybridApi, lastFallbacks } from './adapter';
-import { ApiError } from './rest';
+import { ApiError, MutationUnconfirmedError } from './rest';
 
 type Handler = (url: URL, init: RequestInit) => Response | Promise<Response> | never;
 const json = (status: number, body?: unknown) => ({ status, ok: status >= 200 && status < 300, json: async () => body }) as unknown as Response;
 
 let handler: Handler;
+let markerHandler: Handler;
 const calls: { method: string; url: URL; init: RequestInit }[] = [];
+const markerCalls: { url: URL; init: RequestInit }[] = [];
 
 const toSummary = (d: TenderDetail) => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -25,14 +27,20 @@ beforeEach(async () => {
   window.localStorage.clear();
   await mockApi.resetDemo();
   calls.length = 0;
+  markerCalls.length = 0;
   const base = (await mockApi.getTender('tnd-12'))!;
   server = { ...base, id: 'srv-1', comments: [], commentsCount: 0 };
   handler = (url) => {
     if (url.pathname === '/api/v1/tenders/srv-1') return json(200, server);
     return json(501, { code: 'not_implemented', message: 'later' });
   };
+  markerHandler = () => json(200, { mode: 'read-v1' });
   global.fetch = jest.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = new URL(String(input));
+    if (url.pathname === '/data-mode.json') {
+      markerCalls.push({ url, init });
+      return markerHandler(url, init);
+    }
     calls.push({ method: init.method ?? 'GET', url, init });
     return handler(url, init);
   }) as unknown as typeof fetch;
@@ -96,8 +104,12 @@ describe('hybrid adapter', () => {
 
   it('501 on one method falls back to the mock for that method only; the others keep using the server', async () => {
     const d = await hybridApi.setStatus('srv-1', 'excluded', { comment: 'не наш', expectedStatus: 'new' });
-    expect(calls.map((c) => `${c.method} ${c.url.pathname}`)).toEqual(['POST /api/v1/tenders/srv-1/status', 'GET /api/v1/tenders/srv-1']);
-    expect(JSON.parse(calls[0].init.body as string)).toEqual({ status: 'excluded', comment: 'не наш', expectedStatus: 'new' });
+    expect(calls.map((c) => `${c.method} ${c.url.pathname}`)).toEqual([
+      'GET /api/v1/tenders/srv-1',
+      'POST /api/v1/tenders/srv-1/status',
+      'GET /api/v1/tenders/srv-1',
+    ]);
+    expect(JSON.parse(calls[1].init.body as string)).toEqual({ status: 'excluded', comment: 'не наш', expectedStatus: 'new' });
     expect(d.status).toBe('excluded');
     expect(d.comments.at(-1)).toMatchObject({ kind: 'status_change', fromStatus: 'new', toStatus: 'excluded', text: 'не наш', authorName: 'Менеджер' });
     expect(lastFallbacks().at(-1)).toMatchObject({ method: 'setStatus', reason: 'not_implemented' });
@@ -119,6 +131,115 @@ describe('hybrid adapter', () => {
     await expect(hybridApi.addComment('srv-1', 'привет', 'Менеджер')).rejects.toThrow('Не удалось подтвердить');
     expect(lastFallbacks().at(-1)?.method).not.toBe('addComment');
     expect(getAspects('srv-1')).toEqual([]);
+  });
+
+  it('does not send a mutation when the same-origin deployment marker changed', async () => {
+    markerHandler = () => json(200, { mode: 'work-v1' });
+    await expect(hybridApi.addComment('srv-1', 'не отправлять', 'Менеджер')).rejects.toThrow('Перезагрузите страницу');
+    expect(markerCalls).toHaveLength(1);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('does not send a mutation when the deployment marker is unavailable', async () => {
+    markerHandler = () => json(503, { code: 'unavailable' });
+    await expect(hybridApi.addComment('srv-1', 'не отправлять', 'Менеджер')).rejects.toThrow('Изменение не отправлено');
+    expect(calls).toHaveLength(0);
+  });
+
+  it('verifies an invalid successful mutation shape by a direct GET', async () => {
+    const committed = {
+      ...server,
+      status: 'excluded' as const,
+      comments: [{ id: 'status-1', kind: 'status_change' as const, authorName: 'Менеджер', createdAt: '2026-12-02T06:00:00Z', text: '', fromStatus: 'new' as const, toStatus: 'excluded' as const }],
+      commentsCount: 1,
+    };
+    handler = (_url, init) => {
+      if (init.method === 'POST') {
+        server = committed;
+        return json(200, { id: 'broken' });
+      }
+      return json(200, server);
+    };
+    await expect(hybridApi.setStatus('srv-1', 'excluded', {})).resolves.toMatchObject({ status: 'excluded' });
+    expect(calls.map((c) => c.method)).toEqual(['GET', 'POST', 'GET']);
+    expect(getAspects('srv-1')).toEqual([]);
+  });
+
+  it('verifies a truncated successful mutation body by a direct GET', async () => {
+    const committed = {
+      ...server,
+      status: 'excluded' as const,
+      comments: [{ id: 'status-1', kind: 'status_change' as const, authorName: 'Менеджер', createdAt: '2026-12-02T06:00:00Z', text: '', fromStatus: 'new' as const, toStatus: 'excluded' as const }],
+      commentsCount: 1,
+    };
+    handler = (_url, init) => {
+      if (init.method === 'POST') {
+        server = committed;
+        return { status: 200, ok: true, json: async () => { throw new SyntaxError('truncated'); } } as unknown as Response;
+      }
+      return json(200, server);
+    };
+    await expect(hybridApi.setStatus('srv-1', 'excluded', {})).resolves.toMatchObject({ status: 'excluded' });
+    expect(calls.map((c) => c.method)).toEqual(['GET', 'POST', 'GET']);
+  });
+
+  it('lost response after commit confirms a newly created comment without replaying POST', async () => {
+    let postCount = 0;
+    handler = (_url, init) => {
+      if (init.method === 'POST') {
+        postCount += 1;
+        server = {
+          ...server,
+          comments: [{ id: 'new-comment', kind: 'comment', authorName: 'Менеджер', createdAt: '2026-12-02T06:00:00Z', text: 'одинаковый' }],
+          commentsCount: 1,
+        };
+        throw new TypeError('connection lost');
+      }
+      return json(200, server);
+    };
+    await expect(hybridApi.addComment('srv-1', 'одинаковый', 'Менеджер')).resolves.toMatchObject({ commentsCount: 1 });
+    expect(postCount).toBe(1);
+    expect(getAspects('srv-1')).toEqual([]);
+  });
+
+  it('an old same-named comment cannot confirm a new command; retry performs reads only', async () => {
+    server = {
+      ...server,
+      comments: [{ id: 'old-comment', kind: 'comment', authorName: 'Менеджер', createdAt: '2026-12-01T06:00:00Z', text: 'одинаковый' }],
+      commentsCount: 1,
+    };
+    let postCount = 0;
+    handler = (_url, init) => {
+      if (init.method === 'POST') {
+        postCount += 1;
+        throw new TypeError('connection lost');
+      }
+      return json(200, server);
+    };
+    let error: MutationUnconfirmedError | undefined;
+    try {
+      await hybridApi.addComment('srv-1', 'одинаковый', 'Менеджер');
+    } catch (caught) {
+      error = caught as MutationUnconfirmedError;
+    }
+    expect(error).toBeInstanceOf(MutationUnconfirmedError);
+    server = {
+      ...server,
+      comments: [...server.comments, { id: 'new-comment', kind: 'comment', authorName: 'Менеджер', createdAt: '2026-12-02T06:00:00Z', text: 'одинаковый' }],
+      commentsCount: 2,
+    };
+    await expect(error!.retry()).resolves.toMatchObject({ commentsCount: 2 });
+    expect(postCount).toBe(1);
+  });
+
+  it('a pre-existing target status cannot confirm a new command after its response is lost', async () => {
+    server = { ...server, status: 'excluded' };
+    handler = (_url, init) => {
+      if (init.method === 'POST') throw new TypeError('connection lost');
+      return json(200, server);
+    };
+    await expect(hybridApi.setStatus('srv-1', 'excluded', { expectedStatus: 'new' })).rejects.toBeInstanceOf(MutationUnconfirmedError);
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);
   });
 
   it('a timeout (3 s) on a mutation verifies by direct server read', async () => {

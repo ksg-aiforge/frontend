@@ -27,6 +27,7 @@ import type { ListQuery, ListResult, StatusChangeInput, TenderApi } from '../typ
 import { dropOverlay, isDeleted, overlayDetail, overlaySummary, saveLocal } from './overlay';
 import { ApiError, call, FallbackSignal, MutationUncertainError, MutationUnconfirmedError, type Query } from './rest';
 import { assertCurrentMode } from './mode';
+import { withMutationVerification } from './verification';
 
 /** Why and when a method went to the mock; shown as `window.__aiforgeApi.lastFallbacks` in development only. */
 export type FallbackNote = { method: string; reason: string; at: string };
@@ -73,7 +74,8 @@ async function viaServer<T>(
     return await real();
   } catch (e) {
     if (e instanceof MutationUncertainError && verify) return verify(e);
-    if (e instanceof FallbackSignal) {
+    if (e instanceof ZodError && verify) return verify(new MutationUncertainError('invalid'));
+    if (e instanceof FallbackSignal && (!verify || e.reason === 'not_implemented')) {
       note(method, e.reason);
       return local();
     }
@@ -140,12 +142,23 @@ async function verifyServerDetail(id: string): Promise<TenderDetail | null> {
 
 async function verifyUncertainMutation(
   id: string,
-  error: MutationUncertainError,
+  _error: MutationUncertainError,
   confirms: (detail: TenderDetail) => boolean,
+  drop: Parameters<typeof dropOverlay>[1],
 ): Promise<TenderDetail> {
-  const detail = await verifyServerDetail(id);
-  if (detail && confirms(detail)) return detail;
-  throw new MutationUnconfirmedError();
+  const retry = (): Promise<TenderDetail> => withMutationVerification(async () => {
+    try {
+      const detail = await verifyServerDetail(id);
+      if (detail && confirms(detail)) {
+        dropOverlay(id, drop);
+        return detail;
+      }
+    } catch {
+      // A failed verification read is indistinguishable from a committed command with a lost response.
+    }
+    throw new MutationUnconfirmedError(retry);
+  });
+  return retry();
 }
 
 function sameProposal(saved: TenderDetail['proposal']['saved'], draft: ProposalDraft): boolean {
@@ -197,37 +210,69 @@ export const hybridApi: TenderApi = {
       'setDecision',
       async () => afterServer(id, await call('POST', `${path(id)}/decision`, { body: { value, reason }, mutation: true }), ['decision', 'status', 'comments']),
       () => applyLocally(id, now, (d) => applySetDecision(d, value, reason, now)),
-      (error) => verifyUncertainMutation(id, error, (detail) => detail.decision?.value === value && detail.decision.reason === reason),
+      (error) => verifyUncertainMutation(id, error, (detail) => detail.decision?.value === value && detail.decision.reason === reason, ['decision', 'status', 'comments']),
     ),
 
-  setStatus: (id: string, s: TenderStatus, input: StatusChangeInput = {}, now = DEFAULT_NOW) =>
-    viaServer(
+  setStatus: (id: string, s: TenderStatus, input: StatusChangeInput = {}, now = DEFAULT_NOW) => {
+    let previousIds: Set<string> | null = null;
+    return viaServer(
       'setStatus',
-      async () =>
-        afterServer(
+      async () => {
+        try {
+          const before = await verifyServerDetail(id);
+          previousIds = before ? new Set(before.comments.map((entry) => entry.id)) : null;
+        } catch {
+          previousIds = null;
+        }
+        return afterServer(
           id,
           await call('POST', `${path(id)}/status`, { body: { status: s, comment: input.comment ?? '', expectedStatus: input.expectedStatus }, mutation: true }),
           ['status', 'comments'],
-        ),
+        );
+      },
       () => applyLocally(id, now, (d) => applySetStatus(d, s, input, now)),
-      (error) => verifyUncertainMutation(id, error, (detail) => detail.status === s),
-    ),
+      (error) => verifyUncertainMutation(
+        id,
+        error,
+        (detail) => previousIds !== null && detail.status === s && detail.comments.some((entry) =>
+          !previousIds!.has(entry.id) && entry.kind === 'status_change' && entry.toStatus === s &&
+          (input.expectedStatus === undefined || entry.fromStatus === input.expectedStatus)),
+        ['status', 'comments'],
+      ),
+    );
+  },
 
-  addComment: (id: string, text: string, author: string, now = DEFAULT_NOW) =>
-    viaServer(
+  addComment: (id: string, text: string, author: string, now = DEFAULT_NOW) => {
+    let previousIds: Set<string> | null = null;
+    return viaServer(
       'addComment',
       // The author travels in X-User-Name; a name in the body would be ignored by the server.
-      async () => afterServer(id, await call('POST', `${path(id)}/comments`, { body: { text }, mutation: true }), ['comments']),
+      async () => {
+        try {
+          const before = await verifyServerDetail(id);
+          previousIds = before ? new Set(before.comments.map((comment) => comment.id)) : null;
+        } catch {
+          previousIds = null;
+        }
+        return afterServer(id, await call('POST', `${path(id)}/comments`, { body: { text }, mutation: true }), ['comments']);
+      },
       () => applyLocally(id, now, (d) => applyAddComment(d, text, author, now)),
-      (error) => verifyUncertainMutation(id, error, (detail) => detail.comments.some((comment) => comment.text === text)),
-    ),
+      (error) => verifyUncertainMutation(
+        id,
+        error,
+        (detail) => previousIds !== null && detail.comments.some((comment) =>
+          !previousIds!.has(comment.id) && comment.kind === 'comment' && comment.authorName === author && comment.text === text),
+        ['comments'],
+      ),
+    );
+  },
 
   updateComment: (id: string, commentId: string, text: string, now = DEFAULT_NOW) =>
     viaServer(
       'updateComment',
       async () => afterServer(id, await call('PATCH', `${path(id)}/comments/${encodeURIComponent(commentId)}`, { body: { text }, mutation: true }), ['comments']),
       () => applyLocally(id, now, (d) => applyUpdateComment(d, commentId, text, now)),
-      (error) => verifyUncertainMutation(id, error, (detail) => detail.comments.some((comment) => comment.id === commentId && comment.text === text)),
+      (error) => verifyUncertainMutation(id, error, (detail) => detail.comments.some((comment) => comment.id === commentId && comment.text === text), ['comments']),
     ),
 
   deleteComment: (id: string, commentId: string, now = DEFAULT_NOW) =>
@@ -235,7 +280,7 @@ export const hybridApi: TenderApi = {
       'deleteComment',
       async () => afterServer(id, await call('DELETE', `${path(id)}/comments/${encodeURIComponent(commentId)}`, { mutation: true }), ['comments']),
       () => applyLocally(id, now, (d) => applyDeleteComment(d, commentId)),
-      (error) => verifyUncertainMutation(id, error, (detail) => !detail.comments.some((comment) => comment.id === commentId)),
+      (error) => verifyUncertainMutation(id, error, (detail) => !detail.comments.some((comment) => comment.id === commentId), ['comments']),
     ),
 
   // The feed and the КП come inside TenderDetail (ТЗ: no separate reads), so these two read the merged detail.
@@ -261,16 +306,22 @@ export const hybridApi: TenderApi = {
         return proposal;
       },
       async () => (await applyLocally(id, now, (d) => applySaveProposal(d, draft, now))).proposal,
-      async (error) => (await verifyUncertainMutation(id, error, (detail) => sameProposal(detail.proposal.saved, draft))).proposal,
+      async (error) => (await verifyUncertainMutation(id, error, (detail) => sameProposal(detail.proposal.saved, draft), ['proposal', 'status', 'comments'])).proposal,
     ),
 
   // No endpoint lists the whole catalogue yet (ТЗ F-2 moves to search by article): the mock answers.
   listCatalog: () => mockApi.listCatalog(),
 
-  deleteTender: (id: string) =>
-    viaServer<void>(
+  deleteTender: (id: string) => {
+    let existedBefore = false;
+    return viaServer<void>(
       'deleteTender',
       async () => {
+        try {
+          existedBefore = (await verifyServerDetail(id)) !== null;
+        } catch {
+          existedBefore = false;
+        }
         await call('DELETE', path(id), { mutation: true });
         dropOverlay(id, ['status', 'comments', 'proposal', 'decision']);
         // Reads of a deleted tender give 404 on the server; remember it here too, so a lagging cache cannot show it again.
@@ -280,11 +331,22 @@ export const hybridApi: TenderApi = {
         if (!markDeleted(id)) throw new Error(`Tender not found: ${id}`);
       },
       async (error) => {
-        const detail = await verifyServerDetail(id);
-        if (detail === null) return;
-        throw error;
+        const retry = (): Promise<void> => withMutationVerification(async () => {
+          try {
+            const detail = await verifyServerDetail(id);
+            if (existedBefore && detail === null) {
+              dropOverlay(id, ['status', 'comments', 'proposal', 'decision']);
+              return;
+            }
+          } catch {
+            // See verifyUncertainMutation: the result remains unknown.
+          }
+          throw new MutationUnconfirmedError(retry);
+        });
+        return retry();
       },
-    ),
+    );
+  },
 
   resetDemo: () => mockApi.resetDemo(),
 };

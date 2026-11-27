@@ -25,6 +25,14 @@ const nextConfig = {
   async redirects() {
     return [{ source: '/', destination: '/tenders', permanent: false }];
   },
+  async headers() {
+    return [
+      {
+        source: '/data-mode.json',
+        headers: [{ key: 'Cache-Control', value: 'no-store, max-age=0' }],
+      },
+    ];
+  },
 };
 
 module.exports = nextConfig;

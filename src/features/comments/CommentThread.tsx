@@ -9,12 +9,14 @@ import { IconSend } from "@tabler/icons-react";
 import { FeedEntryItem } from "./FeedEntryItem";
 import { useComments } from "./useComments";
 import classes from "./comment-thread.module.css";
+import { useMutationError } from "@/hooks/useMutationError";
 
 /** Messenger-like feed of comments and status changes: scrollable entries (oldest first, newest at the bottom) and a fixed input with a send button. */
 export function CommentThread({ tenderId }: { tenderId: string }) {
   const c = ru.comments;
   const { data, isLoading, isError } = useComments(tenderId);
   const add = useAddComment();
+  const showMutationError = useMutationError();
   const [text, setText] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const trimmed = text.trim();
@@ -30,7 +32,10 @@ export function CommentThread({ tenderId }: { tenderId: string }) {
     if (!trimmed || add.isLoading) return;
     add.mutate(
       { id: tenderId, text: trimmed, author: CURRENT_USER },
-      { onSuccess: () => setText("") },
+      {
+        onSuccess: () => setText(""),
+        onError: (error) => showMutationError(error, "Не удалось сохранить комментарий", tenderId),
+      },
     );
   };
 

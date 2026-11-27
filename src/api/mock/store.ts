@@ -4,10 +4,12 @@ import { DEFAULT_NOW } from '../clock';
 import { TenderDetailSchema, type TenderDetail } from '@/model/tender';
 import { enrichDetail, proposalFromQuoteDraft, type RawQuoteDraft, type RawTender } from './enrich';
 import { FIXTURES } from '@/fixtures/load';
+import { dataMode } from '../hybrid/mode';
 
-export const STORAGE_KEY = 'aiforge.demo.v1';
+const mode = dataMode();
+export const STORAGE_KEY = mode === 'work-v1' ? 'aiforge.work.v1' : 'aiforge.demo.v1';
 /** Ids of deleted tenders; kept next to the overrides and cleared with them by `resetStore` (`?reset=1`). */
-export const DELETED_KEY = 'aiforge.demo.deleted.v1';
+export const DELETED_KEY = mode === 'work-v1' ? 'aiforge.work.deleted.v1' : 'aiforge.demo.deleted.v1';
 
 const raws: RawTender[] = FIXTURES.items;
 const rawById = new Map(raws.map((r) => [r.id, r]));
@@ -177,7 +179,7 @@ export function markDeleted(id: string): boolean {
 
 /** Which parts of a server tender the local overlay overrides (hybrid mode). */
 export type OverlayAspect = 'status' | 'comments' | 'proposal' | 'decision';
-export const ASPECTS_KEY = 'aiforge.api.overlay.v1';
+export const ASPECTS_KEY = mode === 'work-v1' ? 'aiforge.work.overlay.v1' : 'aiforge.api.overlay.v1';
 
 function readAspects(): Record<string, OverlayAspect[]> {
   try {

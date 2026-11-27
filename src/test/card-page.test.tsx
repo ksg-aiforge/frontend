@@ -166,9 +166,14 @@ describe('tender card page', () => {
       open('tnd-12');
       const input = await statusInput();
       fireEvent.click(screen.getByRole('option', { name: 'Исключена', hidden: true }));
-      await userEvent.click(within(await screen.findByRole('dialog', { name: 'Смена статуса' })).getByRole('button', { name: 'Сохранить' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Смена статуса' });
+      const comment = within(dialog).getByRole('textbox', { name: 'Комментарий' });
+      await userEvent.type(comment, 'не терять этот текст');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
       await waitFor(() => expect(mockNotify).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' })));
       await waitFor(() => expect(input).toHaveValue('Новая'));
+      expect(screen.getByRole('dialog', { name: 'Смена статуса' })).toBeInTheDocument();
+      expect(comment).toHaveValue('не терять этот текст');
       expect((await api.getTender('tnd-12', DEFAULT_NOW))!.comments.filter((c) => c.kind === 'status_change')).toHaveLength(0);
       spy.mockRestore();
     });

@@ -11,7 +11,7 @@ COPY . .
 # Inlined into the client bundle by `next build`; empty = pure mock.
 ARG NEXT_PUBLIC_API_URL=""
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
-ARG NEXT_PUBLIC_DATA_MODE="fixtures"
+ARG NEXT_PUBLIC_DATA_MODE=""
 ENV NEXT_PUBLIC_DATA_MODE=$NEXT_PUBLIC_DATA_MODE
 RUN pnpm build
 

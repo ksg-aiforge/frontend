@@ -29,6 +29,7 @@ import { useNotifications } from '@/ui/notification';
 import { ResetFiltersButton } from '@/ui/reset-filters-button';
 import { Table } from '@/ui/table';
 import classes from '@/features/list/list.module.css';
+import { useMutationError } from '@/hooks/useMutationError';
 
 const PAGE_SIZE = 50;
 const EXPORT_PAGE_SIZE = 10000;
@@ -45,6 +46,7 @@ export function TendersPage() {
   const statusDialog = useStatusChangeDialog();
   const deleteMutation = useDeleteTender();
   const { showNotification } = useNotifications();
+  const showMutationError = useMutationError();
   // Filters (archive flag included), sort and page live in the URL query so Back from the card restores the list.
   const [state, setState] = useState<ListState>(DEFAULT_LIST_STATE);
   const [hydrated, setHydrated] = useState(false);
@@ -136,7 +138,7 @@ export function TendersPage() {
             try {
               await deleteRef.current(t.id);
             } catch (e) {
-              showNotification({ type: 'error', message: ru.list.delete.failed });
+              showMutationError(e, ru.list.delete.failed, t.id);
               throw e;
             }
             setCommentsOpenId((cur) => (cur === t.id ? null : cur));
@@ -152,7 +154,7 @@ export function TendersPage() {
       });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    [showMutationError],
   );
 
   const columns = useMemo(() => buildTableColumns(), []);

@@ -12,7 +12,7 @@ variables:
   IMAGE_NAME: ai-forge-frontend
   CHART_VERSION_SELECTEL: '0.1.7'
   HELM_TIMEOUT: 5m
-  DOCKER_TAG: $CI_COMMIT_SHORT_SHA
+  DOCKER_TAG: $CI_COMMIT_SHORT_SHA-$CI_PIPELINE_IID
 
 build_selectel:
   image:
@@ -26,7 +26,11 @@ build_selectel:
   script:
     - mkdir -p /kaniko/.docker
     - echo "{\"auths\":{\"$SCR_URL\":{\"auth\":\"$(printf "%s:%s" "$SCR_USER" "$SCR_PASS" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
-    - /kaniko/executor --cache=true --context "$CI_PROJECT_DIR" --dockerfile Dockerfile --build-arg NEXT_PUBLIC_API_URL=$FRONTEND_API_URL --build-arg NEXT_PUBLIC_DATA_MODE=$NEXT_PUBLIC_DATA_MODE --destination "$DESTINATION"
+    - >-
+      /kaniko/executor --cache=true --context "$CI_PROJECT_DIR" --dockerfile Dockerfile
+      --build-arg "NEXT_PUBLIC_API_URL=${FRONTEND_API_URL:-}"
+      --build-arg "NEXT_PUBLIC_DATA_MODE=${NEXT_PUBLIC_DATA_MODE:-}"
+      --destination "$DESTINATION"
 
 deploy_selectel:
   image: mirror.gcr.io/dtzar/helm-kubectl:3.11.1

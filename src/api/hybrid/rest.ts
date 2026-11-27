@@ -16,9 +16,10 @@ export class MutationUncertainError extends Error {
 }
 
 /** The follow-up GET completed but cannot prove that this particular command was committed. */
-export class MutationUnconfirmedError extends Error {
-  constructor() {
+export class MutationUnconfirmedError<T = unknown> extends Error {
+  constructor(readonly retry: () => Promise<T>) {
     super('Не удалось подтвердить сохранение. Повторите проверку чтением.');
+    this.name = 'MutationUnconfirmedError';
   }
 }
 
@@ -32,6 +33,16 @@ export class ApiError extends Error {
 
 export const REQUEST_TIMEOUT_MS = 3000;
 const PREFIX = '/api/v1';
+
+/** Rejects when the signal aborts even if a test double or a stalled response body ignores `AbortSignal`. */
+export function withAbortSignal<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) return Promise.reject(new DOMException('aborted', 'AbortError'));
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(new DOMException('aborted', 'AbortError'));
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+  });
+}
 
 /** `NEXT_PUBLIC_API_URL` is the origin (or already ends with `/api/v1`); the prefix is added once. */
 export function apiBase(): string {
@@ -64,47 +75,46 @@ export async function call(
 ): Promise<unknown> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), REQUEST_TIMEOUT_MS);
-  let res: Response;
   try {
-    res = await fetch(apiBase() + path + queryString(opts.query), {
-      method,
-      signal: ctl.signal,
-      headers: {
-        // URL-encoded UTF-8, as the backend expects (ТЗ R-02).
-        'X-User-Name': encodeURIComponent(CURRENT_USER),
-        ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      },
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-    });
-  } catch (e) {
-    const reason = ctl.signal.aborted ? 'timeout' : 'network';
-    if (opts.mutation) throw new MutationUncertainError(reason, e instanceof Error ? e.message : undefined);
-    throw new FallbackSignal(reason, e instanceof Error ? e.message : undefined);
-  }
-  if (res.status === 501) throw new FallbackSignal('not_implemented');
-  if (!res.ok) {
-    let code = 'error';
-    let message = `HTTP ${res.status}`;
+    let res: Response;
     try {
-      const j = (await res.json()) as { code?: string; message?: string };
-      code = j.code ?? code;
-      message = j.message ?? message;
-    } catch {
-      // not JSON
+      res = await withAbortSignal(fetch(apiBase() + path + queryString(opts.query), {
+        method,
+        signal: ctl.signal,
+        headers: {
+          // URL-encoded UTF-8, as the backend expects (ТЗ R-02).
+          'X-User-Name': encodeURIComponent(CURRENT_USER),
+          ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      }), ctl.signal);
+    } catch (e) {
+      const reason = ctl.signal.aborted ? 'timeout' : 'network';
+      if (opts.mutation) throw new MutationUncertainError(reason, e instanceof Error ? e.message : undefined);
+      throw new FallbackSignal(reason, e instanceof Error ? e.message : undefined);
     }
-    throw new ApiError(res.status, code, message);
-  }
-  if (res.status === 204) {
-    clearTimeout(timer);
-    return undefined;
-  }
-  try {
-    const value = await res.json();
-    clearTimeout(timer);
-    return value;
-  } catch {
-    if (opts.mutation) throw new MutationUncertainError(ctl.signal.aborted ? 'timeout' : 'invalid', 'response is not JSON');
-    throw new FallbackSignal('invalid', 'response is not JSON');
+
+    if (res.status === 501) throw new FallbackSignal('not_implemented');
+    if (!res.ok) {
+      let code = 'error';
+      let message = `HTTP ${res.status}`;
+      try {
+        const j = (await withAbortSignal(res.json(), ctl.signal)) as { code?: string; message?: string };
+        code = j.code ?? code;
+        message = j.message ?? message;
+      } catch {
+        // The explicit HTTP status is authoritative even if its optional error body is invalid or stalls.
+      }
+      throw new ApiError(res.status, code, message);
+    }
+    if (res.status === 204) return undefined;
+    try {
+      return await withAbortSignal(res.json(), ctl.signal);
+    } catch {
+      const reason = ctl.signal.aborted ? 'timeout' : 'invalid';
+      if (opts.mutation) throw new MutationUncertainError(reason, 'response is not valid JSON');
+      throw new FallbackSignal(reason, 'response is not valid JSON');
+    }
   } finally {
     clearTimeout(timer);
   }
