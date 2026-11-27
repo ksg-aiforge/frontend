@@ -95,11 +95,45 @@ describe('mock adapter', () => {
   it('setStatus follows allowed transitions only', async () => {
     const api = freshApi();
     const t = await pick(api, (x) => x.status === 'new');
-    expect((await api.setStatus(t.id, 'quote_ready')).status).toBe('quote_ready');
+    // A КП must be saved first: the manager cannot pick «КП готово» for a tender without one.
+    await expect(api.setStatus(t.id, 'quote_ready')).rejects.toThrow();
     await expect(api.setStatus(t.id, 'won')).rejects.toThrow();
     await expect(api.setStatus(t.id, 'processing')).rejects.toThrow();
     expect((await api.setStatus(t.id, 'declined')).status).toBe('declined');
     expect((await api.setStatus(t.id, 'new')).status).toBe('new');
+  });
+
+  it('saving a КП makes a new tender «КП готово», and then quote_ready is no longer an edit but the current status', async () => {
+    const api = freshApi();
+    const t = (await api.getTender('tnd-07'))!;
+    expect(t.status).toBe('new');
+    await api.saveProposal(t.id, { ...t.proposal.system, payment: 'postpay', deliveryDate: '2026-12-20', validUntil: '2026-12-31' });
+    expect((await api.getTender(t.id))!.status).toBe('quote_ready');
+  });
+
+  it('upgrades a round-2 record (status review / archived, no archived flag) instead of dropping it', async () => {
+    const t = await pick(freshApi(), (x) => x.status === 'new');
+    const full = (await freshApi().getTender(t.id))!;
+    const { archived: _a, ...old } = full;
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        [t.id]: {
+          ...old,
+          status: 'review',
+          comments: [{ id: 'c1', author: 'Юлиана', at: '2026-11-30T10:00:00+03:00', text: 'сохранённый комментарий' }],
+          decision: { value: 'later', reason: 'позже', at: '2026-11-30T10:00:00+03:00', by: 'Юлиана' },
+        },
+      }),
+    );
+    const d = (await freshApi().getTender(t.id))!;
+    expect(d.status).toBe('new');
+    expect(d.archived).toBe(false);
+    expect(d.comments.map((c) => c.text)).toEqual(['сохранённый комментарий']);
+    expect(d.decision?.value).toBe('later');
+    expect(d.proposal.saved).toBeNull();
+    expect(upgradeLegacyRecord({ ...old, status: 'archived' })).toMatchObject({ status: 'excluded', archived: false });
+
   });
 
   it('adds comments and keeps markup as plain text', async () => {

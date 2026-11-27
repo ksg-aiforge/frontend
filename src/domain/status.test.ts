@@ -69,3 +69,12 @@ describe('isTerminalStatus / isStatusEditable', () => {
     expect((STATUSES as readonly TenderStatus[]).filter((s) => !isStatusEditable(s))).toEqual(['processing', 'won', 'lost']);
   });
 });
+
+describe('quote_ready needs a saved КП', () => {
+  it('is not offered or allowed without one, and is with one', () => {
+    expect(allowedNextStatuses('new', false)).toEqual(['excluded', 'declined']);
+    expect(allowedNextStatuses('new', true)).toContain('quote_ready');
+    expect(statusOptions('new', false)).toEqual(['new', 'excluded', 'declined']);
+    expect(isStatusEditable('new', false)).toBe(true);
+  });
+});

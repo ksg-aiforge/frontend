@@ -342,6 +342,17 @@ describe('list filters and the URL', () => {
   });
 });
 
+describe('paging', () => {
+  it('goes to the last page when the current one is past the end', async () => {
+    mockRouter.query = { page: '9' };
+    renderPage();
+    await waitFor(() => {
+      expect(screen.queryByText('Ничего не найдено')).not.toBeInTheDocument();
+      expect(screen.queryAllByTestId('score-tag').length).toBeGreaterThan(0);
+    });
+  });
+});
+
 describe('archive, vendor search and sorting on the page', () => {
   it('hides archived tenders by default and shows them with the last-right «Архив» checkbox', async () => {
     renderPage();
@@ -420,9 +431,9 @@ describe('status and comments cells', () => {
     const row = () => rowsOf().find((r) => numberOf(r) === target.listings[0].number)!;
     expect(statusSelect(row())).toHaveValue('Новая');
     await userEvent.click(statusSelect(row()));
-    await userEvent.click(rowOption(statusSelect(row()), 'КП готово'));
-    await waitFor(() => expect(statusSelect(row())).toHaveValue('КП готово'));
-    expect((await api.getTender(target.id))!.status).toBe('quote_ready');
+    await userEvent.click(rowOption(statusSelect(row()), 'Исключена'));
+    await waitFor(() => expect(statusSelect(row())).toHaveValue('Исключена'));
+    expect((await api.getTender(target.id))!.status).toBe('excluded');
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -436,7 +447,7 @@ describe('status and comments cells', () => {
     const names = within(document.getElementById(input.getAttribute('aria-controls')!)!)
       .getAllByRole('option', { hidden: true })
       .map((o) => o.textContent);
-    expect(names).toEqual(['Новая', 'КП готово', 'Исключена', 'Отклонена']);
+    expect(names).toEqual(['Новая', 'Исключена', 'Отклонена']);
   });
 
   it('rolls the status back and says so when the API fails', async () => {
@@ -447,7 +458,7 @@ describe('status and comments cells', () => {
     const target = (await listed({})).items.find((t) => t.status === 'new')!;
     const row = () => rowsOf().find((r) => numberOf(r) === target.listings[0].number)!;
     await userEvent.click(statusSelect(row()));
-    await userEvent.click(rowOption(statusSelect(row()), 'КП готово'));
+    await userEvent.click(rowOption(statusSelect(row()), 'Исключена'));
     await waitFor(() => expect(fail).toHaveBeenCalled());
     await waitFor(() => expect(statusSelect(row())).toHaveValue('Новая'));
     expect(show).toHaveBeenCalled();

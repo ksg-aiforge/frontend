@@ -43,19 +43,35 @@ describe('delete a tender from the list', () => {
   it('has a delete button at the end of every row, and no header title over it', async () => {
     renderPage();
     await waitRows();
-    for (const row of rowsOf()) expect(within(row).getByRole('button', { name: 'Удалить заявку' })).toBeInTheDocument();
+    for (const row of rowsOf()) expect(within(row).getByRole('button', { name: /^Удалить заявку \S/ })).toBeInTheDocument();
     const headers = screen.getAllByRole('columnheader');
     expect(headers[headers.length - 1]).toHaveTextContent('');
+  });
+
+  it('names the tender in the label of its delete button', async () => {
+    renderPage();
+    await waitRows();
+    const target = await first();
+    expect(within(rowsOf()[0]).getByRole('button', { name: `Удалить заявку ${target.listings[0].number}` })).toBeInTheDocument();
+  });
+
+  it('moves focus to the delete button of the row that took the removed one\'s place', async () => {
+    renderPage();
+    await waitRows();
+    await userEvent.click(within(rowsOf()[0]).getByRole('button', { name: /^Удалить заявку \S/ }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Удалить' }));
+    await waitFor(() => expect(document.activeElement).toBe(within(rowsOf()[0]).getByRole('button', { name: /^Удалить заявку \S/ })), { timeout: 3000 });
   });
 
   it('asks first, in the confirmation modal, and does not open the row', async () => {
     renderPage();
     await waitRows();
     const target = await first();
-    await userEvent.click(within(rowsOf()[0]).getByRole('button', { name: 'Удалить заявку' }));
+    await userEvent.click(within(rowsOf()[0]).getByRole('button', { name: /^Удалить заявку \S/ }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Удалить заявку?')).toBeInTheDocument();
     expect(within(dialog).getByText(new RegExp(target.listings[0].number))).toBeInTheDocument();
+    expect(within(dialog).getByText(/вместе с комментариями и КП/)).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Отменить' })).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Удалить' })).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
@@ -67,7 +83,7 @@ describe('delete a tender from the list', () => {
     await waitRows();
     const before = rowsOf().length;
     const target = await first();
-    await userEvent.click(within(rowsOf()[0]).getByRole('button', { name: 'Удалить заявку' }));
+    await userEvent.click(within(rowsOf()[0]).getByRole('button', { name: /^Удалить заявку \S/ }));
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Отменить' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(rowsOf()).toHaveLength(before);
@@ -79,7 +95,7 @@ describe('delete a tender from the list', () => {
     await waitRows();
     const before = rowsOf().length;
     const target = await first();
-    await userEvent.click(within(rowsOf()[0]).getByRole('button', { name: 'Удалить заявку' }));
+    await userEvent.click(within(rowsOf()[0]).getByRole('button', { name: /^Удалить заявку \S/ }));
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Удалить' }));
     await waitFor(() => expect(rowsOf()).toHaveLength(before - 1));
     expect(await api.getTender(target.id)).toBeNull();
@@ -96,7 +112,7 @@ describe('delete a tender from the list', () => {
     renderPage();
     await waitRows();
     const before = rowsOf().length;
-    await userEvent.click(within(rowsOf()[0]).getByRole('button', { name: 'Удалить заявку' }));
+    await userEvent.click(within(rowsOf()[0]).getByRole('button', { name: /^Удалить заявку \S/ }));
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Удалить' }));
     await waitFor(() => expect(fail).toHaveBeenCalled());
     await waitFor(() => expect(JSON.stringify(show.mock.calls.at(-1))).toContain('Не удалось удалить заявку'));

@@ -57,7 +57,7 @@ function CardView({ id }: { id: string }) {
     );
   }
   return (
-    <Shell header={{ title: <CardTitle tender={data} />, actions: <StatusSelect tenderId={data.id} status={data.status} /> }}>
+    <Shell header={{ title: <CardTitle tender={data} />, actions: <StatusSelect tenderId={data.id} status={data.status} hasQuote={data.proposal.saved !== null} /> }}>
       <CardBody tender={data} />
     </Shell>
   );

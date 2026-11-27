@@ -18,10 +18,11 @@ type Props = {
 /** «Статус»: a status dropdown (read-only for final and system-set statuses) and the comments button with the count. */
 export function StatusCell({ tender, status, commentsOpen, onStatusChange, onToggleComments }: Props) {
   const label = ru.list.statusAria(tender.title);
+  const hasQuote = tender.offerRub !== null;
   return (
     // The Select dropdown is a portal, but React still bubbles its events through this wrapper: none reach the row.
     <div className={classes.statusCell} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-      {!isStatusEditable(status) ? (
+      {!isStatusEditable(status, hasQuote) ? (
         // Final (won, lost) and system-set (processing) statuses are read-only.
         <TruncatedText className={classes.statusText} data-testid="status-readonly">
           {STATUS_LABEL[status]}
@@ -31,7 +32,7 @@ export function StatusCell({ tender, status, commentsOpen, onStatusChange, onTog
           className={classes.statusSelect}
           size="xs"
           aria-label={label}
-          data={statusOptions(status).map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
+          data={statusOptions(status, hasQuote).map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
           value={status}
           allowDeselect={false}
           onChange={(v) => {

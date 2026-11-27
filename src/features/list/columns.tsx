@@ -143,7 +143,7 @@ function VendorsCell({ vendors }: { vendors: TenderSummary['vendors'] }) {
 
 function ActionsConnected({ t }: { t: TenderSummary }) {
   const { onDelete } = useContext(ListColumnContext);
-  return <RowActions deleteLabel={ru.list.delete.action} onDelete={() => onDelete(t)} />;
+  return <RowActions deleteLabel={ru.list.delete.action(t.listings[0].number)} onDelete={() => onDelete(t)} />;
 }
 
 const CELLS: Record<Exclude<ListColumnId, 'actions'>, (t: TenderSummary) => React.ReactNode> = {

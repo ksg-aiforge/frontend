@@ -100,7 +100,8 @@ describe('tender card page', () => {
         .getAllByRole('option', { hidden: true })
         .map((o) => o.textContent)
         .filter((t) => labels.includes(t as string));
-      expect(options).toEqual(['Новая', 'КП готово', 'Исключена', 'Отклонена']);
+      // tnd-12 has no saved КП, so «КП готово» is not offered.
+      expect(options).toEqual(['Новая', 'Исключена', 'Отклонена']);
       fireEvent.click(screen.getByRole('option', { name: 'Исключена', hidden: true }));
       await waitFor(() => expect(input).toHaveValue('Исключена'));
       await waitFor(async () => expect((await api.getTender('tnd-12', DEFAULT_NOW))!.status).toBe('excluded'));
@@ -120,7 +121,7 @@ describe('tender card page', () => {
       const spy = jest.spyOn(api, 'setStatus').mockRejectedValue(new Error('boom'));
       open('tnd-12');
       const input = await statusInput();
-      fireEvent.click(screen.getByRole('option', { name: 'КП готово', hidden: true }));
+      fireEvent.click(screen.getByRole('option', { name: 'Исключена', hidden: true }));
       await waitFor(() => expect(mockNotify).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' })));
       await waitFor(() => expect(input).toHaveValue('Новая'));
       spy.mockRestore();

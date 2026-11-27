@@ -21,7 +21,7 @@
   "deadlineAt": "2026-12-02T14:00:00+03:00",
   "deadlineTzVerified": true,
   "mayExtend": false,
-  "status": "new",
+  "status": "quote_ready",
   "archived": false,
   "decision": null,
   "admission": {

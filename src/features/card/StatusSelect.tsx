@@ -11,11 +11,11 @@ import { cardText } from './strings';
  * Status dropdown of the card header: the current status first, then the allowed transitions.
  * Optimistic: the chosen status shows at once; on an API failure it rolls back and a notification appears.
  */
-export function StatusSelect({ tenderId, status }: { tenderId: string; status: TenderStatus }) {
+export function StatusSelect({ tenderId, status, hasQuote = true }: { tenderId: string; status: TenderStatus; hasQuote?: boolean }) {
   const mutation = useStatus();
   const { showNotification } = useNotifications();
   const [pending, setPending] = useState<TenderStatus | null>(null);
-  const options = statusOptions(status);
+  const options = statusOptions(status, hasQuote);
   const readOnly = isTerminalStatus(status) || options.length <= 1;
 
   const onChange = (value: string | null) => {

@@ -289,7 +289,10 @@ export const MultiSelectCheckbox = ({
           <Combobox.Search
             className={classes.search}
             value={search}
-            onChange={(e) => setSearch(e.currentTarget.value)}
+            onChange={(e) => {
+              setSearch(e.currentTarget.value);
+              combobox.selectFirstOption();
+            }}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
           />

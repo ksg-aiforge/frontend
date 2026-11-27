@@ -75,7 +75,7 @@ export const mockApi: TenderApi = {
 
   async setStatus(id: string, s: TenderStatus, now: Date = DEFAULT_NOW) {
     const d = need(id, now);
-    if (!allowedNextStatuses(d.status).includes(s)) {
+    if (!allowedNextStatuses(d.status, d.proposal.saved !== null).includes(s)) {
       throw new Error(`Transition ${d.status} -> ${s} is not allowed`);
     }
     const next = { ...d, status: s };
@@ -106,7 +106,9 @@ export const mockApi: TenderApi = {
     if (!isProposalComplete(checked)) throw new Error('Proposal is incomplete');
     // Stamped with the demo clock, so the contract examples stay reproducible.
     const saved = { ...checked, savedAt: now.toISOString() };
-    return commit({ ...d, proposal: { system: d.proposal.system, saved } }).proposal;
+    // Saving a КП is what makes a new tender «КП готово» (the system sets it, as the contract says).
+    const status = d.status === 'new' ? 'quote_ready' : d.status;
+    return commit({ ...d, status, proposal: { system: d.proposal.system, saved } }).proposal;
   },
 
   async listCatalog() {

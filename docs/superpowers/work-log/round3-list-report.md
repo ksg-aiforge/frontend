@@ -63,3 +63,15 @@ Branch `feat/ui-v3` (from `main`). Nothing pushed, no amend, no rebase.
 - Deleted ids live in a second localStorage key (`aiforge.demo.deleted.v1`), not inside the overrides record.
 - Sorting by vendor/platform uses Russian collation, so Cyrillic names come before Latin ones.
 - The old `logo.png`/`logo@2x.png` files stay in the repository, unused.
+
+## Fix round (from `round3-review.md`)
+
+Confirmed in code and fixed: #1 old saved records are upgraded, not dropped (`review -> new`, `archived -> excluded`,
+`archived: false` added; comments, КП and decision kept; test with a round-2 record). #2 the page is clamped when the list
+shrinks (last row of the last page deleted, `?page=9`). #4 the delete button's label carries the number, focus moves to the
+button of the row that took its place (or the table), the buttons are always visible on touch (`hover: none`), keyboard focus
+already showed them. #5 `quote_ready` is allowed and offered (list and card) only with a saved КП; `saveProposal` now moves a
+`new` tender to `quote_ready` (it did not before). The delete modal says comments and КП go too. The 240 px dropdown width and
+the touch rule are in `PORTED.md`. #3 is left as intended and documented in the contract (status filters do not reveal
+archived lots). Vendor search re-selects the first option on each keystroke. Not done: the other LOW items (6, 8, 9, 10) and
+the hidden-selected-items part of 7.

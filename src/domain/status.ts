@@ -23,8 +23,12 @@ const FORWARD: Record<TenderStatus, TenderStatus[]> = {
 /** Statuses only the system sets; a human never picks them. */
 export const SYSTEM_STATUSES: readonly TenderStatus[] = ['processing'];
 
-export function allowedNextStatuses(s: TenderStatus): TenderStatus[] {
-  return [...FORWARD[s]];
+/**
+ * `quote_ready` needs a saved КП: without one it is not offered or allowed (`hasQuote = false`). The system sets it itself
+ * when a КП is saved on a `new` tender.
+ */
+export function allowedNextStatuses(s: TenderStatus, hasQuote = true): TenderStatus[] {
+  return FORWARD[s].filter((n) => hasQuote || n !== 'quote_ready');
 }
 
 export function nextStatusOnDecision(
@@ -39,8 +43,8 @@ export function nextStatusOnDecision(
 }
 
 /** Options of the status dropdown: the current status first, then the allowed transitions. */
-export function statusOptions(current: TenderStatus): TenderStatus[] {
-  return [current, ...allowedNextStatuses(current)];
+export function statusOptions(current: TenderStatus, hasQuote = true): TenderStatus[] {
+  return [current, ...allowedNextStatuses(current, hasQuote)];
 }
 
 /** Final statuses: shown read-only (no status dropdown). */
@@ -49,6 +53,6 @@ export function isTerminalStatus(s: TenderStatus): boolean {
 }
 
 /** True when a human can change the status at all (not final, not system-set). */
-export function isStatusEditable(s: TenderStatus): boolean {
-  return allowedNextStatuses(s).length > 0;
+export function isStatusEditable(s: TenderStatus, hasQuote = true): boolean {
+  return allowedNextStatuses(s, hasQuote).length > 0;
 }

@@ -128,6 +128,9 @@ export function TendersPage() {
   }, []);
 
   // Delete asks first (Dealmate's confirmation modal); the row stays until the API call has succeeded.
+  const tableWrapRef = useRef<HTMLDivElement>(null);
+  const dataRef = useRef(data);
+  dataRef.current = data;
   const deleteRef = useRef(deleteMutation.mutateAsync);
   deleteRef.current = deleteMutation.mutateAsync;
   const askDelete = useCallback(
@@ -142,6 +145,7 @@ export function TendersPage() {
           cancelLabel: ru.list.delete.cancel,
           confirmKind: 'danger',
           onConfirm: async () => {
+            const index = dataRef.current?.items.findIndex((x) => x.id === t.id) ?? -1;
             try {
               await deleteRef.current(t.id);
             } catch (e) {
@@ -149,6 +153,13 @@ export function TendersPage() {
               throw e;
             }
             setCommentsOpenId((cur) => (cur === t.id ? null : cur));
+            // The modal closes after this returns and gives focus back to the removed button: move it to the row that took its place.
+            window.setTimeout(() => {
+              const wrap = tableWrapRef.current;
+              const buttons = wrap?.querySelectorAll<HTMLElement>('tbody button.table-action');
+              const i = Math.max(index, 0);
+              (buttons && buttons.length ? buttons[Math.min(i, buttons.length - 1)] : wrap)?.focus();
+            }, 300);
           },
         },
       });
@@ -182,6 +193,11 @@ export function TendersPage() {
 
   const failedSources = data?.sources.filter((s) => !s.ok) ?? [];
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
+
+  // The list shrank under the current page (the last row of the last page was deleted, or `?page=9`): go to the last page.
+  useEffect(() => {
+    if (data && page > pages) setState((st) => ({ ...st, page: pages }));
+  }, [data, page, pages]);
 
   return (
     <CommonLayout bleed>
@@ -224,7 +240,7 @@ export function TendersPage() {
           </Button>
         </div>
       ) : (
-        <div className={classes.tableWrap}>
+        <div className={classes.tableWrap} ref={tableWrapRef} tabIndex={-1}>
           <ListColumnContext.Provider value={cellContext}>
           <Table<TenderSummary>
             columns={columns}
