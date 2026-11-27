@@ -1,5 +1,5 @@
 import { DEFAULT_NOW } from '../clock';
-import { enrichMock, type RawTender } from './enrich';
+import { enrichDetail, enrichMock, type RawTender } from './enrich';
 import { TenderSchema } from '@/model/tender';
 
 function raw(over: Partial<RawTender> = {}): RawTender {
@@ -200,5 +200,34 @@ describe('enrichMock', () => {
       const later = enrich(raw({ admission: saved }), new Date(DEFAULT_NOW.getTime() + 5 * 86_400_000));
       expect(later.admission).toEqual(saved);
     });
+  });
+});
+
+describe('fixture quote drafts', () => {
+  const matchedItems = [
+    { name: 'Одинаковое имя', qty: 1, unit: 'шт.', catalogMatch: { sku: 'SKU-A', name: 'Товар A', priceRub: 100 } },
+    { name: 'Одинаковое имя', qty: 2, unit: 'шт.', catalogMatch: { sku: 'SKU-B', name: 'Товар B', priceRub: 200 } },
+  ];
+
+  it('uses the explicit component SKU without modifying source procurement items', () => {
+    const detail = enrichDetail(raw({
+      items: matchedItems,
+      quoteDraft: {
+        lines: [
+          { sku: 'SKU-B', name: 'Товар B', qty: 2, priceRub: 200 },
+          { sku: 'SKU-A', name: 'Товар A', qty: 1, priceRub: 100 },
+        ],
+        totalRub: 500,
+        createdAt: '2026-12-01T10:00:00Z',
+      },
+    }), DEFAULT_NOW);
+
+    expect(detail.items).toEqual(matchedItems);
+    expect(detail.proposal.system.rows.map((row) => row.sku)).toEqual(['SKU-B', 'SKU-A']);
+  });
+
+  it('keeps the legacy implicit proposal only when quoteDraft is absent', () => {
+    expect(enrichDetail(raw({ items: matchedItems }), DEFAULT_NOW).proposal.system.rows).toHaveLength(2);
+    expect(enrichDetail(raw({ items: matchedItems, quoteDraft: null }), DEFAULT_NOW).proposal.system.rows).toEqual([]);
   });
 });

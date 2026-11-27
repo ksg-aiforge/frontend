@@ -22,7 +22,7 @@ export const CATALOG: CatalogItem[] = (catalogJson as { items: CatalogItem[] }).
 
 /** The КП draft of the first fixture version: priced lines without article or VAT rate. */
 export type RawQuoteDraft = {
-  lines: { name: string; qty: number; priceRub: number }[];
+  lines: { sku?: string; name: string; qty: number; priceRub: number }[];
   totalRub: number;
   createdAt: string;
 };
@@ -79,7 +79,8 @@ export type RawTender = Pick<
   items?: Item[];
   files?: FileRef[];
   comments?: FeedEntry[];
-  quoteDraft?: RawQuoteDraft;
+  /** `null` explicitly means the backend has no system draft; omitted keeps legacy fixture synthesis. */
+  quoteDraft?: RawQuoteDraft | null;
   /**
    * Admission saved by the backend (ТЗ, appendix В). When present the mock shows it as it is and does not recompute it
    * from the raw fields; status and score derive from it and the five score facts. Absent: computed (older fixtures).
@@ -395,12 +396,13 @@ export function proposalFromQuoteDraft(
   id: string,
   items: Item[],
   payment: Tender['payment'],
-  quoteDraft: RawQuoteDraft | undefined,
+  quoteDraft: RawQuoteDraft | null | undefined,
 ): Proposal {
   const built = systemProposal({ id, items, payment });
-  if (!quoteDraft) return { system: built, saved: null };
+  if (quoteDraft === undefined) return { system: built, saved: null };
+  if (quoteDraft === null) return { system: { ...built, rows: [] }, saved: null };
   const rows = quoteDraft.lines.map((l, i) => {
-    const sku = items.find((it) => it.name === l.name)?.catalogMatch?.sku ?? '';
+    const sku = l.sku ?? items.find((it) => it.name === l.name)?.catalogMatch?.sku ?? '';
     return {
       id: `${id}-${i}`,
       sku,
