@@ -22,7 +22,7 @@ export const CATALOG: CatalogItem[] = (catalogJson as { items: CatalogItem[] }).
 
 /** The КП draft of the first fixture version: priced lines without article or VAT rate. */
 export type RawQuoteDraft = {
-  lines: { sku?: string; name: string; qty: number; priceRub: number }[];
+  lines: { sourceRow?: string; sku?: string; name: string; qty: number; priceRub: number }[];
   totalRub: number;
   createdAt: string;
 };
@@ -86,6 +86,8 @@ export type RawTender = Pick<
    * from the raw fields; status and score derive from it and the five score facts. Absent: computed (older fixtures).
    */
   admission?: RawAdmission;
+  /** A current system proposal contains a saved catalog price whose VAT inclusion is not confirmed. */
+  catalogVatUnconfirmed?: boolean;
 };
 
 /** The admission of the model, plus the backend's `evaluationState` (`pending`: the analysis is still running). */
@@ -318,6 +320,14 @@ function risksOf(raw: RawTender, t: Pick<Tender, 'nmc' | 'admission'>, sc: Score
   if (v('time_to_deliver') === 'no') risks.push('Срок поставки не укладывается в требование');
   if (raw.lotNumber) risks.push(`Лот ${raw.lotNumber}: допуск и КП считаются по лоту`);
   if (t.admission.state === 'review') risks.push('Допуск требует проверки менеджера');
+  if (
+    raw.catalogVatUnconfirmed &&
+    raw.quotePrep === 'draft' &&
+    raw.admission?.evaluationState !== 'pending' &&
+    raw.status !== 'processing'
+  ) {
+    risks.push('НДС цены каталога не подтверждён');
+  }
   return risks;
 }
 
@@ -404,7 +414,7 @@ export function proposalFromQuoteDraft(
   const rows = quoteDraft.lines.map((l, i) => {
     const sku = l.sku ?? items.find((it) => it.name === l.name)?.catalogMatch?.sku ?? '';
     return {
-      id: `${id}-${i}`,
+      id: l.sourceRow || `${id}-${i}`,
       sku,
       name: l.name,
       qty: l.qty,

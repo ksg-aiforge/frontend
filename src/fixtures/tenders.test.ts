@@ -126,6 +126,44 @@ describe('fixture file loader', () => {
     expect(f.items).toHaveLength(1);
   });
 
+  it('derives backend export analysis and keeps the system proposal through the loader', () => {
+    const exported = {
+      ...item,
+      id: 'backend-export',
+      nmc: { amountRub: 900_000, state: 'known', vat: 'unknown' },
+      deadlineAt: '2026-11-27T13:00:00Z',
+      deadlineTzVerified: false,
+      payment: { kind: 'prepay', days: 5, basis: 'Предоплата 5 дней' },
+      paymentTerms: 'Предоплата 5 дней',
+      contractFormat: 'by_invoice',
+      hasTechSpec: false,
+      admission: { state: 'admitted', reason: 'Сохранённый допуск', conditions: [] },
+      requiredDeliveryDays: 10,
+      deliveryDaysConfirmed: null,
+      quotePrep: 'draft',
+      catalogVatUnconfirmed: true,
+      quoteDraft: {
+        lines: [{ sourceRow: 'source-row-1', sku: 'SKU-1', name: 'License', qty: 1, priceRub: 120 }],
+        totalRub: 120,
+        createdAt: '2026-11-27T09:00:00Z',
+      },
+    } as const;
+
+    const loaded = parseFixtureFile({ snapshotAt: '2026-11-27T09:00:00Z', items: [exported] });
+    const detail = enrichDetail(loaded.items[0], loaded.snapshotAt);
+
+    expect(TenderDetailSchema.safeParse(detail).success).toBe(true);
+    expect(detail.scoreConditions.map((condition) => condition.verdict)).toEqual([
+      'yes', 'yes', 'yes', 'unknown', 'unknown',
+    ]);
+    expect(detail.score).toBe(3);
+    expect(detail.risks).toEqual([
+      'Часовой пояс срока не подтверждён',
+      'НДС цены каталога не подтверждён',
+    ]);
+    expect(detail.proposal.system.rows[0]).toMatchObject({ id: 'source-row-1', sku: 'SKU-1', vatRate: 22 });
+  });
+
   it('rejects the old bare array, a missing or bad snapshotAt and non-array items', () => {
     expect(() => parseFixtureFile([item])).toThrow();
     expect(() => parseFixtureFile(null)).toThrow();

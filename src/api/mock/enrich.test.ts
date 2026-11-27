@@ -230,4 +230,56 @@ describe('fixture quote drafts', () => {
     expect(enrichDetail(raw({ items: matchedItems }), DEFAULT_NOW).proposal.system.rows).toHaveLength(2);
     expect(enrichDetail(raw({ items: matchedItems, quoteDraft: null }), DEFAULT_NOW).proposal.system.rows).toEqual([]);
   });
+
+  it('derives analysis from exported facts and preserves system row identities', () => {
+    const exported = {
+      ...raw({
+        payment: { kind: 'prepay', days: 5, basis: 'Предоплата 5 дней' },
+        paymentTerms: 'Предоплата 5 дней',
+        contractFormat: 'by_invoice',
+        hasTechSpec: false,
+        admission: { state: 'admitted', reason: 'Сохранённый допуск', conditions: [] },
+        requiredDeliveryDays: 10,
+        deliveryDaysConfirmed: null,
+        quotePrep: 'draft',
+        quoteDraft: {
+          lines: [{ sku: 'SKU-A', name: 'Товар A', qty: 1, priceRub: 100, sourceRow: 'source-row-1' }],
+          totalRub: 100,
+          createdAt: '2026-12-01T10:00:00Z',
+        },
+      }),
+      catalogVatUnconfirmed: true,
+    } satisfies RawTender;
+
+    const detail = enrichDetail(exported, DEFAULT_NOW);
+
+    expect(detail.scoreConditions.map((condition) => condition.verdict)).toEqual(['yes', 'yes', 'yes', 'yes', 'unknown']);
+    expect(detail.score).toBe(4);
+    expect(detail.risks).toContain('НДС цены каталога не подтверждён');
+    expect(detail.proposal.system.rows[0]).toMatchObject({ id: 'source-row-1', sku: 'SKU-A', vatRate: 22 });
+
+    const tightNow = new Date(new Date(exported.deadlineAt).getTime() - 2 * 3_600_000);
+    const tight = enrichDetail(exported, tightNow);
+    expect(tight.admission.state).toBe('admitted');
+    expect(verdicts(tight).time_to_submit).toBe('no');
+    expect(tight.score).toBe(3);
+    expect(tight.risks).toContain('Сжатый срок подачи');
+  });
+
+  it('never restores a score or catalog VAT risk while exported analysis is pending', () => {
+    const pending = enrich(raw({
+      admission: {
+        state: 'admitted',
+        reason: 'Прежний допуск',
+        conditions: [],
+        evaluationState: 'pending',
+      },
+      quotePrep: 'draft',
+      catalogVatUnconfirmed: true,
+    }));
+
+    expect(pending.status).toBe('processing');
+    expect(pending.score).toBeNull();
+    expect(pending.risks).not.toContain('НДС цены каталога не подтверждён');
+  });
 });

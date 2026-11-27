@@ -338,6 +338,8 @@
 
 Запись `items[]` — `RawTender` (исходные факты). Необязательное поле **`admission`** — сохранённый вердикт бэкенда в форме допуска модели: `state` (`admitted` / `excluded` / `review`), `reason`, `conditions[4]` (`code`, `verdict`, `note`) и необязательный `evaluationState` (`pending` — анализ ещё идёт). Правило: **есть `admission` — мок показывает его как есть**, не пересчитывает из исходных полей; статус по умолчанию и балл выводятся только из него и пяти фактов балла (балл — только при `admitted`; `pending` даёт статус `processing` и балл `null`). `evaluationState` в итоговый допуск не попадает. **Нет `admission`** — допуск считается, как раньше (старые фикстуры).
 
+Экспорт backend передаёт те же исходные коммерческие факты, из которых живой API считает пять условий: `payment`, `paymentTerms`, `contractFormat`, `hasTechSpec`, `offerValidityDays`, `requiredDeliveryDays`, `deliveryDaysConfirmed`. Мок продолжает рассчитывать `scoreConditions`, балл и временные риски от `snapshotAt` (или `?now=`), поэтому сохранённый снимок не подменяет актуальный расчёт. `catalogVatUnconfirmed=true` добавляет риск только для применимого текущего системного КП; при `processing` / `evaluationState=pending` он не восстанавливает устаревший риск. Старые ручные фикстуры без этого поля сохраняют прежнее поведение. Строка `quoteDraft.lines[]` может содержать `sourceRow`: это стабильный `id` соответствующей строки `proposal.system`; без него остаётся прежний `${tenderId}-${index}`.
+
 ## 11. Требования сверх мока
 
 Мок (`src/api/mock/*`, `src/domain/status.ts`) этого **не делает**, но контракт от бэкенда требует:
