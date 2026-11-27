@@ -1,8 +1,8 @@
 import { isHttpUrl } from '@/domain/url';
 import type { TenderDetail } from '@/model/tender';
+import { TextLink } from '@/ui/text-link';
 import { ContextTitle } from '@/ui/common-layout/context-title';
 import { cardText } from './strings';
-import classes from './card.module.css';
 
 /** The listing the header points to: the first one with a safe http(s) URL. */
 export const originalListing = (t: Pick<TenderDetail, 'listings'>) =>
@@ -17,15 +17,16 @@ export function CardTitle({ tender }: { tender: TenderDetail }) {
       value={tender.listings[0].number}
       extra={
         original ? (
-          <a
-            className={classes.originalLink}
+          <TextLink
+            component="a"
+            size="s"
             href={original.url}
             target="_blank"
             rel="noopener noreferrer"
             data-testid="original-link"
           >
             {cardText.original}
-          </a>
+          </TextLink>
         ) : null
       }
     />

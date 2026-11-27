@@ -38,11 +38,8 @@ export function deliveryDateFromTender(
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
-/** Same rows (in order), payment and dates; `savedAt` is not compared. */
-export const sameDraft = (a: ProposalDraft, b: ProposalDraft): boolean =>
-  a.payment === b.payment &&
-  a.deliveryDate === b.deliveryDate &&
-  a.validUntil === b.validUntil &&
+/** Same rows, in order. */
+export const sameRows = (a: ProposalDraft, b: ProposalDraft): boolean =>
   a.rows.length === b.rows.length &&
   a.rows.every((r, i) => {
     const o = b.rows[i];
@@ -55,6 +52,10 @@ export const sameDraft = (a: ProposalDraft, b: ProposalDraft): boolean =>
       r.vatRate === o.vatRate
     );
   });
+
+/** Same rows (in order), payment and dates; `savedAt` is not compared. */
+export const sameDraft = (a: ProposalDraft, b: ProposalDraft): boolean =>
+  a.payment === b.payment && a.deliveryDate === b.deliveryDate && a.validUntil === b.validUntil && sameRows(a, b);
 
 export function useProposalDraft(tender: TenderDetail, options: UseProposalDraftOptions = {}) {
   const delay = options.generateDelayMs ?? GENERATE_DELAY_MS;
@@ -169,14 +170,22 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
    */
   const reset = useCallback(() => {
     if (stateRef.current === 'generating') return;
-    const next = systemDraft();
+    // The terms the manager entered stay unless the system proposal supplies its own: the system never proposes a
+    // validity date, so «Обновить» must not wipe it (a saved КП would become unsaveable).
+    const sys = systemDraft();
+    const next: ProposalDraft = {
+      ...sys,
+      payment: sys.payment ?? draft.payment,
+      deliveryDate: sys.deliveryDate ?? draft.deliveryDate,
+      validUntil: sys.validUntil ?? draft.validUntil,
+    };
     setDraft(next);
     setState(!saved ? 'clean' : sameDraft(next, saved) ? 'saved' : 'dirty');
     setError(null);
-  }, [systemDraft, saved]);
+  }, [systemDraft, saved, draft]);
 
-  /** The draft differs from what the system proposes: «Обновить» gets its dot. */
-  const differsFromSystem = !sameDraft(draft, systemDraft());
+  /** The rows differ from what the system proposes: «Обновить» gets its dot. The terms are not compared: the system proposes no validity date. */
+  const differsFromSystem = !sameRows(draft, systemDraft());
 
   const canSave = (state === 'clean' || state === 'dirty') && isProposalComplete(draft);
 

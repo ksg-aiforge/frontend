@@ -163,6 +163,13 @@ describe('AnalysisBlock', () => {
     expect([tone(5), tone(3), tone(0)]).toEqual(['low', 'medium', null]);
   });
 
+  it('has no native title tooltip and shows the payment basis without hovering', () => {
+    const t = makeDetail({ title: 'Очень длинное название закупки', payment: { kind: 'postpay', days: 15, basis: 'п. 5.2 проекта договора' } });
+    const { container } = renderUi(<InfoBlock tender={t} />);
+    expect(container.querySelector('[title]')).toBeNull();
+    expect(screen.getByText('п. 5.2 проекта договора')).toBeInTheDocument();
+  });
+
   it('keeps the long score explanation and condition notes in tooltips', async () => {
     renderUi(<AnalysisBlock tender={t} />);
     await userEvent.hover(screen.getByTestId('score-digit'));

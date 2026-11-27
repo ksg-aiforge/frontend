@@ -6,6 +6,7 @@ import { deadlineLeft } from '@/features/list/DeadlineCell';
 import { scoreText, toneOf } from '@/features/list/ScoreTag';
 import cellClasses from '@/ui/table/cell.module.css';
 import { Tooltip } from '@/ui/tooltip';
+import { CELL_TOOLTIP_PROPS, TruncatedText } from '@/ui/truncated-text';
 import { useNow } from '@/hooks/useNow';
 import {
   ADMISSION_CONDITION_LABEL,
@@ -37,18 +38,17 @@ function Criteria({ testId, rows }: { testId: string; rows: Criterion[] }) {
         const Icon = VERDICT_ICON[r.verdict];
         const note = r.verdict !== 'yes' ? r.note : undefined;
         return (
-          <Tooltip key={r.code} label={note} disabled={!note} multiline maw={320} withArrow>
-            <li className={classes.criterion} tabIndex={note ? 0 : undefined}>
-              <span className={classes.mark} data-testid={testId} data-verdict={r.verdict} aria-hidden="true">
-                <Icon size={16} stroke={2} />
-              </span>
-              <VisuallyHidden>{ru.card.analysis.verdict[r.verdict]}</VisuallyHidden>
-              <span className={classes.criterionText}>
-                <span>{r.label}</span>
-                {note && <span className={classes.caption}>{note}</span>}
-              </span>
-            </li>
-          </Tooltip>
+          <li key={r.code} className={classes.criterion}>
+            <span className={classes.mark} data-testid={testId} data-verdict={r.verdict} aria-hidden="true">
+              <Icon size={16} stroke={2} />
+            </span>
+            <VisuallyHidden>{ru.card.analysis.verdict[r.verdict]}</VisuallyHidden>
+            <span className={classes.criterionText}>
+              <span>{r.label}</span>
+              {/* The reason is one line with an ellipsis; its full text shows (at once) only when it is really cut off. */}
+              {note && <TruncatedText className={classes.caption}>{note}</TruncatedText>}
+            </span>
+          </li>
         );
       })}
     </>
@@ -82,6 +82,23 @@ function nmcView(t: TenderDetail) {
   return { value: formatRub(t.nmc.amountRub, 'known'), note };
 }
 
+/** The procurement title, two lines at most; the full title shows in a tooltip only when the clamp really cut it. */
+function ClampedTitle({ text }: { text: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  const [cut, setCut] = useState(false);
+  return (
+    <Tooltip {...CELL_TOOLTIP_PROPS} label={text} disabled={!cut}>
+      <h2
+        ref={ref}
+        className={classes.title}
+        onMouseEnter={() => setCut(!!ref.current && ref.current.scrollHeight > ref.current.clientHeight)}
+      >
+        {text}
+      </h2>
+    </Tooltip>
+  );
+}
+
 /** Left block: everything known about the tender. The block heading is the procurement title. */
 export function InfoBlock({ tender: t }: { tender: TenderDetail }) {
   const now = useNow();
@@ -95,9 +112,7 @@ export function InfoBlock({ tender: t }: { tender: TenderDetail }) {
   const paymentNote = t.payment.basis ?? t.paymentTerms ?? undefined;
   return (
     <section className={classes.block} data-testid="info-block" aria-label={i.title}>
-      <h2 className={classes.title} title={t.title}>
-        {t.title}
-      </h2>
+      <ClampedTitle text={t.title} />
       <div className={classes.key}>
         <div data-testid="nmc-key">
           <div className={classes.keyValue}>{nmc.value}</div>
@@ -119,9 +134,8 @@ export function InfoBlock({ tender: t }: { tender: TenderDetail }) {
         </Field>
         <Field label={i.delivery}>{days(t.requiredDeliveryDays)}</Field>
         <Field label={i.payment}>
-          <Tooltip label={paymentNote} disabled={!paymentNote} multiline maw={320} withArrow>
-            <span>{payment}</span>
-          </Tooltip>
+          <span>{payment}</span>
+          {paymentNote && <Caption>{paymentNote}</Caption>}
         </Field>
         <Field label={i.contract}>{CONTRACT_FORMAT_LABEL[t.contractFormat]}</Field>
         <Field label={i.listings}>

@@ -154,7 +154,7 @@ export const hybridApi: TenderApi = {
     viaServer(
       'setDecision',
       async () => afterServer(id, await call('POST', `${path(id)}/decision`, { body: { value, reason } }), ['decision', 'status', 'comments']),
-      () => applyLocally(id, now, (d) => applySetDecision(d, value, reason)),
+      () => applyLocally(id, now, (d) => applySetDecision(d, value, reason, now)),
     ),
 
   setStatus: (id: string, s: TenderStatus, input: StatusChangeInput = {}, now = DEFAULT_NOW) =>
@@ -166,7 +166,7 @@ export const hybridApi: TenderApi = {
           await call('POST', `${path(id)}/status`, { body: { status: s, comment: input.comment ?? '', expectedStatus: input.expectedStatus } }),
           ['status', 'comments'],
         ),
-      () => applyLocally(id, now, (d) => applySetStatus(d, s, input)),
+      () => applyLocally(id, now, (d) => applySetStatus(d, s, input, now)),
     ),
 
   addComment: (id: string, text: string, author: string, now = DEFAULT_NOW) =>
@@ -174,14 +174,14 @@ export const hybridApi: TenderApi = {
       'addComment',
       // The author travels in X-User-Name; a name in the body would be ignored by the server.
       async () => afterServer(id, await call('POST', `${path(id)}/comments`, { body: { text } }), ['comments']),
-      () => applyLocally(id, now, (d) => applyAddComment(d, text, author)),
+      () => applyLocally(id, now, (d) => applyAddComment(d, text, author, now)),
     ),
 
   updateComment: (id: string, commentId: string, text: string, now = DEFAULT_NOW) =>
     viaServer(
       'updateComment',
       async () => afterServer(id, await call('PATCH', `${path(id)}/comments/${encodeURIComponent(commentId)}`, { body: { text } }), ['comments']),
-      () => applyLocally(id, now, (d) => applyUpdateComment(d, commentId, text)),
+      () => applyLocally(id, now, (d) => applyUpdateComment(d, commentId, text, now)),
     ),
 
   deleteComment: (id: string, commentId: string, now = DEFAULT_NOW) =>

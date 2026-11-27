@@ -52,8 +52,9 @@ function Harness({ tender }: { tender: TenderDetail }) {
 const tender = (over: Partial<TenderDetail['proposal']> = {}) =>
   makeDetail({ id: 'tnd-x', proposal: { system, saved: null, ...over } });
 
-/** The cells of a column are plain text until clicked: they carry the column name as their accessible name. */
-const cells = (label: string) => screen.getAllByLabelText(label) as HTMLElement[];
+/** The cells of a column are plain text until clicked: their accessible name is «column: value». */
+const cells = (label: string) =>
+  screen.getAllByLabelText(new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:`)) as HTMLElement[];
 const skuOrder = () => cells('Артикул').map((el) => el.textContent);
 const field = (label: string) => screen.getByRole('textbox', { name: label }) as HTMLInputElement;
 /** Click the cell, type into the whole-cell field, confirm with Enter. */
@@ -155,6 +156,12 @@ describe('ProposalEditor', () => {
     expect(screen.getAllByText('1 801 475 408,03').length).toBeGreaterThan(0);
   });
 
+  it('an editable cell is announced with its value, not only the column name', () => {
+    renderUi(<Harness tender={tender()} />);
+    expect(screen.getByLabelText('Кол-во: 2')).toBeInTheDocument();
+    expect(screen.getByLabelText('Цена, руб.: 1000')).toBeInTheDocument();
+  });
+
   it('name, sum and VAT are not editable', async () => {
     const user = userEvent.setup();
     const { container } = renderUi(<Harness tender={tender()} />);
@@ -174,6 +181,33 @@ describe('ProposalEditor', () => {
     await edit(user, 'Цена, руб.', 0, '3000');
     expect(cells('Цена, руб.')[0]).toHaveTextContent('3 000,00');
     expect(cells('Артикул')[0]).toHaveTextContent(item.sku);
+  });
+
+  it('the same article in another letter case keeps a hand-edited price', async () => {
+    const user = userEvent.setup();
+    renderUi(<Harness tender={tender()} />);
+    const item = (await api.listCatalog()).find((c) => c.sku === 'KL4863RAPFS')!;
+    await edit(user, 'Артикул', 0, item.sku);
+    await screen.findByText(item.name);
+    await edit(user, 'Цена, руб.', 0, '3000');
+    await edit(user, 'Артикул', 0, item.sku.toLowerCase());
+    expect(cells('Цена, руб.')[0]).toHaveTextContent('3 000,00');
+    expect(cells('Артикул')[0]).toHaveTextContent(item.sku);
+  });
+
+  it('an article typed before the catalogue has loaded keeps the name, and is matched when the catalogue arrives', async () => {
+    const user = userEvent.setup();
+    const real = await api.listCatalog();
+    let arrive!: () => void;
+    const spy = jest.spyOn(api, 'listCatalog').mockImplementation(() => new Promise((resolve) => (arrive = () => resolve(real))));
+    renderUi(<Harness tender={tender()} />);
+    const item = real.find((c) => c.sku === 'KL4863RAPFS')!;
+    await edit(user, 'Артикул', 0, item.sku);
+    expect(screen.getByText('Альфа')).toBeInTheDocument(); // not cleared while the catalogue is unknown
+    await act(async () => arrive());
+    expect(await screen.findByText(item.name)).toBeInTheDocument();
+    expect(cells('Цена, руб.')[0]).toHaveTextContent(formatAmount(item.priceRub));
+    spy.mockRestore();
   });
 
   it('an unknown article is kept as typed, its name shows a dash and the row cannot be saved', async () => {

@@ -108,6 +108,7 @@ function StatusConnected({ t }: { t: TenderSummary }) {
       tender={t}
       status={ctx.pendingStatus[t.id] ?? t.status}
       commentsOpen={ctx.commentsOpenId === t.id}
+      saving={t.id in ctx.pendingStatus}
       onStatusChange={ctx.onStatusChange}
       onToggleComments={ctx.onToggleComments}
     />

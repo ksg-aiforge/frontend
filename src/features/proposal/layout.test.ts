@@ -43,6 +43,14 @@ describe('КП table layout', () => {
     }
   });
 
+  it('never overflows: at 1280 with the sidebar open the right half fits whole next to a left half that has no floor', () => {
+    const total = 1280 - SIDEBAR_WIDTH;
+    const right = rightPanelWidth(total);
+    expect(right).toBeLessThanOrEqual(total);
+    expect(total - right).toBeGreaterThanOrEqual(0);
+    expect(right).toBeGreaterThanOrEqual(panelHardMin());
+  });
+
   it('keeps the halves equal on a wide screen', () => {
     expect(rightPanelWidth(1680)).toBe(840);
     expect(rightPanelWidth(1200)).toBe(panelPreferred()); // half of 1200 is below the preferred width

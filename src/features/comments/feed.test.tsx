@@ -33,7 +33,7 @@ describe('comment feed', () => {
     renderThemed(<CommentThread tenderId={ID} />);
     const [e] = await entries();
     expect(within(e).getByRole('group', { name: 'Менеджер сменил статус с Новая на Исключена' })).toBeInTheDocument();
-    expect(within(e).getByTestId('status-chips')).toHaveTextContent('НоваяИсключена');
+    expect(within(e).getByTestId('status-chips')).toHaveTextContent('сНоваянаИсключена');
     expect(e).toHaveTextContent('Менеджер');
   });
 
@@ -43,6 +43,8 @@ describe('comment feed', () => {
     const [e] = await entries();
     expect(e).not.toHaveTextContent('изменено');
     await userEvent.click(link(e, 'Изменить')!);
+    // «Отменить» on the left, «Сохранить» on the right (DOM order is the visual order).
+    expect(within(e).getAllByRole('button').map((b) => b.textContent)).toEqual(['Отменить', 'Сохранить']);
     const box = within(e).getByRole('textbox', { name: 'Текст комментария' });
     await userEvent.clear(box);
     // An empty comment cannot be saved.
@@ -71,6 +73,7 @@ describe('comment feed', () => {
     const [e] = await entries();
     await userEvent.click(link(e, 'Удалить')!);
     let dlg = await screen.findByRole('dialog', { name: 'Удаление комментария' });
+    expect(within(dlg).getAllByRole('button').filter((b) => /Отменить|Удалить/.test(b.textContent ?? '')).map((b) => b.textContent)).toEqual(['Отменить', 'Удалить']);
     await userEvent.click(within(dlg).getByRole('button', { name: 'Отменить' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(await api.listComments(ID)).toHaveLength(1);

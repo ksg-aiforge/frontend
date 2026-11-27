@@ -41,8 +41,11 @@ export const ConfirmationModal = ({
   return (
     <>
       <Text mb={24}>{innerProps.message}</Text>
-      {/* AI-Forge (round 4b): primary first in the DOM, so «Отменить» is on the left (see comment-modal). */}
-      <Flex gap={16} direction="row-reverse">
+      {/* AI-Forge (round 4b): «Отменить» left, the primary button right; DOM order = visual order (see comment-modal). */}
+      <Flex gap={16} justify="flex-end">
+        <Button onClick={handleClose} kind="secondary">
+          {innerProps.cancelLabel || 'Отменить'}
+        </Button>
         <Button
           onClick={handleConfirm}
           kind={innerProps.confirmKind || 'primary'}
@@ -50,9 +53,6 @@ export const ConfirmationModal = ({
           disabled={confirming}
         >
           {innerProps.confirmLabel || 'Подтвердить'}
-        </Button>
-        <Button onClick={handleClose} kind="secondary">
-          {innerProps.cancelLabel || 'Отменить'}
         </Button>
       </Flex>
     </>

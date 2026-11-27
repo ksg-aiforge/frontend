@@ -236,6 +236,19 @@ describe('useProposalDraft', () => {
     expect(result.current.differsFromSystem).toBe(false);
   });
 
+  it('the «Обновить» dot compares the rows only; «Обновить» keeps the validity date the manager entered', () => {
+    const saved = { ...system, validUntil: '2026-12-31', savedAt: '2026-11-25T12:00:00Z' };
+    const { result } = setup(tenderWith({ saved }));
+    // The system proposal has no validity date: a saved КП is not «different» because of it.
+    expect(result.current.differsFromSystem).toBe(false);
+    act(() => result.current.updateRow('r1', { qty: 2 }));
+    expect(result.current.differsFromSystem).toBe(true);
+    act(() => result.current.reset());
+    expect(result.current.draft.validUntil).toBe('2026-12-31');
+    expect(result.current.differsFromSystem).toBe(false);
+    expect(result.current.canSave || result.current.state === 'saved').toBe(true);
+  });
+
   describe('unsaved-changes guard', () => {
     it('warns on beforeunload only while dirty', () => {
       const { result } = setup();

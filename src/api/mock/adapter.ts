@@ -56,19 +56,19 @@ export const mockApi: TenderApi = {
   },
 
   async setDecision(id: string, value: DecisionValue, reason: string, now: Date = DEFAULT_NOW) {
-    return commit(applySetDecision(need(id, now), value, reason));
+    return commit(applySetDecision(need(id, now), value, reason, now));
   },
 
   async setStatus(id: string, s: TenderStatus, input: StatusChangeInput = {}, now: Date = DEFAULT_NOW) {
-    return commit(applySetStatus(need(id, now), s, input));
+    return commit(applySetStatus(need(id, now), s, input, now));
   },
 
   async addComment(id: string, text: string, author: string, now: Date = DEFAULT_NOW) {
-    return commit(applyAddComment(need(id, now), text, author));
+    return commit(applyAddComment(need(id, now), text, author, now));
   },
 
   async updateComment(id: string, commentId: string, text: string, now: Date = DEFAULT_NOW) {
-    return commit(applyUpdateComment(need(id, now), commentId, text));
+    return commit(applyUpdateComment(need(id, now), commentId, text, now));
   },
 
   async deleteComment(id: string, commentId: string, now: Date = DEFAULT_NOW) {

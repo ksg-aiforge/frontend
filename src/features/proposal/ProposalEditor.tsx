@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { api } from '@/api';
@@ -46,7 +46,12 @@ const Plain = ({ text, right }: { text: string; right?: boolean }) =>
 
 export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
   const { draft, state, canSave, error, today } = ctl;
-  const { data: catalog = [] } = useCatalog();
+  const { data: loaded, isSuccess: catalogReady } = useCatalog();
+  const catalog = useMemo(() => loaded ?? [], [loaded]);
+  // Articles typed before the catalogue arrived: matched as soon as it does (until then the row keeps its name).
+  const typedEarly = useRef(new Set<string>());
+  const rowsRef = useRef(ctl.draft.rows);
+  rowsRef.current = ctl.draft.rows;
   const locked = state === 'generating';
   const totals = proposalTotals(draft.rows);
   const systemRows = useMemo(
@@ -58,6 +63,19 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
     const sys = systemRows.get(r.id);
     return sys ? sys[field] !== r[field] : field === 'sku' ? r.sku !== '' : field === 'priceRub' ? r.priceRub !== 0 : r.qty !== 1;
   };
+
+  useEffect(() => {
+    if (!catalogReady || typedEarly.current.size === 0) return;
+    const ids = [...typedEarly.current];
+    typedEarly.current.clear();
+    for (const id of ids) {
+      const r = rowsRef.current.find((x) => x.id === id);
+      if (!r) continue;
+      const { id: _id, ...patch } = rowWithSku(r, r.sku, catalog);
+      ctl.updateRow(id, patch);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalogReady, catalog]);
 
   const columns = useMemo<ColumnDef<ProposalRow>[]>(
     () => [
@@ -73,7 +91,14 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
             value: (r: ProposalRow) => r.sku,
             // A known article fills the name and the price; an unknown one keeps the text (the name shows «—»).
             onCommit: (r: ProposalRow, text: string) => {
-              if (text.trim() === r.sku) return;
+              // The same article in another letter case is the same article: the edited price stays.
+              if (text.trim().toLowerCase() === r.sku.toLowerCase()) return;
+              if (!catalogReady) {
+                typedEarly.current.add(r.id);
+                ctl.updateRow(r.id, { sku: text.trim() });
+                return;
+              }
+              typedEarly.current.delete(r.id);
               const { id, ...patch } = rowWithSku(r, text, catalog);
               ctl.updateRow(id, patch);
             },
@@ -165,7 +190,7 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
       },
     ],
     // ctl.updateRow and ctl.removeRow are stable (useCallback); the catalogue arrives once.
-    [catalog, ctl.updateRow, ctl.removeRow, locked, systemRows],
+    [catalog, catalogReady, ctl.updateRow, ctl.removeRow, locked, systemRows],
   );
 
   return (

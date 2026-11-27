@@ -437,7 +437,7 @@ describe('status and comments cells', () => {
     await userEvent.click(rowOption(statusSelect(row()), 'Исключена'));
     const d = await dialog();
     expect(within(d).getByText('Статус изменится:')).toBeInTheDocument();
-    expect(within(d).getByTestId('status-chips')).toHaveTextContent('НоваяИсключена');
+    expect(within(d).getByTestId('status-chips')).toHaveTextContent('сНоваянаИсключена');
     // Nothing changes before «Сохранить».
     expect((await api.getTender(target.id))!.status).toBe('new');
     await userEvent.type(within(d).getByRole('textbox', { name: 'Комментарий' }), 'не наш профиль');

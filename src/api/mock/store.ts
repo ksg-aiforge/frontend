@@ -1,4 +1,6 @@
+import { CURRENT_USER } from '@/domain/author';
 import { offerRubOf } from '@/domain/proposal';
+import { DEFAULT_NOW } from '../clock';
 import { TenderDetailSchema, type TenderDetail } from '@/model/tender';
 import { enrichDetail, proposalFromQuoteDraft, type RawQuoteDraft, type RawTender } from './enrich';
 import rawFixtures from '@/fixtures/tenders.json';
@@ -41,9 +43,13 @@ function withStandardVat(proposal: unknown): unknown {
 
 /** Round 4b: a plain comment `{author, at, text}` becomes a feed entry of kind `comment`; current entries stay as they are. */
 export function upgradeLegacyEntry(value: unknown): unknown {
-  if (!isObject(value) || 'kind' in value) return value;
+  if (!isObject(value)) return value;
+  const legacy = !('kind' in value);
   const { author, at, ...rest } = value;
-  return { ...rest, kind: 'comment', authorName: author, createdAt: at };
+  // One entry without an author or a date must not cost the manager the whole saved tender: repair it by defaults.
+  const authorName = typeof (legacy ? author : rest.authorName) === 'string' ? (legacy ? author : rest.authorName) : CURRENT_USER;
+  const createdAt = typeof (legacy ? at : rest.createdAt) === 'string' ? (legacy ? at : rest.createdAt) : DEFAULT_NOW.toISOString();
+  return legacy ? { ...rest, kind: 'comment', authorName, createdAt } : { ...rest, authorName, createdAt };
 }
 
 /**

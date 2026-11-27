@@ -538,4 +538,43 @@ describe('feed of comments and status changes', () => {
     ]);
     expect(d.commentsCount).toBe(2);
   });
+
+  it('stamps new entries with the demo clock, so they come after the fixture entries', async () => {
+    const api = freshApi();
+    const t = await pick(api, (x) => x.commentsCount > 0);
+    const before = (await api.getTender(t.id))!.comments.map((c) => Date.parse(c.createdAt));
+    const after = await api.addComment(t.id, 'новый', 'Менеджер');
+    const stamped = Date.parse(last(after).createdAt);
+    expect(stamped).toBeGreaterThan(Math.max(...before));
+    expect(stamped).toBeGreaterThanOrEqual(DEFAULT_NOW.getTime());
+    const s = await api.setStatus(t.id, 'excluded', {}, DEFAULT_NOW);
+    expect(Date.parse(last(s).createdAt)).toBeGreaterThanOrEqual(stamped);
+    const edited = await api.updateComment(t.id, last(after).id, 'правка');
+    expect(Date.parse(edited.comments.find((c) => c.id === last(after).id)!.editedAt!)).toBeGreaterThanOrEqual(DEFAULT_NOW.getTime());
+  });
+
+  it('one stored entry without an author or a date is repaired, the saved tender is not dropped', async () => {
+    const api0 = freshApi();
+    const t = await pick(api0, (x) => x.status === 'new');
+    const full = (await api0.getTender(t.id))!;
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        [t.id]: {
+          ...full,
+          status: 'excluded',
+          comments: [
+            { id: 'bad-old', text: 'без автора и даты' },
+            { id: 'bad-new', kind: 'comment', text: 'тоже' },
+          ],
+        },
+      }),
+    );
+    const d = (await freshApi().getTender(t.id))!;
+    expect(d.status).toBe('excluded');
+    expect(d.comments).toEqual([
+      { id: 'bad-old', kind: 'comment', authorName: 'Менеджер', createdAt: DEFAULT_NOW.toISOString(), text: 'без автора и даты' },
+      { id: 'bad-new', kind: 'comment', authorName: 'Менеджер', createdAt: DEFAULT_NOW.toISOString(), text: 'тоже' },
+    ]);
+  });
 });

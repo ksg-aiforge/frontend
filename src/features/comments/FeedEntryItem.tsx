@@ -90,11 +90,11 @@ export function FeedEntryItem({ tenderId, entry }: { tenderId: string; entry: Fe
         <div className={classes.edit}>
           <TextArea aria-label={c.editLabel} value={draft} onChange={setDraft} autosize minRows={2} maxRows={8} size="sm" autoFocus />
           <div className={classes.editButtons}>
-            <Button size="sm" onClick={save} disabled={!canSave} loading={update.isLoading}>
-              {c.save}
-            </Button>
             <Button kind="secondary" size="sm" onClick={() => setEditing(false)} disabled={update.isLoading}>
               {c.cancel}
+            </Button>
+            <Button size="sm" onClick={save} disabled={!canSave} loading={update.isLoading}>
+              {c.save}
             </Button>
           </div>
         </div>

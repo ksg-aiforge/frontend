@@ -332,7 +332,7 @@ export function Table<T>({
                       key={cell.id}
                       data-cell={edit ? `${row.id}:${colId}` : undefined}
                       tabIndex={edit && !isEditing ? 0 : undefined}
-                      aria-label={edit && !isEditing ? edit.label : undefined}
+                      aria-label={edit && !isEditing ? `${edit.label}: ${edit.value(row.original) || '—'}` : undefined}
                       className={cx(cellClasses.cell, {
                         [cellClasses.firstDataCell]: index === 0,
                         [cellClasses.lastDataCell]: index === cells.length - 1 && !meta.actions,

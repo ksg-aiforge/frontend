@@ -14,7 +14,7 @@
 .links { display: flex; flex: none; gap: 12px; }
 .message > [role='group'] { margin-bottom: 6px; }
 .edit { display: flex; flex-direction: column; gap: 8px; }
-.editButtons { display: flex; flex-direction: row-reverse; gap: 8px; }
+.editButtons { display: flex; justify-content: flex-end; gap: 8px; }
 .text { font-size: var(--mantine-font-size-sm); color: var(--mantine-color-ink-9); white-space: pre-wrap; overflow-wrap: anywhere; }
 .hint { margin: 0; color: var(--mantine-color-ink-4); font-size: var(--mantine-font-size-sm); }
 .composer {

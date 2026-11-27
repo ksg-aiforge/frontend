@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api, DEFAULT_NOW } from '@/api';
 import { getDetail, saveDetail } from '@/api/mock/store';
@@ -106,7 +106,7 @@ describe('tender card page', () => {
       fireEvent.click(screen.getByRole('option', { name: 'Исключена', hidden: true }));
       // The choice only opens the dialog: nothing is saved until «Сохранить».
       const dialog = await screen.findByRole('dialog', { name: 'Смена статуса' });
-      expect(within(dialog).getByTestId('status-chips')).toHaveTextContent('НоваяИсключена');
+      expect(within(dialog).getByTestId('status-chips')).toHaveTextContent('сНоваянаИсключена');
       expect((await api.getTender('tnd-12', DEFAULT_NOW))!.status).toBe('new');
       const before = (await api.getTender('tnd-12', DEFAULT_NOW))!.comments.length;
       fireEvent.change(within(dialog).getByRole('textbox', { name: 'Комментарий' }), { target: { value: 'не наш профиль' } });
@@ -128,6 +128,9 @@ describe('tender card page', () => {
       const input = await statusInput();
       fireEvent.click(screen.getByRole('option', { name: 'Исключена', hidden: true }));
       const dialog = await screen.findByRole('dialog', { name: 'Смена статуса' });
+      expect(within(dialog).getAllByRole('button').map((b) => b.textContent).filter((t) => t === 'Отменить' || t === 'Сохранить')).toEqual(['Отменить', 'Сохранить']);
+      // The arrow is read as words: «с Новая на Исключена».
+      expect(within(dialog).getByTestId('status-chips')).toHaveTextContent('сНоваянаИсключена');
       await userEvent.click(within(dialog).getByRole('button', { name: 'Отменить' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       expect(input).toHaveValue('Новая');
@@ -142,6 +145,19 @@ describe('tender card page', () => {
       const input = await statusInput();
       expect(input).toHaveValue('Выиграна');
       expect(input).toBeDisabled();
+      spy.mockRestore();
+    });
+
+    it('locks the select while the change is being saved', async () => {
+      let finish!: () => void;
+      const spy = jest.spyOn(api, 'setStatus').mockImplementation(() => new Promise((_, reject) => (finish = () => reject(new Error('late')))));
+      open('tnd-12');
+      const input = await statusInput();
+      fireEvent.click(screen.getByRole('option', { name: 'Исключена', hidden: true }));
+      await userEvent.click(within(await screen.findByRole('dialog', { name: 'Смена статуса' })).getByRole('button', { name: 'Сохранить' }));
+      await waitFor(() => expect(input).toBeDisabled());
+      await act(async () => finish());
+      await waitFor(() => expect(input).toBeEnabled());
       spy.mockRestore();
     });
 

@@ -13,11 +13,13 @@ export function StatusSelect({ tenderId, status, hasQuote = true }: { tenderId: 
   const dialog = useStatusChangeDialog();
   const options = statusOptions(status, hasQuote);
   const readOnly = isTerminalStatus(status) || options.length <= 1;
+  // While a change is being saved the select is locked: a second choice would be dropped silently.
+  const saving = tenderId in dialog.pending;
   const shown = dialog.pending[tenderId] ?? status;
 
   const onChange = (value: string | null) => {
     const next = options.find((s) => s === value);
-    if (!next || next === status || tenderId in dialog.pending) return;
+    if (!next || next === status || saving) return;
     dialog.request({ id: tenderId, from: status, to: next });
   };
 
@@ -31,7 +33,7 @@ export function StatusSelect({ tenderId, status, hasQuote = true }: { tenderId: 
         value={shown}
         allowDeselect={false}
         onChange={onChange}
-        disabled={readOnly}
+        disabled={readOnly || saving}
         withErrorText={false}
         styles={{ input: { height: 36, minHeight: 36, fontSize: 13.5, paddingInlineEnd: 28 } }}
       />
