@@ -3,6 +3,7 @@ import { CURRENT_USER } from "@/domain/author";
 import { useAddComment } from "@/hooks/useTender";
 import { ru } from "@/i18n/ru";
 import { IconButton } from "@/ui/icon-button";
+import { Loader } from "@/ui/loader";
 import { TextArea } from "@/ui/text-area";
 import { IconSend } from "@tabler/icons-react";
 import { FeedEntryItem } from "./FeedEntryItem";
@@ -48,7 +49,12 @@ export function CommentThread({ tenderId }: { tenderId: string }) {
         className={classes.messages}
         data-testid="comment-messages"
       >
-        {isLoading && <p className={classes.hint}>{c.loading}</p>}
+        {isLoading && (
+          <div className={classes.hint}>
+            <Loader size="sm" />
+            <p>{c.loading}</p>
+          </div>
+        )}
         {isError && <p className={classes.hint}>{c.error}</p>}
         {data && data.length === 0 && <p className={classes.hint}>{c.empty}</p>}
         {data?.map((m) => (
@@ -75,7 +81,7 @@ export function CommentThread({ tenderId }: { tenderId: string }) {
           loading={add.isLoading}
           onClick={send}
         >
-          <IconSend size={18} />
+          <IconSend size={16} stroke={1.8} />
         </IconButton>
       </div>
     </div>
