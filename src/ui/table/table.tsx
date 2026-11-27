@@ -17,6 +17,7 @@ import { Skeleton } from '../skeleton';
 import { Button } from '../button';
 import { InputCell } from './InputCell';
 import { useRowDnD, DropPosition } from './useRowDnD';
+import { TruncatedText } from '../truncated-text';
 import classes from './table.module.css';
 import headerClasses from './header.module.css';
 import rowClasses from './row.module.css';
@@ -431,7 +432,8 @@ export function Table<T>({
                     }}
                   >
                     <Text size="m" fw={600}>
-                      {totalsRow.values[header.column.id] ?? ''}
+                      {/* A total that does not fit the cell is cut with an ellipsis and shows in full in a tooltip. */}
+                      <TruncatedText>{totalsRow.values[header.column.id] ?? ''}</TruncatedText>
                     </Text>
                   </MantineTable.Td>
                 ))}

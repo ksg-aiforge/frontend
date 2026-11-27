@@ -121,3 +121,24 @@ describe('offerRubOf', () => {
     expect(offerRubOf({ system: complete(), saved: { ...complete(), savedAt: '2026-12-01T10:00:00+03:00' } })).toBe(200);
   });
 });
+
+describe('no upper limit on a sum', () => {
+  const big = row({ qty: 999, priceRub: 9_999_999.99 });
+  it('999 x 9 999 999,99 is calculated to the kopeck, with no float drift and no clamping', () => {
+    expect(rowSum(big)).toBe(9_989_999_990.01);
+    expect(rowVat(big)).toBe(1_801_475_408.03); // 998 999 999 001 kop x 22 / 122, rounded to kopecks
+    expect(proposalTotals([big])).toEqual({ totalRub: 9_989_999_990.01, vatRub: 1_801_475_408.03 });
+  });
+  it('totals add up in whole kopecks over many large rows', () => {
+    const rows = Array.from({ length: 10 }, (_, i) => row({ id: `r${i}`, qty: 999, priceRub: 9_999_999.99 }));
+    expect(proposalTotals(rows).totalRub).toBe(99_899_999_900.1);
+  });
+  it('a price with float-unfriendly kopecks keeps them (0,29 x 3, 1,15 x 100)', () => {
+    expect(rowSum(row({ qty: 3, priceRub: 0.29 }))).toBe(0.87);
+    expect(rowSum(row({ qty: 100, priceRub: 1.15 }))).toBe(115);
+  });
+  it('the saved КП total is the list offer, however large', () => {
+    const saved = { ...complete({ rows: [big] }), savedAt: '2026-12-01T10:00:00+03:00' };
+    expect(offerRubOf({ system: complete(), saved })).toBe(9_989_999_990.01);
+  });
+});

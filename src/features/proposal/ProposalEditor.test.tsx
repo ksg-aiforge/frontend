@@ -144,13 +144,15 @@ describe('ProposalEditor', () => {
     await user.keyboard('{Enter}');
   });
 
-  it('keeps a row sum within 99 999 999,99: the value being typed is lowered to what fits', async () => {
+  it('has no limit on a sum: 999 x 9 999 999,99 is shown in full, in the row and in the totals', async () => {
     const user = userEvent.setup();
     renderUi(<Harness tender={tender()} />);
     await edit(user, 'Цена, руб.', 0, '9999999,99');
     await edit(user, 'Кол-во', 0, '999');
-    expect(cells('Кол-во')[0]).toHaveTextContent('10');
-    expect(screen.getAllByText('99 999 999,90').length).toBeGreaterThan(0);
+    expect(cells('Кол-во')[0]).toHaveTextContent('999');
+    expect(cells('Цена, руб.')[0]).toHaveTextContent('9 999 999,99');
+    expect(screen.getAllByText('9 989 999 990,01').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('1 801 475 408,03').length).toBeGreaterThan(0);
   });
 
   it('name, sum and VAT are not editable', async () => {

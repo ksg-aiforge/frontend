@@ -6,8 +6,6 @@ import { proposalTotals, rowSum, rowVat } from '@/domain/proposal';
 import {
   PRICE_MATCH,
   QTY_MATCH,
-  clampPrice,
-  clampQty,
   formatPriceInput,
   parsePrice,
   parseQty,
@@ -18,9 +16,9 @@ import type { ProposalRow } from '@/model/tender';
 import { Button } from '@/ui/button';
 import { DatePickerInput } from '@/ui/date-picker-input';
 import { Loader } from '@/ui/loader';
+import { TruncatedText } from '@/ui/truncated-text';
 import { Select } from '@/ui/select';
 import { Table } from '@/ui/table';
-import { Tooltip } from '@/ui/tooltip';
 import { IconDelete } from '@/ui/assets/icons';
 import { IconButton } from '@/ui/icon-button';
 import { formatAmount } from './format';
@@ -40,7 +38,8 @@ const SKU_MATCH = /^\S{0,24}$/;
 /** Plain text of a read-only or empty cell; «—» when there is nothing (Dealmate's empty cell). */
 const Plain = ({ text, right }: { text: string; right?: boolean }) =>
   text ? (
-    <span className={right ? classes.readonly : classes.name}>{text}</span>
+    // A value that does not fit its cell is cut with an ellipsis and shows in full in a tooltip (as in the list).
+    <TruncatedText className={right ? classes.readonly : classes.name}>{text}</TruncatedText>
   ) : (
     <span className={classes.empty}>—</span>
   );
@@ -87,11 +86,7 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
         id: 'name',
         header: p.columns.name,
         cell: ({ row }) => (
-          <Tooltip label={row.original.name} disabled={!row.original.name} multiline maw={360}>
-            <span>
-              <Plain text={row.original.name} />
-            </span>
-          </Tooltip>
+          <Plain text={row.original.name} />
         ),
       },
       {
@@ -109,7 +104,7 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
             value: (r: ProposalRow) => String(r.qty),
             onCommit: (r: ProposalRow, text: string) => {
               const typed = parseQty(text);
-              const qty = typed === null ? null : clampQty(typed, r.priceRub);
+              const qty = typed;
               if (qty !== null && qty !== r.qty) ctl.updateRow(r.id, { qty });
             },
             edited: (r: ProposalRow) => changed(r, 'qty'),
@@ -132,7 +127,7 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
             value: (r: ProposalRow) => formatPriceInput(r.priceRub),
             onCommit: (r: ProposalRow, text: string) => {
               const typed = parsePrice(text);
-              const priceRub = typed === null ? null : clampPrice(typed, r.qty);
+              const priceRub = typed;
               if (priceRub !== null && priceRub !== r.priceRub) ctl.updateRow(r.id, { priceRub });
             },
             edited: (r: ProposalRow) => changed(r, 'priceRub'),

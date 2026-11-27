@@ -12,8 +12,9 @@ export const STANDARD_VAT_RATE: VatRate = 22;
 
 const kopecks = (rub: number) => Math.round(rub * 100);
 
+/** Row sum in whole kopecks: the price in kopecks times the quantity is an exact integer, so there is no limit and no float drift. */
 function sumKop(r: ProposalRow): number {
-  return kopecks(r.qty * r.priceRub);
+  return Math.round(kopecks(r.priceRub) * r.qty);
 }
 
 function vatKop(r: ProposalRow): number {

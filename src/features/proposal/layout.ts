@@ -14,10 +14,10 @@ export const COLUMN_WIDTH = {
   qty: 68,
   /** 9 999 999,99: 86 px of text. */
   price: 102,
-  /** 99 999 999,99: 94 px of text. */
-  sum: 110,
-  /** VAT of the largest sum, 18 032 786,88: 89 px of text. */
-  vat: 105,
+  /** 999 999 999,99 (hundreds of millions, no upper limit): 101 px of text; a larger one is cut with an ellipsis and a tooltip. */
+  sum: 118,
+  /** VAT of 999 999 999,99, 180 327 868,85: 101 px of text. */
+  vat: 118,
   /** The delete icon (24 px button) and its room. */
   remove: 28,
 } as const;

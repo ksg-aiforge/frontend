@@ -42,9 +42,7 @@ instead of Допуск), `src/model/contractMeta.ts`, `pnpm contract` rerun (fi
 
 ## Concerns / decisions to confirm
 
-1. The spec numbers contradict each other: 999 x 9 999 999,99 is about 10 billion, but «Сумма» is meant to fit
-   99 999 999,99. I cap the row sum at 99 999 999,99: the value being typed last is lowered to what fits (`clampQty`,
-   `clampPrice`, documented in the contract). Confirm or choose another rule.
+1. ~~Row sum cap~~ Superseded in round 4b: the owner confirmed there is no maximum for a row sum; the clamp (`clampQty`, `clampPrice`, `SUM_MAX`) is removed, sums are exact in whole kopecks, values that do not fit a cell get an ellipsis and a tooltip.
 2. The 1280 px case is tight: left 341 px (target about 360) because the table needs 683 px. The name column is 128 px
    there and ellipsised (tooltip shows the full name).
 3. Not ported from Dealmate's cell: the clear cross (it takes 20 px of a narrow cell), arrow/Tab cell navigation, paste,
