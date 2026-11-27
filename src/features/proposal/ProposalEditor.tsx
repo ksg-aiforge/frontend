@@ -180,6 +180,7 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
           columns={columns}
           data={draft.rows}
           getRowId={(r) => r.id}
+          density="compact"
           minWidth={tableMinWidth()}
           reorderRow={locked ? undefined : ctl.moveRow}
           addRow={{ label: p.addRow, onClick: ctl.addRow, disabled: locked }}

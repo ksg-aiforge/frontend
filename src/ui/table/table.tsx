@@ -205,8 +205,13 @@ export function Table<T>({
     editingRef.current = next;
     setEditingState(next);
   };
+  // Back to the cell after Enter / Escape, unless the user has already moved on (focus is then somewhere else).
   const focusCell = (rowId: string, colId: string) =>
-    requestAnimationFrame(() => rootRef.current?.querySelector<HTMLElement>(`[data-cell="${rowId}:${colId}"]`)?.focus());
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      rootRef.current?.querySelector<HTMLElement>(`[data-cell="${rowId}:${colId}"]`)?.focus();
+    });
 
   const content = (
     <div ref={rootRef} className={classes.ScrollContainer}>

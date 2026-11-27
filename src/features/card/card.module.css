@@ -133,7 +133,7 @@
 .field {
   min-width: 0;
   display: grid;
-  grid-template-columns: 124px minmax(0, 1fr);
+  grid-template-columns: 108px minmax(0, 1fr);
   gap: 0 8px;
   align-items: baseline;
 }

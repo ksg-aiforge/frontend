@@ -10,20 +10,22 @@ export const COLUMN_WIDTH = {
   /** Flexible: the minimum is the width of the header «НАИМЕНОВАНИЕ» (104 px of text); the preferred width shows most names. */
   nameMin: 120,
   namePreferred: 180,
-  /** Three digits; the header «КОЛ-ВО» (about 50 px with its letter spacing) needs 56 px of text room. */
-  qty: 72,
+  /** Three digits; the header «КОЛ-ВО» (about 50 px with its letter spacing) is the widest text. */
+  qty: 66,
   /** 9 999 999,99: 86 px of text. */
-  price: 104,
+  price: 102,
   /** 99 999 999,99: 94 px of text. */
-  sum: 112,
+  sum: 110,
   /** VAT of the largest sum, 18 032 786,88: 89 px of text. */
-  vat: 106,
-  /** Delete icon (32 px button) and its room. */
-  remove: 32,
+  vat: 105,
+  /** The delete icon (24 px button) and its room. */
+  remove: 28,
 } as const;
 
 /** Padding of the right half on each side. */
 export const PANEL_PAD = 8;
+/** Room kept for the vertical scrollbar of the right half (a long КП scrolls), so the table never needs a horizontal one. */
+export const SCROLLBAR = 10;
 /** The left half (Обзор, Документы, Комментарии) is never narrower than about this. */
 export const LEFT_MIN = 360;
 /** Expanded sidebar of the app shell. */
@@ -40,9 +42,9 @@ export const tableMinWidth = (name: number = COLUMN_WIDTH.nameMin): number =>
   COLUMN_WIDTH.remove;
 
 /** The right half is never narrower than this. */
-export const panelHardMin = (): number => tableMinWidth() + 2 * PANEL_PAD;
+export const panelHardMin = (): number => tableMinWidth() + 2 * PANEL_PAD + SCROLLBAR;
 /** The width at which the name column has its preferred width. */
-export const panelPreferred = (): number => tableMinWidth(COLUMN_WIDTH.namePreferred) + 2 * PANEL_PAD;
+export const panelPreferred = (): number => tableMinWidth(COLUMN_WIDTH.namePreferred) + 2 * PANEL_PAD + SCROLLBAR;
 
 /**
  * Width of the right half for a card `total` px wide: half of it when that is enough, otherwise the

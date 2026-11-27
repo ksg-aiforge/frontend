@@ -2,6 +2,7 @@ import {
   COLUMN_WIDTH,
   LEFT_MIN,
   PANEL_PAD,
+  SCROLLBAR,
   SIDEBAR_WIDTH,
   tableMinWidth,
   panelHardMin,
@@ -27,9 +28,9 @@ describe('КП table layout', () => {
     expect(tableMinWidth(180)).toBe(fixed + 180);
   });
 
-  it('the panel needs the table plus its padding on both sides', () => {
-    expect(panelHardMin()).toBe(tableMinWidth() + 2 * PANEL_PAD);
-    expect(panelPreferred()).toBe(tableMinWidth(COLUMN_WIDTH.namePreferred) + 2 * PANEL_PAD);
+  it('the panel needs the table, its padding on both sides and room for a vertical scrollbar', () => {
+    expect(panelHardMin()).toBe(tableMinWidth() + 2 * PANEL_PAD + SCROLLBAR);
+    expect(panelPreferred()).toBe(tableMinWidth(COLUMN_WIDTH.namePreferred) + 2 * PANEL_PAD + SCROLLBAR);
     expect(panelPreferred()).toBeGreaterThan(panelHardMin());
   });
 
