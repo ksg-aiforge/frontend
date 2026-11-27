@@ -25,7 +25,7 @@ import {
 } from '../mock/ops';
 import type { ListQuery, StatusChangeInput, TenderApi } from '../types';
 import { dropOverlay, isDeleted, overlayDetail, overlaySummary, saveLocal } from './overlay';
-import { ApiError, call, FallbackSignal, MutationUncertainError, MutationUnconfirmedError, type Query } from './rest';
+import { ApiError, call, fetchBlob, FallbackSignal, MutationUncertainError, MutationUnconfirmedError, type Query } from './rest';
 import { assertCurrentMode } from './mode';
 import { withMutationVerification } from './verification';
 
@@ -84,7 +84,9 @@ async function viaServer<T>(
   }
 }
 
-function listQuery(q: ListQuery): Query {
+type TenderFilters = Pick<ListQuery, 'filters' | 'sort'>;
+
+function tenderFilterQuery(q: TenderFilters): Query {
   const f: Filters = q.filters;
   return {
     q: f.text?.trim() || undefined,
@@ -98,10 +100,30 @@ function listQuery(q: ListQuery): Query {
     nmcMax: f.nmcMax,
     includeArchived: f.includeArchived ? true : undefined,
     sort: q.sort ? `${q.sort.key}:${q.sort.dir}` : undefined,
+  };
+}
+
+function listQuery(q: ListQuery): Query {
+  return {
+    ...tenderFilterQuery(q),
     page: q.page,
     pageSize: q.pageSize,
     pageToken: q.pageToken,
   };
+}
+
+const XLSX_MEDIA_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const TENDER_EXPORT_TIMEOUT_MS = 60_000;
+
+export async function fetchTendersXlsx(
+  query: TenderFilters, columns: string[],
+): Promise<{ blob: Blob; fileName?: string }> {
+  const { blob, disposition } = await fetchBlob(
+    '/tenders/export.xlsx', { ...tenderFilterQuery(query), columns: columns.join(',') },
+    XLSX_MEDIA_TYPE, TENDER_EXPORT_TIMEOUT_MS,
+  );
+  const fileName = disposition?.match(/(?:^|;)\s*filename\s*=\s*([^;]*)/i)?.[1].trim().replace(/^"(.*)"$/, '$1');
+  return { blob, fileName: fileName && /^zayavki-\d{4}-\d{2}-\d{2}\.xlsx$/.test(fileName) ? fileName : undefined };
 }
 
 const path = (id: string) => `/tenders/${encodeURIComponent(id)}`;
