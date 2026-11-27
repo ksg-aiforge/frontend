@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
@@ -32,13 +32,16 @@ const base = { sort: null, page: 1, pageSize: 1000, now: DEFAULT_NOW };
 
 function renderPage(ui: ReactElement = <TendersPage />) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={client}>
-      <ThemeProvider>
-        <ModalsProvider modals={UI_MODALS}>{ui}</ModalsProvider>
-      </ThemeProvider>
-    </QueryClientProvider>,
-  );
+  return {
+    client,
+    ...render(
+      <QueryClientProvider client={client}>
+        <ThemeProvider>
+          <ModalsProvider modals={UI_MODALS}>{ui}</ModalsProvider>
+        </ThemeProvider>
+      </QueryClientProvider>,
+    ),
+  };
 }
 
 beforeEach(async () => {
@@ -220,6 +223,26 @@ describe('list table', () => {
     spy.mockRestore();
     await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
     await waitRows();
+  });
+
+  it('keeps the successfully loaded list visible when a refetch fails', async () => {
+    const expected = await listed({});
+    const spy = jest.spyOn(api, 'listTenders').mockResolvedValueOnce(expected).mockRejectedValue(new Error('offline'));
+    const { client } = renderPage();
+    await waitFor(() => expect(rowsOf()).toHaveLength(expected.items.length));
+
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: ['tenders'] });
+    });
+    await waitFor(() =>
+      expect(client.getQueryCache().findAll({ queryKey: ['tenders'] })[0]?.state.error)
+        .toEqual(expect.any(Error)),
+    );
+
+    expect(rowsOf()).toHaveLength(expected.items.length);
+    expect(numberOf(rowsOf()[0])).toBe(expected.items[0].listings[0].number);
+    expect(screen.queryByText('Не удалось загрузить заявки')).not.toBeInTheDocument();
+    spy.mockRestore();
   });
 
   it('shows the empty state when nothing matches', async () => {

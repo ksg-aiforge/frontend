@@ -23,7 +23,7 @@ import {
   applySetStatus,
   applyUpdateComment,
 } from '../mock/ops';
-import type { ListQuery, ListResult, StatusChangeInput, TenderApi } from '../types';
+import type { ListQuery, StatusChangeInput, TenderApi } from '../types';
 import { dropOverlay, isDeleted, overlayDetail, overlaySummary, saveLocal } from './overlay';
 import { ApiError, call, FallbackSignal, MutationUncertainError, MutationUnconfirmedError, type Query } from './rest';
 import { assertCurrentMode } from './mode';
@@ -52,7 +52,7 @@ const ListResultSchema = z.object({
   sources: z.array(z.object({ source: SourceSchema, ok: z.boolean(), error: z.string().optional() })),
 });
 
-/** A read whose answer has a wrong shape counts as «the server cannot answer»: the mock steps in. */
+/** Normalizes a malformed server answer to the same boundary error as invalid JSON. */
 function parseRead<T>(schema: z.ZodType<T>, json: unknown): T {
   try {
     return schema.parse(json);
@@ -104,7 +104,7 @@ function listQuery(q: ListQuery): Query {
 
 const path = (id: string) => `/tenders/${encodeURIComponent(id)}`;
 
-/** The merged detail (server + overlay), or the mock's own when the server cannot answer. */
+/** The server detail with its local overlay. */
 async function mergedDetail(id: string, now: Date): Promise<TenderDetail | null> {
   return hybridApi.getTender(id, now);
 }
@@ -167,43 +167,33 @@ function sameProposal(saved: TenderDetail['proposal']['saved'], draft: ProposalD
 }
 
 /**
- * Hybrid adapter (ТЗ F-1): every method asks the real REST API first and falls back to the mock for that one method when
- * the server answers 501, cannot be reached or does not answer within 3 s. Tenders that live on the server carry a local overlay
- * (status, feed, saved КП, decision, deleted) so that mutations that fell back stay visible in reads.
+ * Hybrid adapter (ТЗ F-1): implemented tender reads always use the server; unsupported methods can fall back independently.
+ * Tenders that live on the server carry a local overlay (status, feed, saved КП, decision, deleted) so that mutations that
+ * fell back stay visible in reads.
  * Filtering, sorting and paging of the list are the server's: its pages are never re-filtered here.
  */
 export const hybridApi: TenderApi = {
-  listTenders: (q) =>
-    viaServer<ListResult>(
-      'listTenders',
-      async () => {
-        const json = await call('GET', '/tenders', { query: listQuery(q) });
-        const r = parseRead(ListResultSchema, json);
-        observeServerNowOf(json);
-        // Only overlay-only changes touch the page: tenders deleted here disappear, the others get their local status, count and offer.
-        const kept = r.items.filter((t) => !isDeleted(t.id));
-        return { ...r, items: kept.map(overlaySummary), total: Math.max(0, r.total - (r.items.length - kept.length)) };
-      },
-      () => mockApi.listTenders(q),
-    ),
+  async listTenders(q) {
+    const json = await call('GET', '/tenders', { query: listQuery(q) });
+    const r = parseRead(ListResultSchema, json);
+    observeServerNowOf(json);
+    // Only overlay-only changes touch the page: tenders deleted here disappear, the others get their local status, count and offer.
+    const kept = r.items.filter((t) => !isDeleted(t.id));
+    return { ...r, items: kept.map(overlaySummary), total: Math.max(0, r.total - (r.items.length - kept.length)) };
+  },
 
-  getTender: (id, now = DEFAULT_NOW) =>
-    viaServer<TenderDetail | null>(
-      'getTender',
-      async () => {
-        if (isDeleted(id)) return null;
-        try {
-          const json = await call('GET', path(id));
-          const detail = parseRead(TenderDetailSchema, json);
-          observeServerNowOf(json);
-          return overlayDetail(detail);
-        } catch (e) {
-          if (e instanceof ApiError && e.status === 404) return null;
-          throw e;
-        }
-      },
-      () => mockApi.getTender(id, now),
-    ),
+  async getTender(id) {
+    if (isDeleted(id)) return null;
+    try {
+      const json = await call('GET', path(id));
+      const detail = parseRead(TenderDetailSchema, json);
+      observeServerNowOf(json);
+      return overlayDetail(detail);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  },
 
   setDecision: (id: string, value: DecisionValue, reason: string, now = DEFAULT_NOW) =>
     viaServer(

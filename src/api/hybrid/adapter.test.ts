@@ -75,15 +75,16 @@ describe('hybrid adapter: server clock (F-7)', () => {
   });
 
   it('without now in the answers the snapshot clock stays (no offset), and the list still loads', async () => {
-    handler = () => list(server);
+    handler = (url) => (url.pathname.endsWith('/srv-1') ? json(200, server) : list(server));
     const r = await hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 10 });
     expect(r.items).toHaveLength(1);
     await hybridApi.getTender('srv-1');
     expect(serverNow()).toBeNull();
   });
 
-  it('a mock fallback does not set the server clock', async () => {
-    await hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 10 });
+  it('a failed live list read does not set the server clock', async () => {
+    await expect(hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 10 }))
+      .rejects.toMatchObject({ reason: 'not_implemented' });
     expect(serverNow()).toBeNull();
   });
 });
@@ -307,15 +308,39 @@ describe('hybrid adapter', () => {
     expect(d.commentsCount).toBe(1);
   });
 
-  it('getTender: 404 is null; a deleted tender is null even if the server still has it; a malformed answer falls back', async () => {
+  it('getTender: 404 is null; a malformed live answer is an error; a deleted tender stays null', async () => {
     handler = () => json(404, { code: 'not_found', message: 'no' });
     expect(await hybridApi.getTender('srv-1')).toBeNull();
     handler = (url) => (url.pathname.endsWith('/srv-1') ? json(200, { id: 'srv-1' }) : json(501));
-    expect(await hybridApi.getTender('srv-1')).toBeNull(); // the mock does not know the id
-    expect(lastFallbacks().at(-1)).toMatchObject({ method: 'getTender', reason: 'invalid' });
+    await expect(hybridApi.getTender('srv-1')).rejects.toMatchObject({ reason: 'invalid' });
     handler = () => json(200, server);
     await hybridApi.deleteTender('srv-1'); // DELETE falls to the mock? the handler answers 200 (server success)
     expect(await hybridApi.getTender('srv-1')).toBeNull();
+  });
+
+  it.each([
+    ['501', () => json(501, { code: 'not_implemented' }), 'not_implemented'],
+    ['network failure', () => { throw new TypeError('Failed to fetch'); }, 'network'],
+    [
+      'invalid JSON',
+      () => ({ status: 200, ok: true, json: async () => { throw new SyntaxError('truncated'); } }) as unknown as Response,
+      'invalid',
+    ],
+    ['invalid schema', () => json(200, { id: 'srv-1' }), 'invalid'],
+  ])('getTender surfaces %s without fixture fallback', async (_case, response, reason) => {
+    handler = response;
+    await expect(hybridApi.getTender('srv-1')).rejects.toMatchObject({ reason });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('getTender surfaces a timeout without fixture fallback', async () => {
+    jest.useFakeTimers();
+    handler = () => new Promise<Response>(() => undefined);
+    const request = hybridApi.getTender('srv-1');
+    const rejected = expect(request).rejects.toMatchObject({ reason: 'timeout' });
+    await jest.advanceTimersByTimeAsync(3001);
+    await rejected;
+    expect(calls).toHaveLength(1);
   });
 });
 
@@ -365,12 +390,30 @@ describe('hybrid list', () => {
     expect(res.total).toBe(2);
   });
 
-  it('501 on the list falls back to the mock list (fixtures, filtered by the mock)', async () => {
-    handler = () => json(501, { code: 'not_implemented', message: '' });
-    const res = await hybridApi.listTenders({ filters: { status: ['excluded'], includeArchived: true }, sort: null, page: 1, pageSize: 1000 });
-    expect(res.items.length).toBeGreaterThan(0);
-    expect(res.items.every((t) => t.status === 'excluded')).toBe(true);
-    expect(lastFallbacks().at(-1)).toMatchObject({ method: 'listTenders' });
+  it.each([
+    ['501', () => json(501, { code: 'not_implemented' }), 'not_implemented'],
+    ['network failure', () => { throw new TypeError('Failed to fetch'); }, 'network'],
+    [
+      'invalid JSON',
+      () => ({ status: 200, ok: true, json: async () => { throw new SyntaxError('truncated'); } }) as unknown as Response,
+      'invalid',
+    ],
+    ['invalid schema', () => json(200, { items: [{ id: 'fixture-shaped' }] }), 'invalid'],
+  ])('listTenders surfaces %s without fixture fallback', async (_case, response, reason) => {
+    handler = response;
+    await expect(hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 50 }))
+      .rejects.toMatchObject({ reason });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('listTenders surfaces a timeout without fixture fallback', async () => {
+    jest.useFakeTimers();
+    handler = () => new Promise<Response>(() => undefined);
+    const request = hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 50 });
+    const rejected = expect(request).rejects.toMatchObject({ reason: 'timeout' });
+    await jest.advanceTimersByTimeAsync(3001);
+    await rejected;
+    expect(calls).toHaveLength(1);
   });
 
   it('the catalogue and reset stay on the mock', async () => {
