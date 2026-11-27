@@ -3,13 +3,15 @@ import { DEFAULT_NOW, resetServerClock, serverNow } from '../clock';
 import { mockApi } from '../mock/adapter';
 import { getAspects } from '../mock/store';
 import { hybridApi, lastFallbacks } from './adapter';
-import { ApiError } from './rest';
+import { ApiError, MutationUnconfirmedError } from './rest';
 
 type Handler = (url: URL, init: RequestInit) => Response | Promise<Response> | never;
 const json = (status: number, body?: unknown) => ({ status, ok: status >= 200 && status < 300, json: async () => body }) as unknown as Response;
 
 let handler: Handler;
+let markerHandler: Handler;
 const calls: { method: string; url: URL; init: RequestInit }[] = [];
+const markerCalls: { url: URL; init: RequestInit }[] = [];
 
 const toSummary = (d: TenderDetail) => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -25,14 +27,20 @@ beforeEach(async () => {
   window.localStorage.clear();
   await mockApi.resetDemo();
   calls.length = 0;
+  markerCalls.length = 0;
   const base = (await mockApi.getTender('tnd-12'))!;
   server = { ...base, id: 'srv-1', comments: [], commentsCount: 0 };
   handler = (url) => {
     if (url.pathname === '/api/v1/tenders/srv-1') return json(200, server);
     return json(501, { code: 'not_implemented', message: 'later' });
   };
+  markerHandler = () => json(200, { mode: 'read-v1' });
   global.fetch = jest.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = new URL(String(input));
+    if (url.pathname === '/data-mode.json') {
+      markerCalls.push({ url, init });
+      return markerHandler(url, init);
+    }
     calls.push({ method: init.method ?? 'GET', url, init });
     return handler(url, init);
   }) as unknown as typeof fetch;
@@ -67,15 +75,16 @@ describe('hybrid adapter: server clock (F-7)', () => {
   });
 
   it('without now in the answers the snapshot clock stays (no offset), and the list still loads', async () => {
-    handler = () => list(server);
+    handler = (url) => (url.pathname.endsWith('/srv-1') ? json(200, server) : list(server));
     const r = await hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 10 });
     expect(r.items).toHaveLength(1);
     await hybridApi.getTender('srv-1');
     expect(serverNow()).toBeNull();
   });
 
-  it('a mock fallback does not set the server clock', async () => {
-    await hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 10 });
+  it('a failed live list read does not set the server clock', async () => {
+    await expect(hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 10 }))
+      .rejects.toMatchObject({ reason: 'not_implemented' });
     expect(serverNow()).toBeNull();
   });
 });
@@ -96,8 +105,12 @@ describe('hybrid adapter', () => {
 
   it('501 on one method falls back to the mock for that method only; the others keep using the server', async () => {
     const d = await hybridApi.setStatus('srv-1', 'excluded', { comment: 'не наш', expectedStatus: 'new' });
-    expect(calls.map((c) => `${c.method} ${c.url.pathname}`)).toEqual(['POST /api/v1/tenders/srv-1/status', 'GET /api/v1/tenders/srv-1']);
-    expect(JSON.parse(calls[0].init.body as string)).toEqual({ status: 'excluded', comment: 'не наш', expectedStatus: 'new' });
+    expect(calls.map((c) => `${c.method} ${c.url.pathname}`)).toEqual([
+      'GET /api/v1/tenders/srv-1',
+      'POST /api/v1/tenders/srv-1/status',
+      'GET /api/v1/tenders/srv-1',
+    ]);
+    expect(JSON.parse(calls[1].init.body as string)).toEqual({ status: 'excluded', comment: 'не наш', expectedStatus: 'new' });
     expect(d.status).toBe('excluded');
     expect(d.comments.at(-1)).toMatchObject({ kind: 'status_change', fromStatus: 'new', toStatus: 'excluded', text: 'не наш', authorName: 'Менеджер' });
     expect(lastFallbacks().at(-1)).toMatchObject({ method: 'setStatus', reason: 'not_implemented' });
@@ -111,27 +124,136 @@ describe('hybrid adapter', () => {
     expect(await hybridApi.listComments('srv-1')).toHaveLength(1);
   });
 
-  it('a network error falls back too', async () => {
+  it('a network error on a mutation verifies the server without a local overlay', async () => {
     handler = (url, init) => {
       if (init.method === 'POST') throw new TypeError('Failed to fetch');
       return json(200, server);
     };
-    const d = await hybridApi.addComment('srv-1', 'привет', 'Менеджер');
-    expect(d.comments).toHaveLength(1);
-    expect(lastFallbacks().at(-1)).toMatchObject({ method: 'addComment', reason: 'network' });
-    expect(getAspects('srv-1')).toEqual(['comments']);
+    await expect(hybridApi.addComment('srv-1', 'привет', 'Менеджер')).rejects.toThrow('Не удалось подтвердить');
+    expect(lastFallbacks().at(-1)?.method).not.toBe('addComment');
+    expect(getAspects('srv-1')).toEqual([]);
   });
 
-  it('a timeout (3 s) falls back', async () => {
+  it('does not send a mutation when the same-origin deployment marker changed', async () => {
+    markerHandler = () => json(200, { mode: 'work-v1' });
+    await expect(hybridApi.addComment('srv-1', 'не отправлять', 'Менеджер')).rejects.toThrow('Перезагрузите страницу');
+    expect(markerCalls).toHaveLength(1);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('does not send a mutation when the deployment marker is unavailable', async () => {
+    markerHandler = () => json(503, { code: 'unavailable' });
+    await expect(hybridApi.addComment('srv-1', 'не отправлять', 'Менеджер')).rejects.toThrow('Изменение не отправлено');
+    expect(calls).toHaveLength(0);
+  });
+
+  it('verifies an invalid successful mutation shape by a direct GET', async () => {
+    const committed = {
+      ...server,
+      status: 'excluded' as const,
+      comments: [{ id: 'status-1', kind: 'status_change' as const, authorName: 'Менеджер', createdAt: '2026-12-02T06:00:00Z', text: '', fromStatus: 'new' as const, toStatus: 'excluded' as const }],
+      commentsCount: 1,
+    };
+    handler = (_url, init) => {
+      if (init.method === 'POST') {
+        server = committed;
+        return json(200, { id: 'broken' });
+      }
+      return json(200, server);
+    };
+    await expect(hybridApi.setStatus('srv-1', 'excluded', {})).resolves.toMatchObject({ status: 'excluded' });
+    expect(calls.map((c) => c.method)).toEqual(['GET', 'POST', 'GET']);
+    expect(getAspects('srv-1')).toEqual([]);
+  });
+
+  it('verifies a truncated successful mutation body by a direct GET', async () => {
+    const committed = {
+      ...server,
+      status: 'excluded' as const,
+      comments: [{ id: 'status-1', kind: 'status_change' as const, authorName: 'Менеджер', createdAt: '2026-12-02T06:00:00Z', text: '', fromStatus: 'new' as const, toStatus: 'excluded' as const }],
+      commentsCount: 1,
+    };
+    handler = (_url, init) => {
+      if (init.method === 'POST') {
+        server = committed;
+        return { status: 200, ok: true, json: async () => { throw new SyntaxError('truncated'); } } as unknown as Response;
+      }
+      return json(200, server);
+    };
+    await expect(hybridApi.setStatus('srv-1', 'excluded', {})).resolves.toMatchObject({ status: 'excluded' });
+    expect(calls.map((c) => c.method)).toEqual(['GET', 'POST', 'GET']);
+  });
+
+  it('lost response after commit confirms a newly created comment without replaying POST', async () => {
+    let postCount = 0;
+    handler = (_url, init) => {
+      if (init.method === 'POST') {
+        postCount += 1;
+        server = {
+          ...server,
+          comments: [{ id: 'new-comment', kind: 'comment', authorName: 'Менеджер', createdAt: '2026-12-02T06:00:00Z', text: 'одинаковый' }],
+          commentsCount: 1,
+        };
+        throw new TypeError('connection lost');
+      }
+      return json(200, server);
+    };
+    await expect(hybridApi.addComment('srv-1', 'одинаковый', 'Менеджер')).resolves.toMatchObject({ commentsCount: 1 });
+    expect(postCount).toBe(1);
+    expect(getAspects('srv-1')).toEqual([]);
+  });
+
+  it('an old same-named comment cannot confirm a new command; retry performs reads only', async () => {
+    server = {
+      ...server,
+      comments: [{ id: 'old-comment', kind: 'comment', authorName: 'Менеджер', createdAt: '2026-12-01T06:00:00Z', text: 'одинаковый' }],
+      commentsCount: 1,
+    };
+    let postCount = 0;
+    handler = (_url, init) => {
+      if (init.method === 'POST') {
+        postCount += 1;
+        throw new TypeError('connection lost');
+      }
+      return json(200, server);
+    };
+    let error: MutationUnconfirmedError | undefined;
+    try {
+      await hybridApi.addComment('srv-1', 'одинаковый', 'Менеджер');
+    } catch (caught) {
+      error = caught as MutationUnconfirmedError;
+    }
+    expect(error).toBeInstanceOf(MutationUnconfirmedError);
+    server = {
+      ...server,
+      comments: [...server.comments, { id: 'new-comment', kind: 'comment', authorName: 'Менеджер', createdAt: '2026-12-02T06:00:00Z', text: 'одинаковый' }],
+      commentsCount: 2,
+    };
+    await expect(error!.retry()).resolves.toMatchObject({ commentsCount: 2 });
+    expect(postCount).toBe(1);
+  });
+
+  it('a pre-existing target status cannot confirm a new command after its response is lost', async () => {
+    server = { ...server, status: 'excluded' };
+    handler = (_url, init) => {
+      if (init.method === 'POST') throw new TypeError('connection lost');
+      return json(200, server);
+    };
+    await expect(hybridApi.setStatus('srv-1', 'excluded', { expectedStatus: 'new' })).rejects.toBeInstanceOf(MutationUnconfirmedError);
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);
+  });
+
+  it('a timeout (3 s) on a mutation verifies by direct server read', async () => {
     jest.useFakeTimers();
     handler = (url, init) => {
       if (init.method !== 'POST') return json(200, server);
       return new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))) as never;
     };
     const p = hybridApi.addComment('srv-1', 'медленно', 'Менеджер');
+    const rejected = expect(p).rejects.toThrow('Не удалось подтвердить');
     await jest.advanceTimersByTimeAsync(3100);
-    expect((await p).comments).toHaveLength(1);
-    expect(lastFallbacks().at(-1)).toMatchObject({ method: 'addComment', reason: 'timeout' });
+    await rejected;
+    expect(lastFallbacks().at(-1)?.method).not.toBe('addComment');
   });
 
   it('a server answer that says no (409) is an error, not a fallback, and leaves no overlay', async () => {
@@ -186,15 +308,39 @@ describe('hybrid adapter', () => {
     expect(d.commentsCount).toBe(1);
   });
 
-  it('getTender: 404 is null; a deleted tender is null even if the server still has it; a malformed answer falls back', async () => {
+  it('getTender: 404 is null; a malformed live answer is an error; a deleted tender stays null', async () => {
     handler = () => json(404, { code: 'not_found', message: 'no' });
     expect(await hybridApi.getTender('srv-1')).toBeNull();
     handler = (url) => (url.pathname.endsWith('/srv-1') ? json(200, { id: 'srv-1' }) : json(501));
-    expect(await hybridApi.getTender('srv-1')).toBeNull(); // the mock does not know the id
-    expect(lastFallbacks().at(-1)).toMatchObject({ method: 'getTender', reason: 'invalid' });
+    await expect(hybridApi.getTender('srv-1')).rejects.toMatchObject({ reason: 'invalid' });
     handler = () => json(200, server);
     await hybridApi.deleteTender('srv-1'); // DELETE falls to the mock? the handler answers 200 (server success)
     expect(await hybridApi.getTender('srv-1')).toBeNull();
+  });
+
+  it.each([
+    ['501', () => json(501, { code: 'not_implemented' }), 'not_implemented'],
+    ['network failure', () => { throw new TypeError('Failed to fetch'); }, 'network'],
+    [
+      'invalid JSON',
+      () => ({ status: 200, ok: true, json: async () => { throw new SyntaxError('truncated'); } }) as unknown as Response,
+      'invalid',
+    ],
+    ['invalid schema', () => json(200, { id: 'srv-1' }), 'invalid'],
+  ])('getTender surfaces %s without fixture fallback', async (_case, response, reason) => {
+    handler = response;
+    await expect(hybridApi.getTender('srv-1')).rejects.toMatchObject({ reason });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('getTender surfaces a timeout without fixture fallback', async () => {
+    jest.useFakeTimers();
+    handler = () => new Promise<Response>(() => undefined);
+    const request = hybridApi.getTender('srv-1');
+    const rejected = expect(request).rejects.toMatchObject({ reason: 'timeout' });
+    await jest.advanceTimersByTimeAsync(3001);
+    await rejected;
+    expect(calls).toHaveLength(1);
   });
 });
 
@@ -204,14 +350,37 @@ describe('hybrid list', () => {
     return ['a', 'b', 'c'].map((s) => ({ ...base, id: `srv-${s}`, comments: [] as TenderDetail['comments'], commentsCount: 0 }));
   };
 
+  it('accepts B2B-Center tenders and source status from the live API', async () => {
+    const base = (await mockApi.getTender('tnd-12'))!;
+    handler = () => json(200, {
+      items: [{
+        ...toSummary(base),
+        id: 'b2b-1',
+        listings: [{ source: 'b2bcenter', number: 'B2B-1', url: 'https://example.test/b2bcenter/B2B-1' }],
+      }],
+      total: 1,
+      updatedAt: '2026-12-02T06:00:00Z',
+      sources: [{ source: 'b2bcenter', ok: true }],
+    });
+
+    const result = await hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 50 });
+
+    expect(result.items[0].listings[0].source).toBe('b2bcenter');
+    expect(result.sources).toEqual([{ source: 'b2bcenter', ok: true }]);
+  });
+
   it('passes the query through (repeated values, sort key:dir) and returns the server page as is', async () => {
     const r = await rows();
-    handler = () => list(...r);
+    handler = () => json(200, {
+      items: r.map(toSummary), total: r.length, updatedAt: '2026-12-02T06:00:00Z',
+      sources: [{ source: 'tektorg', ok: true }], nextPageToken: 'next-cursor',
+    });
     const res = await hybridApi.listTenders({
       filters: { text: ' kaspersky ', status: ['new', 'excluded'], source: ['tektorg'], score: [5, 'none'], vendor: ['kaspersky'], deadlineFrom: '2026-12-01', deadlineTo: '2026-12-31', nmcMin: 1000, nmcMax: 9000, includeArchived: true },
       sort: { key: 'offer', dir: 'desc' },
       page: 2,
       pageSize: 50,
+      pageToken: 'current-cursor',
     });
     const u = calls[0].url;
     expect(u.pathname).toBe('/api/v1/tenders');
@@ -220,10 +389,12 @@ describe('hybrid list', () => {
     expect(u.searchParams.get('q')).toBe('kaspersky');
     expect(u.searchParams.get('sort')).toBe('offer:desc');
     expect(u.searchParams.get('includeArchived')).toBe('true');
+    expect(u.searchParams.get('pageToken')).toBe('current-cursor');
     expect([u.searchParams.get('page'), u.searchParams.get('pageSize'), u.searchParams.get('nmcMin'), u.searchParams.get('deadlineTo')]).toEqual(['2', '50', '1000', '2026-12-31']);
     // The server filtered: rows that do not match the filters are not removed here.
     expect(res.items.map((t) => t.id)).toEqual(['srv-a', 'srv-b', 'srv-c']);
     expect(res.total).toBe(3);
+    expect(res.nextPageToken).toBe('next-cursor');
   });
 
   it('merges the overlay over the server rows: status, count and offer are local, deleted rows are gone', async () => {
@@ -244,12 +415,30 @@ describe('hybrid list', () => {
     expect(res.total).toBe(2);
   });
 
-  it('501 on the list falls back to the mock list (fixtures, filtered by the mock)', async () => {
-    handler = () => json(501, { code: 'not_implemented', message: '' });
-    const res = await hybridApi.listTenders({ filters: { status: ['excluded'], includeArchived: true }, sort: null, page: 1, pageSize: 1000 });
-    expect(res.items.length).toBeGreaterThan(0);
-    expect(res.items.every((t) => t.status === 'excluded')).toBe(true);
-    expect(lastFallbacks().at(-1)).toMatchObject({ method: 'listTenders' });
+  it.each([
+    ['501', () => json(501, { code: 'not_implemented' }), 'not_implemented'],
+    ['network failure', () => { throw new TypeError('Failed to fetch'); }, 'network'],
+    [
+      'invalid JSON',
+      () => ({ status: 200, ok: true, json: async () => { throw new SyntaxError('truncated'); } }) as unknown as Response,
+      'invalid',
+    ],
+    ['invalid schema', () => json(200, { items: [{ id: 'fixture-shaped' }] }), 'invalid'],
+  ])('listTenders surfaces %s without fixture fallback', async (_case, response, reason) => {
+    handler = response;
+    await expect(hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 50 }))
+      .rejects.toMatchObject({ reason });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('listTenders surfaces a timeout without fixture fallback', async () => {
+    jest.useFakeTimers();
+    handler = () => new Promise<Response>(() => undefined);
+    const request = hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 50 });
+    const rejected = expect(request).rejects.toMatchObject({ reason: 'timeout' });
+    await jest.advanceTimersByTimeAsync(3001);
+    await rejected;
+    expect(calls).toHaveLength(1);
   });
 
   it('the catalogue and reset stay on the mock', async () => {

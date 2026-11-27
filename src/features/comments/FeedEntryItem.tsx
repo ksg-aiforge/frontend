@@ -6,11 +6,11 @@ import { useDeleteComment, useUpdateComment } from '@/hooks/useTender';
 import { ru, STATUS_LABEL } from '@/i18n/ru';
 import type { FeedEntry } from '@/model/tender';
 import { Button } from '@/ui/button';
-import { useNotifications } from '@/ui/notification';
 import { TextArea } from '@/ui/text-area';
 import { TextLink } from '@/ui/text-link';
 import { StatusChange } from '@/features/status/StatusChange';
 import classes from './comment-thread.module.css';
+import { useMutationError } from '@/hooks/useMutationError';
 
 /**
  * One entry of the feed: date-time, author, the status chips (status change), the text, and the Dealmate text links
@@ -20,7 +20,7 @@ export function FeedEntryItem({ tenderId, entry }: { tenderId: string; entry: Fe
   const c = ru.comments;
   const update = useUpdateComment();
   const remove = useDeleteComment();
-  const { showNotification } = useNotifications();
+  const showMutationError = useMutationError();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(entry.text);
   const own = entry.authorName === CURRENT_USER;
@@ -36,7 +36,10 @@ export function FeedEntryItem({ tenderId, entry }: { tenderId: string; entry: Fe
     if (!canSave || update.isLoading) return;
     update.mutate(
       { id: tenderId, commentId: entry.id, text: draft.trim() },
-      { onSuccess: () => setEditing(false), onError: () => showNotification({ type: 'error', message: c.saveFailed }) },
+      {
+        onSuccess: () => setEditing(false),
+        onError: (error) => showMutationError(error, c.saveFailed, tenderId),
+      },
     );
   };
   const askDelete = () =>
@@ -53,7 +56,7 @@ export function FeedEntryItem({ tenderId, entry }: { tenderId: string; entry: Fe
           try {
             await remove.mutateAsync({ id: tenderId, commentId: entry.id });
           } catch (e) {
-            showNotification({ type: 'error', message: c.deleteFailed });
+            showMutationError(e, c.deleteFailed, tenderId);
             throw e;
           }
         },

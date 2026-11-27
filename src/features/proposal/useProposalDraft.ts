@@ -11,6 +11,8 @@ import type {
   TenderDetail,
 } from '@/model/tender';
 import { useUnsavedGuard } from './useUnsavedGuard';
+import { MutationUnconfirmedError } from '@/api/hybrid/rest';
+import type { Proposal } from '@/model/tender';
 
 export type ProposalState = 'clean' | 'dirty' | 'generating' | 'saved';
 
@@ -75,6 +77,7 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
   const [saved, setSaved] = useState<SavedProposal | null>(initialSaved);
   const [state, setState] = useState<ProposalState>(initialSaved ? 'saved' : 'clean');
   const [error, setError] = useState<string | null>(null);
+  const [retryAction, setRetryAction] = useState<(() => Promise<void>) | null>(null);
 
   // Another card: start over from its data.
   const tenderId = useRef(tender.id);
@@ -85,6 +88,7 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
     setSaved(tender.proposal.saved);
     setState(tender.proposal.saved ? 'saved' : 'clean');
     setError(null);
+    setRetryAction(null);
   }, [tender, systemDraft]);
 
   // The `?now=` clock arrives after mount: an untouched draft follows it.
@@ -113,6 +117,7 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
     setDraft(fn);
     setState('dirty');
     setError(null);
+    setRetryAction(null);
   }, []);
 
   const setRows = useCallback((rows: ProposalRow[]) => edit((d) => ({ ...d, rows })), [edit]);
@@ -182,6 +187,7 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
     setDraft(next);
     setState(!saved ? 'clean' : sameDraft(next, saved) ? 'saved' : 'dirty');
     setError(null);
+    setRetryAction(null);
   }, [systemDraft, saved, draft]);
 
   /** The rows differ from what the system proposes: «Обновить» gets its dot. The terms are not compared: the system proposes no validity date. */
@@ -189,23 +195,51 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
 
   const canSave = (state === 'clean' || state === 'dirty') && isProposalComplete(draft);
 
+  const acceptSaved = useCallback((result: Proposal) => {
+    if (!mounted.current) return;
+    setSaved(result.saved);
+    setState('saved');
+    setError(null);
+    setRetryAction(null);
+    void qc.invalidateQueries({ queryKey: ['tender', tender.id] });
+    void qc.invalidateQueries({ queryKey: ['tenders'] });
+  }, [qc, tender.id]);
+
+  const failSave = (failure: unknown) => {
+    if (!mounted.current) return;
+    setState('dirty');
+    setError(failure instanceof Error ? failure.message : String(failure));
+    if (failure instanceof MutationUnconfirmedError) {
+      const retry = async () => {
+        setState('generating');
+        setError(null);
+        try {
+          acceptSaved((await failure.retry()) as Proposal);
+        } catch (next) {
+          failSave(next);
+        }
+      };
+      setRetryAction(() => retry);
+    } else {
+      setRetryAction(null);
+    }
+  };
+
   const save = useCallback(async () => {
     if (!canSave) return;
     setState('generating');
     setError(null);
     try {
       const [result] = await Promise.all([api.saveProposal(tender.id, draft, now), sleep(delay)]);
-      if (!mounted.current) return;
-      setSaved(result.saved);
-      setState('saved');
-      void qc.invalidateQueries({ queryKey: ['tender', tender.id] });
-      void qc.invalidateQueries({ queryKey: ['tenders'] });
+      acceptSaved(result);
     } catch (e) {
-      if (!mounted.current) return;
-      setState('dirty');
-      setError(e instanceof Error ? e.message : String(e));
+      failSave(e);
     }
-  }, [canSave, tender.id, draft, now, delay, qc]);
+  }, [canSave, tender.id, draft, now, delay, acceptSaved]);
+
+  const retryCheck = useCallback(async () => {
+    await retryAction?.();
+  }, [retryAction]);
 
   useUnsavedGuard(state === 'dirty' || state === 'generating');
 
@@ -214,6 +248,8 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
     draft,
     state,
     error,
+    canRetryCheck: retryAction !== null,
+    retryCheck,
     canSave,
     differsFromSystem,
     save,

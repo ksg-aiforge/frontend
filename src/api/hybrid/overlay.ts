@@ -3,8 +3,7 @@ import { dropStored, getAspects, getStored, isDeleted, saveDetail, setAspects, w
 
 /**
  * The local overlay on top of tenders that live on the server: the status, the feed, the saved КП and the
- * decision of a tender, plus the deleted flag, kept in the same localStorage records the mock uses (`aiforge.demo.v1`,
- * `aiforge.demo.deleted.v1`) and a list of which parts of a record are really local (`aiforge.api.overlay.v1`).
+ * decision of a tender, plus the deleted flag, kept in the mode-specific localStorage records selected by the mock store.
  * Everything else always comes from the server.
  */
 

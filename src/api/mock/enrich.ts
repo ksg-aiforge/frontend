@@ -22,7 +22,7 @@ export const CATALOG: CatalogItem[] = (catalogJson as { items: CatalogItem[] }).
 
 /** The КП draft of the first fixture version: priced lines without article or VAT rate. */
 export type RawQuoteDraft = {
-  lines: { name: string; qty: number; priceRub: number }[];
+  lines: { sourceRow?: string; sku?: string; name: string; qty: number; priceRub: number }[];
   totalRub: number;
   createdAt: string;
 };
@@ -79,12 +79,15 @@ export type RawTender = Pick<
   items?: Item[];
   files?: FileRef[];
   comments?: FeedEntry[];
-  quoteDraft?: RawQuoteDraft;
+  /** `null` explicitly means the backend has no system draft; omitted keeps legacy fixture synthesis. */
+  quoteDraft?: RawQuoteDraft | null;
   /**
    * Admission saved by the backend (ТЗ, appendix В). When present the mock shows it as it is and does not recompute it
    * from the raw fields; status and score derive from it and the five score facts. Absent: computed (older fixtures).
    */
   admission?: RawAdmission;
+  /** A current system proposal contains a saved catalog price whose VAT inclusion is not confirmed. */
+  catalogVatUnconfirmed?: boolean;
 };
 
 /** The admission of the model, plus the backend's `evaluationState` (`pending`: the analysis is still running). */
@@ -317,6 +320,14 @@ function risksOf(raw: RawTender, t: Pick<Tender, 'nmc' | 'admission'>, sc: Score
   if (v('time_to_deliver') === 'no') risks.push('Срок поставки не укладывается в требование');
   if (raw.lotNumber) risks.push(`Лот ${raw.lotNumber}: допуск и КП считаются по лоту`);
   if (t.admission.state === 'review') risks.push('Допуск требует проверки менеджера');
+  if (
+    raw.catalogVatUnconfirmed &&
+    raw.quotePrep === 'draft' &&
+    raw.admission?.evaluationState !== 'pending' &&
+    raw.status !== 'processing'
+  ) {
+    risks.push('НДС цены каталога не подтверждён');
+  }
   return risks;
 }
 
@@ -395,14 +406,15 @@ export function proposalFromQuoteDraft(
   id: string,
   items: Item[],
   payment: Tender['payment'],
-  quoteDraft: RawQuoteDraft | undefined,
+  quoteDraft: RawQuoteDraft | null | undefined,
 ): Proposal {
   const built = systemProposal({ id, items, payment });
-  if (!quoteDraft) return { system: built, saved: null };
+  if (quoteDraft === undefined) return { system: built, saved: null };
+  if (quoteDraft === null) return { system: { ...built, rows: [] }, saved: null };
   const rows = quoteDraft.lines.map((l, i) => {
-    const sku = items.find((it) => it.name === l.name)?.catalogMatch?.sku ?? '';
+    const sku = l.sku ?? items.find((it) => it.name === l.name)?.catalogMatch?.sku ?? '';
     return {
-      id: `${id}-${i}`,
+      id: l.sourceRow || `${id}-${i}`,
       sku,
       name: l.name,
       qty: l.qty,

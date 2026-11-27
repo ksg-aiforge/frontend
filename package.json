@@ -5,9 +5,10 @@
   "packageManager": "pnpm@8.15.9",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/write-data-mode.mjs && next build",
     "start": "next start",
     "test": "jest --maxWorkers=2",
+    "test:data-mode": "node --test scripts/data-mode.test.mjs",
     "tsc": "tsc",
     "contract": "tsx scripts/gen-contract.ts"
   },

@@ -8,7 +8,8 @@ export function useTenders(q: ListQuery, enabled = true) {
     // Live server answers do not depend on the client clock, so the minute tick must not refetch.
     queryKey: ['tenders', q, isMockApi ? now.getTime() : 'live'],
     queryFn: () => api.listTenders({ ...q, now }),
-    keepPreviousData: true,
+    keepPreviousData: isMockApi,
+    ...(isMockApi ? {} : { retry: false }),
     enabled,
   });
 }

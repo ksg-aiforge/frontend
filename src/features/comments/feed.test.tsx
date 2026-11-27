@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { api } from '@/api';
 import { renderThemed } from '@/test/renderThemed';
 import { CommentThread } from './CommentThread';
+import { MutationUnconfirmedError } from '@/api/hybrid/rest';
 
 const mockNotify = jest.fn();
 jest.mock('@/ui/notification', () => ({ useNotifications: () => ({ showNotification: mockNotify }) }));
@@ -130,6 +131,26 @@ describe('comment feed', () => {
     await userEvent.click(within(await screen.findByRole('dialog', { name: 'Удаление комментария' })).getByRole('button', { name: 'Удалить' }));
     await waitFor(() => expect(mockNotify).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' })));
     expect(screen.getByTestId('feed-entry')).toBeInTheDocument();
+    spy.mockRestore();
+  });
+
+  it('keeps an unsent comment and offers a read-only verification retry', async () => {
+    const retry = jest.fn(async () => (await api.getTender(ID))!);
+    const spy = jest.spyOn(api, 'addComment').mockRejectedValue(new MutationUnconfirmedError(retry));
+    renderThemed(<CommentThread tenderId={ID} />);
+    const box = screen.getByRole('textbox', { name: 'Написать комментарий' });
+    await userEvent.type(box, 'важный текст');
+    await userEvent.click(screen.getByRole('button', { name: 'Отправить' }));
+    await waitFor(() => expect(mockNotify).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'error',
+      title: 'Не удалось подтвердить',
+      submitTitle: 'Повторить проверку',
+    })));
+    expect(box).toHaveValue('важный текст');
+    const notice = mockNotify.mock.calls.at(-1)![0];
+    await notice.onSubmit();
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledTimes(1);
     spy.mockRestore();
   });
 });

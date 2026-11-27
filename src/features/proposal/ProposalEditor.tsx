@@ -269,7 +269,12 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
             {p.save}
           </Button>
         )}
-        {error && <span className={classes.error}>{p.saveError}</span>}
+        {error && <span className={classes.error}>{error}</span>}
+        {ctl.canRetryCheck && (
+          <Button kind="secondary" size="sm" onClick={() => void ctl.retryCheck()}>
+            Повторить проверку
+          </Button>
+        )}
       </div>
     </div>
   );

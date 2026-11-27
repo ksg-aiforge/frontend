@@ -6,6 +6,7 @@ import { api } from '@/api';
 import { makeDetail } from '@/test/factory';
 import type { ProposalDraft, TenderDetail } from '@/model/tender';
 import { deliveryDateFromTender, useProposalDraft } from './useProposalDraft';
+import { MutationUnconfirmedError } from '@/api/hybrid/rest';
 
 const system: ProposalDraft = {
   rows: [
@@ -124,6 +125,23 @@ describe('useProposalDraft', () => {
     });
     expect(result.current.state).toBe('dirty');
     expect(result.current.error).toBe('boom');
+  });
+
+  it('keeps the proposal draft and retries an unconfirmed save by reading only', async () => {
+    const confirmed = savedResult({ ...system, rows: [{ ...system.rows[0], qty: 5 }, ...system.rows.slice(1)] });
+    const retry = jest.fn(async () => confirmed);
+    const save = jest.spyOn(api, 'saveProposal').mockRejectedValue(new MutationUnconfirmedError(retry));
+    const { result } = setup();
+    act(() => result.current.updateRow('r1', { qty: 5 }));
+    await act(async () => result.current.save());
+    expect(result.current.state).toBe('dirty');
+    expect(result.current.draft.rows[0].qty).toBe(5);
+    expect(result.current.error).toContain('Не удалось подтвердить');
+    await act(async () => result.current.retryCheck());
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(result.current.state).toBe('saved');
+    expect(result.current.saved?.rows[0].qty).toBe(5);
   });
 
   describe('canSave', () => {

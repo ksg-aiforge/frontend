@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
@@ -32,13 +32,16 @@ const base = { sort: null, page: 1, pageSize: 1000, now: DEFAULT_NOW };
 
 function renderPage(ui: ReactElement = <TendersPage />) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={client}>
-      <ThemeProvider>
-        <ModalsProvider modals={UI_MODALS}>{ui}</ModalsProvider>
-      </ThemeProvider>
-    </QueryClientProvider>,
-  );
+  return {
+    client,
+    ...render(
+      <QueryClientProvider client={client}>
+        <ThemeProvider>
+          <ModalsProvider modals={UI_MODALS}>{ui}</ModalsProvider>
+        </ThemeProvider>
+      </QueryClientProvider>,
+    ),
+  };
 }
 
 beforeEach(async () => {
@@ -222,6 +225,26 @@ describe('list table', () => {
     await waitRows();
   });
 
+  it('keeps the successfully loaded list visible when a refetch fails', async () => {
+    const expected = await listed({});
+    const spy = jest.spyOn(api, 'listTenders').mockResolvedValueOnce(expected).mockRejectedValue(new Error('offline'));
+    const { client } = renderPage();
+    await waitFor(() => expect(rowsOf()).toHaveLength(expected.items.length));
+
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: ['tenders'] });
+    });
+    await waitFor(() =>
+      expect(client.getQueryCache().findAll({ queryKey: ['tenders'] })[0]?.state.error)
+        .toEqual(expect.any(Error)),
+    );
+
+    expect(rowsOf()).toHaveLength(expected.items.length);
+    expect(numberOf(rowsOf()[0])).toBe(expected.items[0].listings[0].number);
+    expect(screen.queryByText('Не удалось загрузить заявки')).not.toBeInTheDocument();
+    spy.mockRestore();
+  });
+
   it('shows the empty state when nothing matches', async () => {
     mockRouter.query = { q: 'zzzz-nothing-zzzz' };
     renderPage();
@@ -350,6 +373,96 @@ describe('paging', () => {
       expect(screen.queryByText('Ничего не найдено')).not.toBeInTheDocument();
       expect(screen.queryAllByTestId('score-tag').length).toBeGreaterThan(0);
     });
+  });
+
+  it('uses the current page cursor for the next page and keeps export numeric', async () => {
+    const real = await listed({});
+    const items = Array.from({ length: 60 }, (_, i) => ({ ...real.items[i % real.items.length], id: `cursor-${i}` }));
+    const spy = jest.spyOn(api, 'listTenders').mockImplementation(async (request) => ({
+      ...real,
+      items: request.pageSize === 10000
+        ? items
+        : items.slice((request.page - 1) * request.pageSize, request.page * request.pageSize),
+      total: items.length,
+      nextPageToken: request.page === 1 ? 'page-2-token' : undefined,
+    }));
+    renderPage();
+    await waitFor(() => expect(rowsOf()).toHaveLength(50));
+
+    await userEvent.click(screen.getByRole('button', { name: '2' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({
+      page: 2, pageToken: 'page-2-token',
+    })));
+    await waitFor(() => expect(rowsOf()).toHaveLength(10));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Экспорт данных' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({
+      page: 1, pageSize: 10000, pageToken: undefined,
+    })));
+    spy.mockRestore();
+  });
+
+  it('keeps direct jumps numeric', async () => {
+    const real = await listed({});
+    const items = Array.from({ length: 150 }, (_, i) => ({ ...real.items[i % real.items.length], id: `jump-${i}` }));
+    const spy = jest.spyOn(api, 'listTenders').mockImplementation(async (request) => ({
+      ...real,
+      items: items.slice((request.page - 1) * request.pageSize, request.page * request.pageSize),
+      total: items.length,
+      nextPageToken: request.page === 1 ? 'page-2-token' : undefined,
+    }));
+    renderPage();
+    await waitFor(() => expect(rowsOf()).toHaveLength(50));
+
+    await userEvent.click(screen.getByRole('button', { name: '3' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({ page: 3, pageToken: undefined })));
+    spy.mockRestore();
+  });
+
+  it('uses numeric navigation when an older backend omits the cursor', async () => {
+    const real = await listed({});
+    const items = Array.from({ length: 60 }, (_, i) => ({ ...real.items[i % real.items.length], id: `old-${i}` }));
+    const spy = jest.spyOn(api, 'listTenders').mockImplementation(async (request) => ({
+      ...real,
+      items: items.slice((request.page - 1) * request.pageSize, request.page * request.pageSize),
+      total: items.length,
+    }));
+    renderPage();
+    await waitFor(() => expect(rowsOf()).toHaveLength(50));
+
+    await userEvent.click(screen.getByRole('button', { name: '2' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({ page: 2, pageToken: undefined })));
+    spy.mockRestore();
+  });
+
+  it('resets the cursor chain after sorting', async () => {
+    const real = await listed({});
+    const items = Array.from({ length: 100 }, (_, i) => ({ ...real.items[i % real.items.length], id: `sort-${i}` }));
+    const spy = jest.spyOn(api, 'listTenders').mockImplementation(async (request) => ({
+      ...real,
+      items: items.slice((request.page - 1) * request.pageSize, request.page * request.pageSize),
+      total: items.length,
+      nextPageToken: request.page === 1
+        ? request.sort?.key === 'deadline' ? 'sorted-page-2' : 'default-page-2'
+        : undefined,
+    }));
+    renderPage();
+    await waitFor(() => expect(rowsOf()).toHaveLength(50));
+
+    await userEvent.click(screen.getByRole('button', { name: '2' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({
+      page: 2, sort: null, pageToken: 'default-page-2',
+    })));
+
+    await userEvent.click(screen.getByRole('columnheader', { name: /Срок подачи/ }).querySelector('button')!);
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({
+      page: 1, sort: { key: 'deadline', dir: 'asc' }, pageToken: undefined,
+    })));
+    await userEvent.click(screen.getByRole('button', { name: '2' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({
+      page: 2, sort: { key: 'deadline', dir: 'asc' }, pageToken: 'sorted-page-2',
+    })));
+    spy.mockRestore();
   });
 });
 

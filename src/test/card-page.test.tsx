@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClient } from '@tanstack/react-query';
 import { api, DEFAULT_NOW } from '@/api';
 import { getDetail, saveDetail } from '@/api/mock/store';
 import { STATUS_LABEL } from '@/i18n/ru';
@@ -17,9 +18,9 @@ jest.mock('next/router', () => ({ useRouter: () => mockRouter }));
 const mockNotify = jest.fn();
 jest.mock('@/ui/notification', () => ({ useNotifications: () => ({ showNotification: mockNotify }) }));
 
-const open = (id: string) => {
+const open = (id: string, client?: QueryClient) => {
   mockRouter.query = { id };
-  return renderUi(<CardPage />);
+  return renderUi(<CardPage />, client);
 };
 
 beforeEach(async () => {
@@ -47,6 +48,27 @@ describe('tender card page', () => {
     spy.mockRestore();
     await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
     expect(await screen.findByText('Номер')).toBeInTheDocument();
+  });
+
+  it('keeps a successfully loaded card visible when a refetch fails', async () => {
+    const id = 'tnd-10';
+    const detail = await api.getTender(id, DEFAULT_NOW);
+    const spy = jest.spyOn(api, 'getTender').mockResolvedValueOnce(detail).mockRejectedValue(new Error('offline'));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    open(id, client);
+    expect(await screen.findByText(detail!.listings[0].number)).toBeInTheDocument();
+
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: ['tender', id] });
+    });
+    await waitFor(() =>
+      expect(client.getQueryCache().findAll({ queryKey: ['tender', id] })[0]?.state.error)
+        .toEqual(expect.any(Error)),
+    );
+
+    expect(screen.getByText(detail!.listings[0].number)).toBeInTheDocument();
+    expect(screen.queryByText('Не удалось загрузить заявку')).not.toBeInTheDocument();
+    spy.mockRestore();
   });
 
   it('smoke: header, both halves, tabs, the КП toolbar and the editor render for the default fixtures', async () => {
@@ -166,9 +188,14 @@ describe('tender card page', () => {
       open('tnd-12');
       const input = await statusInput();
       fireEvent.click(screen.getByRole('option', { name: 'Исключена', hidden: true }));
-      await userEvent.click(within(await screen.findByRole('dialog', { name: 'Смена статуса' })).getByRole('button', { name: 'Сохранить' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Смена статуса' });
+      const comment = within(dialog).getByRole('textbox', { name: 'Комментарий' });
+      await userEvent.type(comment, 'не терять этот текст');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
       await waitFor(() => expect(mockNotify).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' })));
       await waitFor(() => expect(input).toHaveValue('Новая'));
+      expect(screen.getByRole('dialog', { name: 'Смена статуса' })).toBeInTheDocument();
+      expect(comment).toHaveValue('не терять этот текст');
       expect((await api.getTender('tnd-12', DEFAULT_NOW))!.comments.filter((c) => c.kind === 'status_change')).toHaveLength(0);
       spy.mockRestore();
     });

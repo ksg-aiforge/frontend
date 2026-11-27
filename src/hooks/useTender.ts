@@ -8,6 +8,7 @@ export function useTender(id: string) {
   return useQuery({
     queryKey: ['tender', id, isMockApi ? now.getTime() : 'live'],
     queryFn: () => api.getTender(id, now),
+    ...(isMockApi ? {} : { retry: false }),
   });
 }
 

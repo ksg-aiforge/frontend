@@ -48,6 +48,7 @@ export const useNotifications = () => {
     cancelTitle,
     onCancel,
     onSubmit,
+    autoClose = 3000,
   }: ShowNotificationArgs) => {
     notifications.show({
       message: withButtons ? (
@@ -91,7 +92,7 @@ export const useNotifications = () => {
       title: withButtons ? null : title,
       icon: iconsByType[type],
       withCloseButton: false,
-      autoClose: 3000,
+      autoClose,
     });
   };
 

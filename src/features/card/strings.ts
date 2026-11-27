@@ -34,6 +34,6 @@ export const cardText = {
     empty: 'Документов нет',
     parsed: 'разобрано',
     replaced: (name: string) => `Выбран: ${name}`,
-    replacedTitle: 'Файл выбран, в демо он не загружается',
+    replacedTitle: 'Файл выбран. Загрузка пока недоступна',
   },
 } as const;

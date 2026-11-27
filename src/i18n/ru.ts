@@ -87,7 +87,7 @@ export const ru = {
       deadlinePlaceholder: 'Выберите дату',
       save: 'Сохранить',
       cancel: 'Отменить',
-      saved: 'Заявка сохранена (демо: в список не добавляется)',
+      saved: 'Заявка не добавлена: функция пока недоступна',
       errors: {
         url: 'Введите ссылку на страницу размещения',
         urlInvalid: 'Ссылка должна начинаться с http:// или https://',
@@ -261,6 +261,7 @@ export const SOURCE_LABEL: Record<Source, string> = {
   sber: 'Сбербанк-АСТ',
   roseltorg: 'Росэлторг',
   fabrikant: 'Фабрикант',
+  b2bcenter: 'B2B-Center',
 };
 
 /** Short names for the narrow «Площадка» column (the full name stays in the tooltip). */

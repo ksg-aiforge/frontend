@@ -39,6 +39,13 @@ describe('list columns', () => {
   it('fits a 1280 px window with the sidebar open (1040 px of content, 2 px of border)', () => {
     expect(LIST_MIN_WIDTH).toBeLessThanOrEqual(1038);
   });
+
+  it('shows the B2B-Center source name', () => {
+    draw([makeTender({
+      listings: [{ source: 'b2bcenter', number: 'B2B-1', url: 'https://example.test/b2bcenter/B2B-1' }],
+    })]);
+    expect(screen.getByText('B2B-Center')).toBeInTheDocument();
+  });
 });
 
 describe('vendors cell', () => {

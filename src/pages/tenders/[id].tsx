@@ -36,7 +36,7 @@ function Loading() {
 function CardView({ id }: { id: string }) {
   const { data, isError, refetch } = useTender(id);
 
-  if (isError) {
+  if (isError && data === undefined) {
     return (
       <Shell header={{}}>
         <div className={roles.state}>

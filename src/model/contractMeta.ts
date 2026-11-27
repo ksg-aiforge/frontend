@@ -39,7 +39,7 @@ function proposalMeta(part: 'system' | 'saved'): Record<string, FieldMeta> {
 /** Keyed by dotted path: `nmc.amountRub`, `items[].name`. */
 export const contractMeta: Record<string, FieldMeta> = {
   id: raw('Внутренний идентификатор записи (бэкенд)', 'Стабильный, один на закупку или на лот; не номер площадки.'),
-  'listings[].source': raw('Площадка-источник', 'Одна из: tektorg, click, bidzaar, rts, mosreg, sber, roseltorg, fabrikant.'),
+  'listings[].source': raw('Площадка-источник', 'Одна из: tektorg, click, bidzaar, rts, mosreg, sber, roseltorg, fabrikant, b2bcenter.'),
   'listings[].number': raw('Исходный номер: TEKTORG `procedures` (номер процедуры), Mosreg номер торгов, Click номер запроса, Сбер Б2Б номер заявки, Bidzaar номер процедуры, РТС номер извещения', 'Вместе с `source` задаёт дубли: одна запись на площадку и номер.'),
   'listings[].url': raw('Прямая ссылка на процедуру на площадке', 'Для РТС через B2B-Center хранится исходная ссылка РТС.'),
   title: raw('Название процедуры: TEKTORG название процедуры, Click `name`, Bidzaar название, Mosreg `tradeName`'),
