@@ -50,7 +50,7 @@ export function useStatusChangeDialog() {
           busy.current.add(id);
           setPending((p) => ({ ...p, [id]: to }));
           mutate
-            .current({ id, status: to, comment: comment.trim(), author: CURRENT_USER })
+            .current({ id, status: to, comment: comment.trim(), author: CURRENT_USER, expectedStatus: from })
             .catch(() => notify.current({ type: 'error', message: s.failed }))
             .finally(() => {
               busy.current.delete(id);

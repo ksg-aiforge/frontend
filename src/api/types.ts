@@ -39,6 +39,8 @@ export type StatusChangeInput = {
   comment?: string;
   /** Author of the feed entry; defaults to the current user. */
   author?: string;
+  /** The status the client saw; a real server answers 409 `status_conflict` when it has moved on. */
+  expectedStatus?: TenderStatus;
 };
 
 export interface TenderApi {

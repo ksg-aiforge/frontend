@@ -17,3 +17,7 @@ pnpm build
 ```
 
 UI strings live in `src/i18n/ru.ts`. Code and comments are in English, UI text in Russian.
+
+## Backend switch (hybrid API)
+
+`NEXT_PUBLIC_API_URL` empty: the whole app runs on the in-browser mock. Set it to the backend origin (for example `https://api.example.com`; `/api/v1` is added): every `TenderApi` method calls the real REST endpoint first and, per method, falls back to the mock on HTTP 501, a network error or a 3 s timeout. Edits that fell back are kept locally (localStorage) as an overlay on top of the server's tenders. Details: `docs/data-contract.md`, section 2.3; code: `src/api/hybrid/`. In development `window.__aiforgeApi.lastFallbacks` lists the recent fallbacks.

@@ -36,7 +36,7 @@ price 110, sum and VAT 128 (fit 999 999 999,99 and its VAT).
    The blue «Изменить» of the screenshot is not reproduced.
 3. «Status cell + comments icon»: that cell is not at the table edge (the actions column follows), so only the delete cell got the extra room.
 4. Entries are kept in insertion order (not sorted by date): fixture comments carry future-dated timestamps relative to the real clock.
-5. The status modal buttons follow Dealmate's `row-reverse` (Сохранить is left of Отменить).
+5. (Superseded by F-1 below: the modal buttons are now «Отменить» left, primary right.)
 6. Editing never checks the author in the API (the mock has no session); the UI hides the links for other authors.
 
 ## Tests
@@ -46,3 +46,19 @@ price 110, sum and VAT 128 (fit 999 999 999,99 and its VAT).
 Next 13 build with Node 18 ok; checked in the browser at 1440x900 and 1280x720.
 
 Ресурсы: сервер и воркеры погашены, viewport сброшен.
+
+## F-1: per-method API fallback (hybrid adapter)
+
+`src/api/hybrid/` (`rest.ts`, `overlay.ts`, `adapter.ts`); `src/api/index.ts` picks it when `NEXT_PUBLIC_API_URL` is set (empty = pure mock, unchanged). Every method calls the
+REST endpoint of ТЗ §4 and on 501, network error or a 3 s timeout runs the same method on the mock; other error statuses are real errors. The mock write rules were extracted to
+`src/api/mock/ops.ts` (pure functions, the mock adapter uses them too). Server tenders get a local overlay (status, feed, saved КП, decision, deleted) in the same localStorage
+records plus `aiforge.api.overlay.v1` (which parts are local); reads merge it over server rows/details, a successful real mutation drops the overlay of what it wrote.
+`StatusChangeInput.expectedStatus` is sent (the dialog passes the status the user saw). `src/api/http/index.ts` (the stub) is deleted. Dev-only `window.__aiforgeApi.lastFallbacks`.
+Contract section 2.3 and a README section added. Tests: `src/api/hybrid/adapter.test.ts` (15, mocked fetch).
+
+**Modal footers.** Dealmate's `selection-add-modal` has «Отменить» left and the green button right (submit first in the DOM with `row-reverse`); its `comment-modal` and `confirmation-modal` are the other way round.
+`comment-modal`, `confirmation-modal` and the inline edit buttons now follow the selection-add-modal; `AddRequestModal` already matched. PORTED.md updated.
+
+**F-1 concerns.** (a) A successful real mutation discards local feed entries the server does not know; mixing sides per tender is best avoided (documented). (b) `archived` is left to the server
+(it depends only on the deadline, which the overlay does not change). (c) `total` of a server page is reduced only by the rows of that page that were deleted locally. (d) A server response that fails the schema is treated as «cannot answer» for reads (mock steps in) but as an error for mutations.
+(e) `listCatalog` has no endpoint and stays on the mock until F-2.

@@ -34,8 +34,8 @@ export function useStatus() {
   const now = useNow();
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: (v: { id: string; status: TenderStatus; comment?: string; author?: string }) =>
-      api.setStatus(v.id, v.status, { comment: v.comment, author: v.author }, now),
+    mutationFn: (v: { id: string; status: TenderStatus; comment?: string; author?: string; expectedStatus?: TenderStatus }) =>
+      api.setStatus(v.id, v.status, { comment: v.comment, author: v.author, expectedStatus: v.expectedStatus }, now),
     onSuccess: (_d, v) => invalidate(v.id),
   });
 }

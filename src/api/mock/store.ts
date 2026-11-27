@@ -88,7 +88,8 @@ function readOverrides(): Record<string, TenderDetail> {
     const out: Record<string, TenderDetail> = {};
     for (const [id, value] of Object.entries(parsed)) {
       const r = TenderDetailSchema.safeParse(upgradeLegacyRecord(value));
-      if (r.success && r.data.id === id && rawById.has(id)) out[id] = r.data;
+      // Ids of server tenders (hybrid mode) are kept too: they are the overlay on top of what the server returns.
+      if (r.success && r.data.id === id) out[id] = r.data;
     }
     return out;
   } catch {
@@ -124,7 +125,7 @@ function compose(raw: RawTender, now: Date): TenderDetail {
 function readDeleted(): Set<string> {
   try {
     const parsed: unknown = JSON.parse(storage()?.getItem(DELETED_KEY) ?? '[]');
-    return new Set(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string' && rawById.has(v)) : []);
+    return new Set(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []);
   } catch {
     return new Set();
   }
@@ -132,6 +133,70 @@ function readDeleted(): Set<string> {
 
 let deleted: Set<string> | null = null;
 const ensureDeleted = () => (deleted ??= readDeleted());
+
+/** The stored record of a tender (a fixture's or a server tender's overlay), if any. */
+export function getStored(id: string): TenderDetail | undefined {
+  return ensure()[id];
+}
+
+/** Forgets the stored record of a tender (the server's answer wins). */
+export function dropStored(id: string): void {
+  const o = ensure();
+  if (!(id in o)) return;
+  delete o[id];
+  try {
+    storage()?.setItem(STORAGE_KEY, JSON.stringify(o));
+  } catch {
+    // see saveDetail
+  }
+}
+
+export function isDeleted(id: string): boolean {
+  return ensureDeleted().has(id);
+}
+
+/** Marks any tender (fixture or server) as deleted locally; false when it already is. */
+export function markDeleted(id: string): boolean {
+  const gone = ensureDeleted();
+  if (gone.has(id)) return false;
+  gone.add(id);
+  try {
+    storage()?.setItem(DELETED_KEY, JSON.stringify([...gone]));
+  } catch {
+    // see saveDetail
+  }
+  dropStored(id);
+  return true;
+}
+
+/** Which parts of a server tender the local overlay overrides (hybrid mode). */
+export type OverlayAspect = 'status' | 'comments' | 'proposal' | 'decision';
+export const ASPECTS_KEY = 'aiforge.api.overlay.v1';
+
+function readAspects(): Record<string, OverlayAspect[]> {
+  try {
+    const parsed: unknown = JSON.parse(storage()?.getItem(ASPECTS_KEY) ?? '{}');
+    return isObject(parsed) ? (parsed as Record<string, OverlayAspect[]>) : {};
+  } catch {
+    return {};
+  }
+}
+
+let aspects: Record<string, OverlayAspect[]> | null = null;
+const ensureAspects = () => (aspects ??= readAspects());
+
+export const getAspects = (id: string): OverlayAspect[] => ensureAspects()[id] ?? [];
+
+export function setAspects(id: string, list: OverlayAspect[]): void {
+  const a = ensureAspects();
+  if (list.length) a[id] = list;
+  else delete a[id];
+  try {
+    storage()?.setItem(ASPECTS_KEY, JSON.stringify(a));
+  } catch {
+    // see saveDetail
+  }
+}
 
 export function allDetails(now: Date): TenderDetail[] {
   const gone = ensureDeleted();
@@ -179,7 +244,9 @@ export function saveDetail(detail: TenderDetail): void {
 export function resetStore(): void {
   persisted = {};
   deleted = new Set();
+  aspects = {};
   try {
+    storage()?.removeItem(ASPECTS_KEY);
     storage()?.removeItem(STORAGE_KEY);
     storage()?.removeItem(DELETED_KEY);
   } catch {
