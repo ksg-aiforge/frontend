@@ -49,6 +49,11 @@ export const Tooltip: FC<TooltipProps> = forwardRef(
         arrowSize={getArrowSizeByPosition(currentPosition)}
         radius={8}
         position={position}
+        // AI-Forge (unification): one appearance in every place: no delay and no fade (the same as CELL_TOOLTIP_PROPS);
+        // a caller may still pass its own.
+        openDelay={0}
+        closeDelay={0}
+        transitionProps={{ duration: 0 }}
         {...rest}
       />
     );
