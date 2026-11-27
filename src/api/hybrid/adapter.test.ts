@@ -352,12 +352,16 @@ describe('hybrid list', () => {
 
   it('passes the query through (repeated values, sort key:dir) and returns the server page as is', async () => {
     const r = await rows();
-    handler = () => list(...r);
+    handler = () => json(200, {
+      items: r.map(toSummary), total: r.length, updatedAt: '2026-12-02T06:00:00Z',
+      sources: [{ source: 'tektorg', ok: true }], nextPageToken: 'next-cursor',
+    });
     const res = await hybridApi.listTenders({
       filters: { text: ' kaspersky ', status: ['new', 'excluded'], source: ['tektorg'], score: [5, 'none'], vendor: ['kaspersky'], deadlineFrom: '2026-12-01', deadlineTo: '2026-12-31', nmcMin: 1000, nmcMax: 9000, includeArchived: true },
       sort: { key: 'offer', dir: 'desc' },
       page: 2,
       pageSize: 50,
+      pageToken: 'current-cursor',
     });
     const u = calls[0].url;
     expect(u.pathname).toBe('/api/v1/tenders');
@@ -366,10 +370,12 @@ describe('hybrid list', () => {
     expect(u.searchParams.get('q')).toBe('kaspersky');
     expect(u.searchParams.get('sort')).toBe('offer:desc');
     expect(u.searchParams.get('includeArchived')).toBe('true');
+    expect(u.searchParams.get('pageToken')).toBe('current-cursor');
     expect([u.searchParams.get('page'), u.searchParams.get('pageSize'), u.searchParams.get('nmcMin'), u.searchParams.get('deadlineTo')]).toEqual(['2', '50', '1000', '2026-12-31']);
     // The server filtered: rows that do not match the filters are not removed here.
     expect(res.items.map((t) => t.id)).toEqual(['srv-a', 'srv-b', 'srv-c']);
     expect(res.total).toBe(3);
+    expect(res.nextPageToken).toBe('next-cursor');
   });
 
   it('merges the overlay over the server rows: status, count and offer are local, deleted rows are gone', async () => {

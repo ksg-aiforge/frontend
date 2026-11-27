@@ -374,6 +374,96 @@ describe('paging', () => {
       expect(screen.queryAllByTestId('score-tag').length).toBeGreaterThan(0);
     });
   });
+
+  it('uses the current page cursor for the next page and keeps export numeric', async () => {
+    const real = await listed({});
+    const items = Array.from({ length: 60 }, (_, i) => ({ ...real.items[i % real.items.length], id: `cursor-${i}` }));
+    const spy = jest.spyOn(api, 'listTenders').mockImplementation(async (request) => ({
+      ...real,
+      items: request.pageSize === 10000
+        ? items
+        : items.slice((request.page - 1) * request.pageSize, request.page * request.pageSize),
+      total: items.length,
+      nextPageToken: request.page === 1 ? 'page-2-token' : undefined,
+    }));
+    renderPage();
+    await waitFor(() => expect(rowsOf()).toHaveLength(50));
+
+    await userEvent.click(screen.getByRole('button', { name: '2' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({
+      page: 2, pageToken: 'page-2-token',
+    })));
+    await waitFor(() => expect(rowsOf()).toHaveLength(10));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Экспорт данных' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({
+      page: 1, pageSize: 10000, pageToken: undefined,
+    })));
+    spy.mockRestore();
+  });
+
+  it('keeps direct jumps numeric', async () => {
+    const real = await listed({});
+    const items = Array.from({ length: 150 }, (_, i) => ({ ...real.items[i % real.items.length], id: `jump-${i}` }));
+    const spy = jest.spyOn(api, 'listTenders').mockImplementation(async (request) => ({
+      ...real,
+      items: items.slice((request.page - 1) * request.pageSize, request.page * request.pageSize),
+      total: items.length,
+      nextPageToken: request.page === 1 ? 'page-2-token' : undefined,
+    }));
+    renderPage();
+    await waitFor(() => expect(rowsOf()).toHaveLength(50));
+
+    await userEvent.click(screen.getByRole('button', { name: '3' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({ page: 3, pageToken: undefined })));
+    spy.mockRestore();
+  });
+
+  it('uses numeric navigation when an older backend omits the cursor', async () => {
+    const real = await listed({});
+    const items = Array.from({ length: 60 }, (_, i) => ({ ...real.items[i % real.items.length], id: `old-${i}` }));
+    const spy = jest.spyOn(api, 'listTenders').mockImplementation(async (request) => ({
+      ...real,
+      items: items.slice((request.page - 1) * request.pageSize, request.page * request.pageSize),
+      total: items.length,
+    }));
+    renderPage();
+    await waitFor(() => expect(rowsOf()).toHaveLength(50));
+
+    await userEvent.click(screen.getByRole('button', { name: '2' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({ page: 2, pageToken: undefined })));
+    spy.mockRestore();
+  });
+
+  it('resets the cursor chain after sorting', async () => {
+    const real = await listed({});
+    const items = Array.from({ length: 100 }, (_, i) => ({ ...real.items[i % real.items.length], id: `sort-${i}` }));
+    const spy = jest.spyOn(api, 'listTenders').mockImplementation(async (request) => ({
+      ...real,
+      items: items.slice((request.page - 1) * request.pageSize, request.page * request.pageSize),
+      total: items.length,
+      nextPageToken: request.page === 1
+        ? request.sort?.key === 'deadline' ? 'sorted-page-2' : 'default-page-2'
+        : undefined,
+    }));
+    renderPage();
+    await waitFor(() => expect(rowsOf()).toHaveLength(50));
+
+    await userEvent.click(screen.getByRole('button', { name: '2' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({
+      page: 2, sort: null, pageToken: 'default-page-2',
+    })));
+
+    await userEvent.click(screen.getByRole('columnheader', { name: /Срок подачи/ }).querySelector('button')!);
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({
+      page: 1, sort: { key: 'deadline', dir: 'asc' }, pageToken: undefined,
+    })));
+    await userEvent.click(screen.getByRole('button', { name: '2' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({
+      page: 2, sort: { key: 'deadline', dir: 'asc' }, pageToken: 'sorted-page-2',
+    })));
+    spy.mockRestore();
+  });
 });
 
 describe('archive, vendor search and sorting on the page', () => {

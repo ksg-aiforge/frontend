@@ -18,6 +18,8 @@ export type ListQuery = {
   /** 1-based. */
   page: number;
   pageSize: number;
+  /** Opaque cursor for a sequential page; when present the server prefers it to `page`. */
+  pageToken?: string;
   /** Clock for urgency, urgency and queue order; defaults to DEFAULT_NOW. */
   now?: Date;
 };
@@ -31,6 +33,8 @@ export type ListResult = {
   /** When the data was last refreshed (ISO 8601, any offset). */
   updatedAt: string;
   sources: SourceStatus[];
+  /** Opaque cursor for the immediately following page; absent on the last page or an older server. */
+  nextPageToken?: string;
 };
 
 /** What the client sends with a status change; the backend writes the `status_change` feed entry from it. */

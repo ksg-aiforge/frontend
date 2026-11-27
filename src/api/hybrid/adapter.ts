@@ -50,6 +50,7 @@ const ListResultSchema = z.object({
   total: z.number().int().nonnegative(),
   updatedAt: z.string(),
   sources: z.array(z.object({ source: SourceSchema, ok: z.boolean(), error: z.string().optional() })),
+  nextPageToken: z.string().optional(),
 });
 
 /** Normalizes a malformed server answer to the same boundary error as invalid JSON. */
@@ -99,6 +100,7 @@ function listQuery(q: ListQuery): Query {
     sort: q.sort ? `${q.sort.key}:${q.sort.dir}` : undefined,
     page: q.page,
     pageSize: q.pageSize,
+    pageToken: q.pageToken,
   };
 }
 

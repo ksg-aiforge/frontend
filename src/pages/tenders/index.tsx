@@ -83,8 +83,21 @@ export function TendersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, router.query.reset]);
 
-  const query = { filters, sort, page, pageSize: PAGE_SIZE };
+  const tokenScope = useMemo(() => JSON.stringify({ filters, sort, pageSize: PAGE_SIZE }), [filters, sort]);
+  const pageTokens = useRef<{ scope: string; byPage: Map<number, string> }>({ scope: tokenScope, byPage: new Map() });
+  if (pageTokens.current.scope !== tokenScope) {
+    pageTokens.current = { scope: tokenScope, byPage: new Map() };
+  }
+  const query = { filters, sort, page, pageSize: PAGE_SIZE, pageToken: pageTokens.current.byPage.get(page) };
   const { data, isError, refetch } = useTenders(query, hydrated);
+
+  const changePage = useCallback((nextPage: number) => {
+    if (nextPage === page + 1) {
+      if (data?.nextPageToken) pageTokens.current.byPage.set(nextPage, data.nextPageToken);
+      else pageTokens.current.byPage.delete(nextPage);
+    }
+    setState((st) => ({ ...st, page: nextPage }));
+  }, [data?.nextPageToken, page]);
 
   const onSort = useCallback((columnId: string) => {
     const key = SORT_KEY_BY_COLUMN[columnId];
@@ -167,7 +180,7 @@ export function TendersPage() {
   const exportAll = async () => {
     setExporting(true);
     try {
-      const all = await api.listTenders({ ...query, page: 1, pageSize: EXPORT_PAGE_SIZE, now });
+      const all = await api.listTenders({ ...query, page: 1, pageSize: EXPORT_PAGE_SIZE, pageToken: undefined, now });
       await exportTendersXlsx<TenderSummary>(
         all.items,
         LIST_COLUMNS.map((c) => ({ header: c.header, text: c.text, width: c.id === 'title' ? 48 : c.id === 'customer' ? 30 : 18 })),
@@ -248,7 +261,7 @@ export function TendersPage() {
       )}
       {pages > 1 && (
         <div className={classes.pagination}>
-          <Pagination total={pages} value={page} onChange={(p) => setState((st) => ({ ...st, page: p }))} />
+          <Pagination total={pages} value={page} onChange={changePage} />
         </div>
       )}
       {(commentsOpenId ?? commentsLastId) && (
