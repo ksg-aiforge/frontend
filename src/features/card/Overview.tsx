@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { IconCheck, IconQuestionMark, IconX } from '@tabler/icons-react';
 import { VisuallyHidden } from '@mantine/core';
+import cx from 'clsx';
 import { formatMsk, formatRub, NO_NMC } from '@/domain/format';
 import { deadlineLeft } from '@/features/list/DeadlineCell';
 import { scoreText, toneOf } from '@/features/list/ScoreTag';
@@ -40,7 +41,7 @@ function Criteria({ testId, rows }: { testId: string; rows: Criterion[] }) {
         return (
           <li key={r.code} className={classes.criterion}>
             <span className={classes.mark} data-testid={testId} data-verdict={r.verdict} aria-hidden="true">
-              <Icon size={16} stroke={2} />
+              <Icon size={16} stroke={1.8} />
             </span>
             <VisuallyHidden>{ru.card.analysis.verdict[r.verdict]}</VisuallyHidden>
             <span className={classes.criterionText}>
@@ -66,7 +67,7 @@ function Field({ label, children, testId }: { label: string; children: React.Rea
 }
 
 const Caption = ({ children, tone }: { children: React.ReactNode; tone?: string }) => (
-  <span className={classes.caption} data-tone={tone}>
+  <span className={cx(classes.caption, tone && cellClasses.dateDay)} data-tone={tone}>
     {children}
   </span>
 );
@@ -172,7 +173,7 @@ export function AnalysisBlock({ tender: t }: { tender: TenderDetail }) {
     <section className={classes.block} data-testid="analysis-block" aria-label={a.title}>
       <div className={classes.analysisHead}>
         <h2 className={classes.title}>{a.title}</h2>
-        <Tooltip label={t.scoreExplanation} disabled={!t.scoreExplanation} multiline maw={320} withArrow>
+        <Tooltip {...CELL_TOOLTIP_PROPS} position="bottom-start" label={t.scoreExplanation} disabled={!t.scoreExplanation}>
           <span
             className={t.score === null ? classes.scoreNone : cellClasses.priority}
             data-priority={t.score === null ? undefined : toneOf(t.score)}
@@ -190,7 +191,7 @@ export function AnalysisBlock({ tender: t }: { tender: TenderDetail }) {
           rows={t.admission.conditions.map((c) => ({ ...c, label: ADMISSION_CONDITION_LABEL[c.code] }))}
         />
       </ul>
-      <Tooltip label={hint} disabled={!hint} multiline maw={360} withArrow styles={{ tooltip: { whiteSpace: 'pre-line' } }}>
+      <Tooltip {...CELL_TOOLTIP_PROPS} label={hint} disabled={!hint} styles={{ tooltip: { whiteSpace: 'pre-line' } }}>
         <p className={classes.summary} data-testid="summary" tabIndex={hint ? 0 : undefined}>
           {a.summary}: {summary}
         </p>
