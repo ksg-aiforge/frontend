@@ -132,7 +132,7 @@
           "name": "Kaspersky Endpoint Security для бизнеса Стандартный",
           "qty": 80,
           "priceRub": 3290,
-          "vatRate": 0
+          "vatRate": 22
         }
       ],
       "payment": "postpay",

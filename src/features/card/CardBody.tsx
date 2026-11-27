@@ -1,6 +1,8 @@
+import type React from 'react';
 import { Tabs } from '@/ui/tabs';
 import { CommentThread } from '@/features/comments/CommentThread';
 import { useComments } from '@/features/comments/useComments';
+import { LEFT_MIN, panelHardMin, panelPreferred } from '@/features/proposal/layout';
 import { ProposalEditor } from '@/features/proposal/ProposalEditor';
 import { ProposalToolbar } from '@/features/proposal/ProposalToolbar';
 import { useProposalDraft } from '@/features/proposal/useProposalDraft';
@@ -9,6 +11,12 @@ import { DocumentsPanel } from './DocumentsPanel';
 import { Overview } from './Overview';
 import { cardText } from './strings';
 import classes from './card.module.css';
+
+const splitVars = {
+  '--kp-hard': `${panelHardMin()}px`,
+  '--kp-pref': `${panelPreferred()}px`,
+  '--left-min': `${LEFT_MIN}px`,
+} as React.CSSProperties;
 
 const panelStyle = { paddingTop: 0, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } as const;
 
@@ -20,7 +28,7 @@ export function CardBody({ tender }: { tender: TenderDetail }) {
   const t = cardText.tabs;
 
   return (
-    <div className={classes.split}>
+    <div className={classes.split} style={splitVars}>
       <Tabs defaultValue="overview" keepMounted={false} className={classes.left} data-testid="card-left">
         <div className={classes.strip}>
           <Tabs.List>

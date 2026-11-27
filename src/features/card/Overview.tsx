@@ -1,15 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Tooltip, VisuallyHidden } from '@mantine/core';
-import { DeadlineCell } from '@/features/list/DeadlineCell';
-import { NmcCell } from '@/features/list/NmcCell';
-import { formatRub } from '@/domain/format';
+import { IconCheck, IconQuestionMark, IconX } from '@tabler/icons-react';
+import { VisuallyHidden } from '@mantine/core';
+import { formatMsk, formatRub, NO_NMC } from '@/domain/format';
+import { deadlineLeft } from '@/features/list/DeadlineCell';
 import { scoreText, toneOf } from '@/features/list/ScoreTag';
 import cellClasses from '@/ui/table/cell.module.css';
-import { isHttpUrl } from '@/domain/url';
+import { Tooltip } from '@/ui/tooltip';
 import { useNow } from '@/hooks/useNow';
 import {
   ADMISSION_CONDITION_LABEL,
-  ADMISSION_LABEL,
   CONTRACT_FORMAT_LABEL,
   PAYMENT_KIND_LABEL,
   RECOMMENDATION_LABEL,
@@ -19,116 +18,146 @@ import {
   VENDOR_LABEL,
 } from '@/i18n/ru';
 import type { TenderDetail } from '@/model/tender';
-import { DecisionControls } from './DecisionControls';
 import { cardText } from './strings';
 import classes from './card.module.css';
 
-const MARK = { yes: '✓', no: '✗', unknown: '?' } as const;
-type Verdict = keyof typeof MARK;
+const VERDICT_ICON = { yes: IconCheck, no: IconX, unknown: IconQuestionMark } as const;
+type Verdict = keyof typeof VERDICT_ICON;
 
-function Verdicts({
-  testId,
-  rows,
-}: {
-  testId: string;
-  rows: { code: string; label: string; verdict: Verdict; note?: string }[];
-}) {
+type Criterion = { code: string; label: string; verdict: Verdict; note?: string };
+
+/**
+ * One list of criteria: an icon (match / mismatch / unknown), the short label and, only when the criterion is not
+ * matched, the reason as a lighter extra line; a long reason is in the tooltip.
+ */
+function Criteria({ testId, rows }: { testId: string; rows: Criterion[] }) {
   return (
-    <ul className={classes.verdicts}>
-      {rows.map((r) => (
-        <Tooltip key={r.code} label={r.note} disabled={!r.note} multiline maw={320} withArrow>
-          <li className={classes.verdict} tabIndex={r.note ? 0 : undefined}>
-            <span className={classes.mark} data-testid={testId} data-verdict={r.verdict} aria-hidden="true">
-              {MARK[r.verdict]}
-            </span>
-            <VisuallyHidden>{ru.card.analysis.verdict[r.verdict]}</VisuallyHidden>
-            <span className={classes.verdictLabel}>{r.label}</span>
-          </li>
-        </Tooltip>
-      ))}
-    </ul>
+    <>
+      {rows.map((r) => {
+        const Icon = VERDICT_ICON[r.verdict];
+        const note = r.verdict !== 'yes' ? r.note : undefined;
+        return (
+          <Tooltip key={r.code} label={note} disabled={!note} multiline maw={320} withArrow>
+            <li className={classes.criterion} tabIndex={note ? 0 : undefined}>
+              <span className={classes.mark} data-testid={testId} data-verdict={r.verdict} aria-hidden="true">
+                <Icon size={16} stroke={2} />
+              </span>
+              <VisuallyHidden>{ru.card.analysis.verdict[r.verdict]}</VisuallyHidden>
+              <span className={classes.criterionText}>
+                <span>{r.label}</span>
+                {note && <span className={classes.caption}>{note}</span>}
+              </span>
+            </li>
+          </Tooltip>
+        );
+      })}
+    </>
   );
 }
 
-function Fact({ label, children, full }: { label: string; children: React.ReactNode; full?: boolean }) {
+/** One field per row: an emphasised small label, the value in regular text, extra lines in the lighter caption style. */
+function Field({ label, children, testId }: { label: string; children: React.ReactNode; testId?: string }) {
   return (
-    <div className={classes.fact} data-full={full || undefined}>
-      <dt>{label}</dt>
-      <dd>{children}</dd>
+    <div className={classes.field} data-testid={testId}>
+      <dt className={classes.label}>{label}</dt>
+      <dd className={classes.value}>{children}</dd>
     </div>
   );
 }
 
+const Caption = ({ children, tone }: { children: React.ReactNode; tone?: string }) => (
+  <span className={classes.caption} data-tone={tone}>
+    {children}
+  </span>
+);
+
 const days = (n: number | null) => (n === null ? cardText.info.none : cardText.info.days(n));
 
-/** Left block: everything known about the tender. Sub-title is the procurement title. */
+/** «НМЦ» for the key block: the amount, or a dash when there is none; the nuance goes to its own caption line. */
+function nmcView(t: TenderDetail) {
+  const i = cardText.info;
+  const known = t.nmc.state !== 'absent' && t.nmc.amountRub !== null && t.nmc.amountRub > 0;
+  if (!known) return { value: i.none, note: NO_NMC };
+  const note = [t.nmc.state === 'unverified' ? i.nmcUnverified : '', i.nmcVat[t.nmc.vat]].filter(Boolean).join('; ');
+  return { value: formatRub(t.nmc.amountRub, 'known'), note };
+}
+
+/** Left block: everything known about the tender. The block heading is the procurement title. */
 export function InfoBlock({ tender: t }: { tender: TenderDetail }) {
   const now = useNow();
   const i = cardText.info;
-  const payment = [
-    PAYMENT_KIND_LABEL[t.payment.kind],
-    t.payment.days !== null && i.paymentDays(t.payment.days),
-  ]
+  const nmc = nmcView(t);
+  const left = deadlineLeft(t.deadlineAt, now);
+  const payment = [PAYMENT_KIND_LABEL[t.payment.kind], t.payment.days !== null && i.paymentDays(t.payment.days)]
     .filter(Boolean)
     .join(', ');
+  const vendors = t.vendors.map((v) => VENDOR_LABEL[v]).join(', ');
+  const paymentNote = t.payment.basis ?? t.paymentTerms ?? undefined;
   return (
-    <section className={classes.block} data-testid="info-block" aria-label={t.title}>
-      <h2 className={classes.subTitle} title={t.title}>
+    <section className={classes.block} data-testid="info-block" aria-label={i.title}>
+      <h2 className={classes.title} title={t.title}>
         {t.title}
       </h2>
+      <div className={classes.key}>
+        <div data-testid="nmc-key">
+          <div className={classes.keyValue}>{nmc.value}</div>
+          {nmc.note && <Caption>{nmc.note}</Caption>}
+        </div>
+        <div className={classes.keyVendor}>{vendors || i.none}</div>
+      </div>
       <dl className={classes.facts}>
-        <Fact label={i.customer} full>
+        <Field label={i.customer}>
           {t.customer.name}
-          {t.customer.region ? <span className={classes.note}> · {t.customer.region}</span> : null}
-        </Fact>
-        <Fact label={i.nmc}>
-          <NmcCell nmc={t.nmc} />
-        </Fact>
-        <Fact label={i.deadline}>
-          <DeadlineCell deadlineAt={t.deadlineAt} verified={t.deadlineTzVerified} mayExtend={t.mayExtend} now={now} />
-        </Fact>
-        <Fact label={i.payment}>
-          <span title={t.payment.basis ?? t.paymentTerms ?? undefined}>{payment}</span>
-        </Fact>
-        <Fact label={i.delivery}>{days(t.requiredDeliveryDays)}</Fact>
-        <Fact label={i.contract}>{CONTRACT_FORMAT_LABEL[t.contractFormat]}</Fact>
-        <Fact label={i.vendors}>{t.vendors.map((v) => VENDOR_LABEL[v]).join(', ') || i.none}</Fact>
-        <Fact label={i.listings} full>
-          <span className={classes.inline}>
-            {t.listings.map((l) => {
-              const label = `${SOURCE_LABEL[l.source]} ${l.number}`;
-              return isHttpUrl(l.url) ? (
-                <a key={`${l.source}-${l.number}`} href={l.url} target="_blank" rel="noopener noreferrer">
-                  {label}
-                </a>
-              ) : (
-                <span key={`${l.source}-${l.number}`}>{label}</span>
-              );
-            })}
+          {t.customer.region && <Caption>{t.customer.region}</Caption>}
+        </Field>
+        <Field label={i.deadline}>
+          <span data-testid="deadline-cell" data-urgency={left.level}>
+            {formatMsk(t.deadlineAt, t.deadlineTzVerified)}
           </span>
-        </Fact>
-        <Fact label={`${i.items} (${t.items.length})`} full>
+          <Caption tone={left.tone}>{left.text}</Caption>
+          {t.mayExtend && <Caption>{i.mayExtend}</Caption>}
+        </Field>
+        <Field label={i.delivery}>{days(t.requiredDeliveryDays)}</Field>
+        <Field label={i.payment}>
+          <Tooltip label={paymentNote} disabled={!paymentNote} multiline maw={320} withArrow>
+            <span>{payment}</span>
+          </Tooltip>
+        </Field>
+        <Field label={i.contract}>{CONTRACT_FORMAT_LABEL[t.contractFormat]}</Field>
+        <Field label={i.listings}>
+          {t.listings.map((l) => (
+            <span key={`${l.source}-${l.number}`} className={classes.line}>
+              {SOURCE_LABEL[l.source]} {l.number}
+            </span>
+          ))}
+        </Field>
+        <Field label={i.itemsCount}>{t.items.length}</Field>
+        <Field label={i.subject}>
           <ul className={classes.items} data-testid="items-scroll" tabIndex={0}>
             {t.items.map((it, k) => (
-              <li key={k}>
-                {it.name} <span className={classes.note}>— {it.qty} {it.unit}</span>
-              </li>
+              <li key={k}>{`${it.name}, ${it.qty} ${it.unit}`}</li>
             ))}
           </ul>
-        </Fact>
+        </Field>
       </dl>
     </section>
   );
 }
 
-/** Right block: «Анализ» with the score digit, verdicts, risks, recommendation, decision, matched items. */
+/**
+ * Right block: «Анализ» with the score digit beside the title, one list of criteria (priority conditions and the
+ * four admission conditions) and one «Итог» line: the score and the recommendation.
+ */
 export function AnalysisBlock({ tender: t }: { tender: TenderDetail }) {
   const a = cardText.analysis;
-  const matched = t.items.filter((it) => it.catalogMatch);
+  const summary = [t.score === null ? '' : a.scoreOf(t.score), RECOMMENDATION_LABEL[t.recommendation]]
+    .filter(Boolean)
+    .join(', ');
+  const hint = [t.admission.reason, t.scoreExplanation].filter(Boolean).join('\n');
   return (
     <section className={classes.block} data-testid="analysis-block" aria-label={a.title}>
       <div className={classes.analysisHead}>
-        <h2 className={classes.subTitle}>{a.title}</h2>
+        <h2 className={classes.title}>{a.title}</h2>
         <Tooltip label={t.scoreExplanation} disabled={!t.scoreExplanation} multiline maw={320} withArrow>
           <span
             className={t.score === null ? classes.scoreNone : cellClasses.priority}
@@ -140,50 +169,23 @@ export function AnalysisBlock({ tender: t }: { tender: TenderDetail }) {
           </span>
         </Tooltip>
       </div>
-      <Verdicts testId="score-mark" rows={t.scoreConditions.map((c) => ({ ...c, label: SCORE_CONDITION_LABEL[c.code] }))} />
-      <Tooltip label={t.admission.reason} disabled={!t.admission.reason} multiline maw={360} withArrow>
-        <h3 className={classes.admission} tabIndex={t.admission.reason ? 0 : undefined}>
-          <span className={classes.note}>{a.admission}: </span>
-          {ADMISSION_LABEL[t.admission.state]}
-          {t.admission.reason && <span className={classes.note}> — {t.admission.reason}</span>}
-        </h3>
-      </Tooltip>
-      <Verdicts
-        testId="admission-mark"
-        rows={t.admission.conditions.map((c) => ({ ...c, label: ADMISSION_CONDITION_LABEL[c.code] }))}
-      />
-      <p className={classes.line} title={t.risks.join('; ')}>
-        <span className={classes.note}>{a.recommendation}: </span>
-        {RECOMMENDATION_LABEL[t.recommendation]}
-        {t.risks.length > 0 && (
-          <>
-            <span className={classes.note}> · {a.risks}: </span>
-            {t.risks.join('; ')}
-          </>
-        )}
-      </p>
-      <DecisionControls tender={t} />
-      <Tooltip
-        disabled={matched.length === 0}
-        multiline
-        maw={420}
-        withArrow
-        events={{ hover: true, focus: true, touch: true }}
-        label={
-          <ul className={classes.tipList} data-testid="matched-items">
-            {matched.map((it, k) => (
-              <li key={k}>
-                {it.catalogMatch!.sku} · {it.catalogMatch!.name} · {formatRub(it.catalogMatch!.priceRub, 'known')}
-              </li>
-            ))}
-          </ul>
-        }
-      >
-        <p className={classes.line} tabIndex={matched.length ? 0 : undefined} data-testid="matched-line">
-          <span className={classes.note}>{a.matched}: </span>
-          {matched.length === 0 ? a.noMatched : a.matchedCount(matched.length)}
+      <ul className={classes.criteria}>
+        <Criteria testId="score-mark" rows={t.scoreConditions.map((c) => ({ ...c, label: SCORE_CONDITION_LABEL[c.code] }))} />
+        <Criteria
+          testId="admission-mark"
+          rows={t.admission.conditions.map((c) => ({ ...c, label: ADMISSION_CONDITION_LABEL[c.code] }))}
+        />
+      </ul>
+      <Tooltip label={hint} disabled={!hint} multiline maw={360} withArrow styles={{ tooltip: { whiteSpace: 'pre-line' } }}>
+        <p className={classes.summary} data-testid="summary" tabIndex={hint ? 0 : undefined}>
+          {a.summary}: {summary}
         </p>
       </Tooltip>
+      {t.risks.length > 0 && (
+        <p className={classes.caption} data-testid="risks">
+          {a.risks}: {t.risks.join('; ')}
+        </p>
+      )}
     </section>
   );
 }
