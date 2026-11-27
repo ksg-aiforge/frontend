@@ -1,7 +1,7 @@
 /* Generates docs/contract/* and the generated blocks of docs/data-contract.md. Run: pnpm contract */
 import { mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync } from 'fs';
 import { join } from 'path';
-import rawFixtures from '../src/fixtures/tenders.json';
+import { FIXTURES } from '../src/fixtures/load';
 import { mockApi } from '../src/api/mock/adapter';
 import { DEFAULT_NOW } from '../src/api/clock';
 import { buildDetailSchema, buildListSchema, contractMeta, schemaPaths } from '../src/model/contractMeta';
@@ -48,7 +48,7 @@ async function main() {
   if (!sample.includes(offered)) sample[sample.length - 1] = offered;
   writeFileSync(join(fixturesDir, 'list-response.json'), json({ ...list, items: sample, total: list.total }));
 
-  const raws = rawFixtures as unknown as { id: string; _synthetic?: string[] }[];
+  const raws = FIXTURES.items as unknown as { id: string; _synthetic?: string[] }[];
   const loaded = await Promise.all(list.items.map((t) => mockApi.getTender(t.id, DEFAULT_NOW)));
   const details = loaded.filter((d): d is NonNullable<typeof d> => d !== null);
   const choose = (name: string, pred: (d: (typeof details)[number]) => boolean) => {

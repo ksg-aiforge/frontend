@@ -80,7 +80,15 @@ export type RawTender = Pick<
   files?: FileRef[];
   comments?: FeedEntry[];
   quoteDraft?: RawQuoteDraft;
+  /**
+   * Admission saved by the backend (ТЗ, appendix В). When present the mock shows it as it is and does not recompute it
+   * from the raw fields; status and score derive from it and the five score facts. Absent: computed (older fixtures).
+   */
+  admission?: RawAdmission;
 };
+
+/** The admission of the model, plus the backend's `evaluationState` (`pending`: the analysis is still running). */
+export type RawAdmission = Admission & { evaluationState?: string };
 
 const tri = (v: boolean | null, yesWhen: boolean): Verdict =>
   v === null ? 'unknown' : v === yesWhen ? 'yes' : 'no';
@@ -316,7 +324,8 @@ function risksOf(raw: RawTender, t: Pick<Tender, 'nmc' | 'admission'>, sc: Score
  * Mock only: the status the system sets. A tender the robot excluded and nobody has worked on starts as `excluded`;
  * one still being analysed stays `processing` and carries no admission result or score yet.
  */
-function statusOf(raw: RawTender, admission: Admission): Tender['status'] {
+function statusOf(raw: RawTender, admission: Admission, pending = false): Tender['status'] {
+  if (raw.status === 'new' && pending) return 'processing';
   if (raw.status === 'new' && admission.state === 'excluded') return 'excluded';
   return raw.status;
 }
@@ -324,16 +333,20 @@ function statusOf(raw: RawTender, admission: Admission): Tender['status'] {
 /** Mock only: derives admission, score, advice and risks from raw facts. */
 export function enrichMock(raw: RawTender, now: Date): Tender {
   const nmc = normalizeNmc(raw.nmc);
-  const admission: Admission =
-    raw.status === 'processing'
+  // A saved backend verdict wins as it is; the evaluationState is not part of the model's admission.
+  const saved = raw.admission;
+  const pending = saved?.evaluationState === 'pending';
+  const admission: Admission = saved
+    ? { state: saved.state, reason: saved.reason, conditions: saved.conditions }
+    : raw.status === 'processing'
       ? { state: 'review', reason: 'Анализ ещё выполняется', conditions: admissionOf(raw, nmc, now).conditions }
       : admissionOf(raw, nmc, now);
   const scoreConditions = scoreConditionsOf(raw, now);
   const score =
-    admission.state === 'admitted'
+    admission.state === 'admitted' && !pending && raw.status !== 'processing'
       ? (scoreConditions.filter((c) => c.verdict === 'yes').length as 0 | 1 | 2 | 3 | 4 | 5)
       : null;
-  const status = statusOf(raw, admission);
+  const status = statusOf(raw, admission, pending);
   const recommendation: Tender['recommendation'] =
     admission.state === 'excluded'
       ? 'skip'

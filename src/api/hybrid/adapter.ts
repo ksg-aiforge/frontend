@@ -12,7 +12,7 @@ import {
   type TenderStatus,
 } from '@/model/tender';
 import { z } from 'zod';
-import { DEFAULT_NOW } from '../clock';
+import { DEFAULT_NOW, observeServerNowOf } from '../clock';
 import { markDeleted } from '../mock/store';
 import { mockApi } from '../mock/adapter';
 import {
@@ -112,6 +112,7 @@ async function applyLocally(id: string, now: Date, op: (d: TenderDetail) => Tend
 /** A server detail after a successful mutation: the parts that mutation wrote lose their overlay, the rest stays on top. */
 function afterServer(id: string, json: unknown, drop: Parameters<typeof dropOverlay>[1]): TenderDetail {
   const server = TenderDetailSchema.parse(json);
+  observeServerNowOf(json);
   dropOverlay(id, drop);
   return overlayDetail(server);
 }
@@ -127,7 +128,9 @@ export const hybridApi: TenderApi = {
     viaServer<ListResult>(
       'listTenders',
       async () => {
-        const r = parseRead(ListResultSchema, await call('GET', '/tenders', { query: listQuery(q) }));
+        const json = await call('GET', '/tenders', { query: listQuery(q) });
+        const r = parseRead(ListResultSchema, json);
+        observeServerNowOf(json);
         // Only overlay-only changes touch the page: tenders deleted here disappear, the others get their local status, count and offer.
         const kept = r.items.filter((t) => !isDeleted(t.id));
         return { ...r, items: kept.map(overlaySummary), total: Math.max(0, r.total - (r.items.length - kept.length)) };
@@ -141,7 +144,10 @@ export const hybridApi: TenderApi = {
       async () => {
         if (isDeleted(id)) return null;
         try {
-          return overlayDetail(parseRead(TenderDetailSchema, await call('GET', path(id))));
+          const json = await call('GET', path(id));
+          const detail = parseRead(TenderDetailSchema, json);
+          observeServerNowOf(json);
+          return overlayDetail(detail);
         } catch (e) {
           if (e instanceof ApiError && e.status === 404) return null;
           throw e;

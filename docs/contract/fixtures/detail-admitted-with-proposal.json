@@ -149,10 +149,10 @@
       "text": "КП загрузила, жду подтверждения цены от Kaspersky по спецпредложению."
     },
     {
-      "id": "c-mwyvsoj1-0",
+      "id": "c-mwz07p5t-0",
       "kind": "status_change",
       "authorName": "Система",
-      "createdAt": "2026-11-27T11:11:41.101Z",
+      "createdAt": "2026-12-02T06:00:00.053Z",
       "text": "",
       "fromStatus": "new",
       "toStatus": "quote_ready"

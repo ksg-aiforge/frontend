@@ -8,6 +8,9 @@ COPY package.json pnpm-lock.yaml ./
 COPY scripts/stubs ./scripts/stubs
 RUN pnpm install --frozen-lockfile
 COPY . .
+# Inlined into the client bundle by `next build`; empty = pure mock.
+ARG NEXT_PUBLIC_API_URL=""
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 RUN pnpm build
 
 FROM mirror.gcr.io/library/node:18-slim
