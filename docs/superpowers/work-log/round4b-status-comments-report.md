@@ -62,3 +62,9 @@ Contract section 2.3 and a README section added. Tests: `src/api/hybrid/adapter.
 **F-1 concerns.** (a) A successful real mutation discards local feed entries the server does not know; mixing sides per tender is best avoided (documented). (b) `archived` is left to the server
 (it depends only on the deadline, which the overlay does not change). (c) `total` of a server page is reduced only by the rows of that page that were deleted locally. (d) A server response that fails the schema is treated as «cannot answer» for reads (mock steps in) but as an error for mutations.
 (e) `listCatalog` has no endpoint and stays on the mock until F-2.
+
+## Review fixes (F1-F13)
+
+See `round4-review.md`, section «Fixes». Browser check on the built app (Node 18): at 1280x720 the КП half is 748 px wide, ends at the window edge, the delete button is 14 px inside it (left half 292 px);
+at 1440x900 left 400 / right 800. The status dialog shows «Отменить» left and «Сохранить» right. list-page 51/51, card-page 23/23 (run alone), other suites 382 green, tsc clean.
+Ресурсы: сервер и воркеры погашены, viewport сброшен.
