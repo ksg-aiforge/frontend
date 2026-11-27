@@ -25,7 +25,7 @@ import {
 } from '../mock/ops';
 import type { ListQuery, ListResult, StatusChangeInput, TenderApi } from '../types';
 import { dropOverlay, isDeleted, overlayDetail, overlaySummary, saveLocal } from './overlay';
-import { ApiError, call, FallbackSignal, MutationUncertainError, type Query } from './rest';
+import { ApiError, call, FallbackSignal, MutationUncertainError, MutationUnconfirmedError, type Query } from './rest';
 
 /** Why and when a method went to the mock; shown as `window.__aiforgeApi.lastFallbacks` in development only. */
 export type FallbackNote = { method: string; reason: string; at: string };
@@ -136,10 +136,19 @@ async function verifyServerDetail(id: string): Promise<TenderDetail | null> {
   }
 }
 
-async function verifyUncertainMutation(id: string, error: MutationUncertainError): Promise<TenderDetail> {
+async function verifyUncertainMutation(
+  id: string,
+  error: MutationUncertainError,
+  confirms: (detail: TenderDetail) => boolean,
+): Promise<TenderDetail> {
   const detail = await verifyServerDetail(id);
-  if (detail) return detail;
-  throw error;
+  if (detail && confirms(detail)) return detail;
+  throw new MutationUnconfirmedError();
+}
+
+function sameProposal(saved: TenderDetail['proposal']['saved'], draft: ProposalDraft): boolean {
+  return saved !== null && JSON.stringify(saved.rows) === JSON.stringify(draft.rows) && saved.payment === draft.payment &&
+    saved.deliveryDate === draft.deliveryDate && saved.validUntil === draft.validUntil;
 }
 
 /**
@@ -186,7 +195,7 @@ export const hybridApi: TenderApi = {
       'setDecision',
       async () => afterServer(id, await call('POST', `${path(id)}/decision`, { body: { value, reason }, mutation: true }), ['decision', 'status', 'comments']),
       () => applyLocally(id, now, (d) => applySetDecision(d, value, reason, now)),
-      (error) => verifyUncertainMutation(id, error),
+      (error) => verifyUncertainMutation(id, error, (detail) => detail.decision?.value === value && detail.decision.reason === reason),
     ),
 
   setStatus: (id: string, s: TenderStatus, input: StatusChangeInput = {}, now = DEFAULT_NOW) =>
@@ -199,7 +208,7 @@ export const hybridApi: TenderApi = {
           ['status', 'comments'],
         ),
       () => applyLocally(id, now, (d) => applySetStatus(d, s, input, now)),
-      (error) => verifyUncertainMutation(id, error),
+      (error) => verifyUncertainMutation(id, error, (detail) => detail.status === s),
     ),
 
   addComment: (id: string, text: string, author: string, now = DEFAULT_NOW) =>
@@ -208,7 +217,7 @@ export const hybridApi: TenderApi = {
       // The author travels in X-User-Name; a name in the body would be ignored by the server.
       async () => afterServer(id, await call('POST', `${path(id)}/comments`, { body: { text }, mutation: true }), ['comments']),
       () => applyLocally(id, now, (d) => applyAddComment(d, text, author, now)),
-      (error) => verifyUncertainMutation(id, error),
+      (error) => verifyUncertainMutation(id, error, (detail) => detail.comments.some((comment) => comment.text === text)),
     ),
 
   updateComment: (id: string, commentId: string, text: string, now = DEFAULT_NOW) =>
@@ -216,7 +225,7 @@ export const hybridApi: TenderApi = {
       'updateComment',
       async () => afterServer(id, await call('PATCH', `${path(id)}/comments/${encodeURIComponent(commentId)}`, { body: { text }, mutation: true }), ['comments']),
       () => applyLocally(id, now, (d) => applyUpdateComment(d, commentId, text, now)),
-      (error) => verifyUncertainMutation(id, error),
+      (error) => verifyUncertainMutation(id, error, (detail) => detail.comments.some((comment) => comment.id === commentId && comment.text === text)),
     ),
 
   deleteComment: (id: string, commentId: string, now = DEFAULT_NOW) =>
@@ -224,7 +233,7 @@ export const hybridApi: TenderApi = {
       'deleteComment',
       async () => afterServer(id, await call('DELETE', `${path(id)}/comments/${encodeURIComponent(commentId)}`, { mutation: true }), ['comments']),
       () => applyLocally(id, now, (d) => applyDeleteComment(d, commentId)),
-      (error) => verifyUncertainMutation(id, error),
+      (error) => verifyUncertainMutation(id, error, (detail) => !detail.comments.some((comment) => comment.id === commentId)),
     ),
 
   // The feed and the КП come inside TenderDetail (ТЗ: no separate reads), so these two read the merged detail.
@@ -250,7 +259,7 @@ export const hybridApi: TenderApi = {
         return proposal;
       },
       async () => (await applyLocally(id, now, (d) => applySaveProposal(d, draft, now))).proposal,
-      async (error) => (await verifyUncertainMutation(id, error)).proposal,
+      async (error) => (await verifyUncertainMutation(id, error, (detail) => sameProposal(detail.proposal.saved, draft))).proposal,
     ),
 
   // No endpoint lists the whole catalogue yet (ТЗ F-2 moves to search by article): the mock answers.

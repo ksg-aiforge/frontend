@@ -116,8 +116,7 @@ describe('hybrid adapter', () => {
       if (init.method === 'POST') throw new TypeError('Failed to fetch');
       return json(200, server);
     };
-    const d = await hybridApi.addComment('srv-1', 'привет', 'Менеджер');
-    expect(d.comments).toHaveLength(0);
+    await expect(hybridApi.addComment('srv-1', 'привет', 'Менеджер')).rejects.toThrow('Не удалось подтвердить');
     expect(lastFallbacks().at(-1)?.method).not.toBe('addComment');
     expect(getAspects('srv-1')).toEqual([]);
   });
@@ -129,8 +128,9 @@ describe('hybrid adapter', () => {
       return new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))) as never;
     };
     const p = hybridApi.addComment('srv-1', 'медленно', 'Менеджер');
+    const rejected = expect(p).rejects.toThrow('Не удалось подтвердить');
     await jest.advanceTimersByTimeAsync(3100);
-    expect((await p).comments).toHaveLength(0);
+    await rejected;
     expect(lastFallbacks().at(-1)?.method).not.toBe('addComment');
   });
 

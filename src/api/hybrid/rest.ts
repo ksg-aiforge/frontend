@@ -15,6 +15,13 @@ export class MutationUncertainError extends Error {
   }
 }
 
+/** The follow-up GET completed but cannot prove that this particular command was committed. */
+export class MutationUnconfirmedError extends Error {
+  constructor() {
+    super('Не удалось подтвердить сохранение. Повторите проверку чтением.');
+  }
+}
+
 /** A real answer of the server that says no (400, 403, 404, 409, 5xx other than 501): shown to the user, never replaced by the mock. */
 export class ApiError extends Error {
   constructor(readonly status: number, readonly code: string, message: string) {
