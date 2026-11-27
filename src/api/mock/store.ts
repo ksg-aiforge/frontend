@@ -3,13 +3,13 @@ import { offerRubOf } from '@/domain/proposal';
 import { DEFAULT_NOW } from '../clock';
 import { TenderDetailSchema, type TenderDetail } from '@/model/tender';
 import { enrichDetail, proposalFromQuoteDraft, type RawQuoteDraft, type RawTender } from './enrich';
-import rawFixtures from '@/fixtures/tenders.json';
+import { FIXTURES } from '@/fixtures/load';
 
 export const STORAGE_KEY = 'aiforge.demo.v1';
 /** Ids of deleted tenders; kept next to the overrides and cleared with them by `resetStore` (`?reset=1`). */
 export const DELETED_KEY = 'aiforge.demo.deleted.v1';
 
-const raws: RawTender[] = rawFixtures as unknown as RawTender[];
+const raws: RawTender[] = FIXTURES.items;
 const rawById = new Map(raws.map((r) => [r.id, r]));
 
 /** Fields a user can change; everything else is derived from the raw fixture and the clock. */

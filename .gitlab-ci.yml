@@ -26,7 +26,7 @@ build_selectel:
   script:
     - mkdir -p /kaniko/.docker
     - echo "{\"auths\":{\"$SCR_URL\":{\"auth\":\"$(printf "%s:%s" "$SCR_USER" "$SCR_PASS" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
-    - /kaniko/executor --cache=true --context "$CI_PROJECT_DIR" --dockerfile Dockerfile --destination "$DESTINATION"
+    - /kaniko/executor --cache=true --context "$CI_PROJECT_DIR" --dockerfile Dockerfile --build-arg NEXT_PUBLIC_API_URL=$FRONTEND_API_URL --destination "$DESTINATION"
 
 deploy_selectel:
   image: mirror.gcr.io/dtzar/helm-kubectl:3.11.1

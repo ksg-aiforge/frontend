@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/api';
+import { api, isMockApi } from '@/api';
 import type { DecisionValue, TenderStatus } from '@/model/tender';
 import { useNow } from './useNow';
 
 export function useTender(id: string) {
   const now = useNow();
   return useQuery({
-    queryKey: ['tender', id, now.getTime()],
+    queryKey: ['tender', id, isMockApi ? now.getTime() : 'live'],
     queryFn: () => api.getTender(id, now),
   });
 }

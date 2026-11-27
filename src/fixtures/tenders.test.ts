@@ -2,9 +2,9 @@ import { TenderDetailSchema, TenderSchema, SOURCES } from '@/model/tender';
 import { urgencyOf } from '@/domain/urgency';
 import { DEFAULT_NOW } from '@/api/clock';
 import { enrichDetail, type RawTender } from '@/api/mock/enrich';
-import raw from './tenders.json';
+import { FIXTURES, parseFixtureFile } from './load';
 
-const rows = raw as unknown as RawTender[];
+const rows: RawTender[] = FIXTURES.items;
 const details = rows.map((r) => enrichDetail(r, DEFAULT_NOW));
 const ACTIVE = ['processing', 'new', 'quote_ready'];
 const isBurning = (t: (typeof details)[number], now: Date) =>
@@ -108,5 +108,29 @@ describe('fixtures', () => {
 
   it('does not leak the marker into enriched records', () => {
     for (const d of details) expect(d).not.toHaveProperty('_synthetic');
+  });
+});
+
+describe('fixture file loader', () => {
+  const item = FIXTURES.items[0];
+
+  it('reads snapshotAt and items; the snapshot is the demo clock', () => {
+    expect(FIXTURES.snapshotAt.toISOString()).toBe('2026-12-02T06:00:00.000Z');
+    expect(DEFAULT_NOW.getTime()).toBe(FIXTURES.snapshotAt.getTime());
+    expect(FIXTURES.items.length).toBeGreaterThanOrEqual(28);
+  });
+
+  it('parses a custom file', () => {
+    const f = parseFixtureFile({ snapshotAt: '2027-01-10T00:00:00Z', items: [item] });
+    expect(f.snapshotAt.toISOString()).toBe('2027-01-10T00:00:00.000Z');
+    expect(f.items).toHaveLength(1);
+  });
+
+  it('rejects the old bare array, a missing or bad snapshotAt and non-array items', () => {
+    expect(() => parseFixtureFile([item])).toThrow();
+    expect(() => parseFixtureFile(null)).toThrow();
+    expect(() => parseFixtureFile({ items: [] })).toThrow(/snapshotAt/);
+    expect(() => parseFixtureFile({ snapshotAt: 'tomorrow', items: [] })).toThrow(/snapshotAt/);
+    expect(() => parseFixtureFile({ snapshotAt: '2026-12-02T06:00:00Z', items: {} })).toThrow(/items/);
   });
 });

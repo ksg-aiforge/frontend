@@ -1,5 +1,5 @@
 import type { TenderDetail } from '@/model/tender';
-import { DEFAULT_NOW } from '../clock';
+import { DEFAULT_NOW, resetServerClock, serverNow } from '../clock';
 import { mockApi } from '../mock/adapter';
 import { getAspects } from '../mock/store';
 import { hybridApi, lastFallbacks } from './adapter';
@@ -41,9 +41,44 @@ beforeEach(async () => {
 afterEach(() => {
   delete process.env.NEXT_PUBLIC_API_URL;
   jest.useRealTimers();
+  resetServerClock();
 });
 
 const status = (d: TenderDetail | null) => d?.status;
+
+describe('hybrid adapter: server clock (F-7)', () => {
+  beforeEach(() => resetServerClock());
+
+  it('takes now from the list answer; the app clock is server time plus elapsed time', async () => {
+    const t0 = Date.now();
+    handler = () => json(200, { items: [], total: 0, updatedAt: '2026-12-02T06:00:00Z', sources: [], now: '2030-01-01T00:00:00Z' });
+    await hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 10 });
+    const at = serverNow();
+    expect(at).not.toBeNull();
+    // The browser clock is ~now; the server says 2030-01-01: the app clock follows the server, not the browser.
+    expect(Math.abs(at!.getTime() - Date.parse('2030-01-01T00:00:00Z'))).toBeLessThan(Date.now() - t0 + 2000);
+    expect(serverNow(Date.now() + 60_000)!.getTime() - at!.getTime()).toBeGreaterThanOrEqual(59_000);
+  });
+
+  it('takes now from the detail answer', async () => {
+    handler = () => json(200, { ...server, now: '2031-05-05T12:00:00Z' });
+    await hybridApi.getTender('srv-1');
+    expect(Math.abs(serverNow()!.getTime() - Date.parse('2031-05-05T12:00:00Z'))).toBeLessThan(2000);
+  });
+
+  it('without now in the answers the snapshot clock stays (no offset), and the list still loads', async () => {
+    handler = () => list(server);
+    const r = await hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 10 });
+    expect(r.items).toHaveLength(1);
+    await hybridApi.getTender('srv-1');
+    expect(serverNow()).toBeNull();
+  });
+
+  it('a mock fallback does not set the server clock', async () => {
+    await hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 10 });
+    expect(serverNow()).toBeNull();
+  });
+});
 
 describe('hybrid adapter', () => {
   it('reads from the server and sends the author in X-User-Name (URL-encoded)', async () => {

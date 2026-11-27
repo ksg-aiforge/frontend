@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { api, DEFAULT_NOW } from '@/api';
+import { observeServerNow, resetServerClock } from '@/api/clock';
 import { allowedNextStatuses } from '@/domain/status';
 import { useNow } from './useNow';
 import { useTenders } from './useTenders';
@@ -35,6 +36,26 @@ describe('useNow', () => {
     await waitFor(() =>
       expect(seen[seen.length - 1].getTime()).toBe(new Date('2026-12-05T10:00:00+03:00').getTime()),
     );
+  });
+
+  describe('live server clock', () => {
+    afterEach(() => resetServerClock());
+
+    it('follows the server time once an answer carried it; ?now= still wins', async () => {
+      const { result } = renderHook(() => useNow());
+      expect(result.current.getTime()).toBe(DEFAULT_NOW.getTime());
+      act(() => {
+        observeServerNow('2032-03-03T03:00:00Z');
+      });
+      await waitFor(() => expect(Math.abs(result.current.getTime() - Date.parse('2032-03-03T03:00:00Z'))).toBeLessThan(5000));
+    });
+
+    it('the ?now= override beats the server time', async () => {
+      window.history.pushState({}, '', '/?now=2026-12-05T10:00:00%2B03:00');
+      observeServerNow('2032-03-03T03:00:00Z');
+      const { result } = renderHook(() => useNow());
+      await waitFor(() => expect(result.current.getTime()).toBe(new Date('2026-12-05T10:00:00+03:00').getTime()));
+    });
   });
 });
 

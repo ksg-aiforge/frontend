@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs'
 import { join } from 'path';
 import { PDFDocument, rgb, type PDFFont } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
-import rawFixtures from '../src/fixtures/tenders.json';
+import { FIXTURES } from '../src/fixtures/load';
 import { mockApi } from '../src/api/mock/adapter';
 import { DEFAULT_NOW } from '../src/api/clock';
 import { formatMsk, formatRub } from '../src/domain/format';
@@ -139,7 +139,7 @@ async function main() {
     semiBold: readFileSync(join(fontDir, 'Onest-SemiBold.ttf')),
   };
   let count = 0;
-  for (const raw of rawFixtures as { id: string; files?: unknown[] }[]) {
+  for (const raw of FIXTURES.items as { id: string; files?: unknown[] }[]) {
     if (!raw.files?.length) continue;
     const t = await mockApi.getTender(raw.id, DEFAULT_NOW);
     if (!t) continue;

@@ -149,4 +149,56 @@ describe('enrichMock', () => {
     expect(later.scoreExplanation).not.toBe(a.scoreExplanation);
     expect(later.risks).toContain('Срок подачи истёк');
   });
+  describe('saved admission from the backend', () => {
+    const conds = (verdicts: ('yes' | 'no' | 'unknown')[]) =>
+      (['software_subject', 'nmc_limit', 'simplified_submission', 'smb_open'] as const).map((code, i) => ({
+        code,
+        verdict: verdicts[i],
+        note: `saved ${code}`,
+      }));
+
+    it('without admission the verdict is computed from the raw fields (old fixtures)', () => {
+      const t = enrich(raw({ smbOnly: true }));
+      expect(t.admission.state).toBe('excluded');
+      expect(t.status).toBe('excluded');
+      expect(t.score).toBeNull();
+    });
+
+    it('the saved verdict wins over the raw fields, as it is', () => {
+      // Raw facts alone exclude this record (SMB-only); the saved admission admits it.
+      const saved = { state: 'admitted' as const, reason: 'Допущена по сохранённому решению', conditions: conds(['yes', 'yes', 'yes', 'yes']) };
+      const t = enrich(raw({ smbOnly: true, admission: saved }));
+      expect(TenderSchema.safeParse(t).success).toBe(true);
+      expect(t.admission).toEqual(saved);
+      expect(t.status).toBe('new');
+      // Score counts the five score facts only.
+      expect(t.score).toBe(enrich(raw()).score);
+      expect(t.recommendation).toBe('submit');
+    });
+
+    it('a saved exclusion beats raw facts that would admit; status and score follow it', () => {
+      const saved = { state: 'excluded' as const, reason: 'Исключена роботом', conditions: conds(['yes', 'no', 'yes', 'yes']) };
+      const t = enrich(raw({ admission: saved }));
+      expect(t.admission).toEqual(saved);
+      expect(t.status).toBe('excluded');
+      expect(t.score).toBeNull();
+      expect(t.recommendation).toBe('skip');
+    });
+
+    it('a saved review gives no score; a pending evaluation shows the last admission and status processing', () => {
+      const review = { state: 'review' as const, reason: 'Нужна проверка', conditions: conds(['yes', 'unknown', 'yes', 'yes']) };
+      expect(enrich(raw({ admission: review })).score).toBeNull();
+      const pending = enrich(raw({ admission: { ...review, state: 'admitted', evaluationState: 'pending' } }));
+      expect(pending.status).toBe('processing');
+      expect(pending.score).toBeNull();
+      expect(pending.admission).toEqual({ state: 'admitted', reason: 'Нужна проверка', conditions: review.conditions });
+      expect('evaluationState' in pending.admission).toBe(false);
+    });
+
+    it('the clock does not change a saved verdict', () => {
+      const saved = { state: 'admitted' as const, reason: 'ok', conditions: conds(['yes', 'yes', 'yes', 'yes']) };
+      const later = enrich(raw({ admission: saved }), new Date(DEFAULT_NOW.getTime() + 5 * 86_400_000));
+      expect(later.admission).toEqual(saved);
+    });
+  });
 });
