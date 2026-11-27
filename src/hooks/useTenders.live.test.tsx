@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { api } from '@/api';
+import { useTender } from './useTender';
 import { useTenders } from './useTenders';
 
 jest.mock('@/api', () => ({
@@ -10,6 +11,28 @@ jest.mock('@/api', () => ({
 }));
 
 const query = { filters: {}, sort: null, page: 1, pageSize: 1 } as const;
+
+function setup() {
+  const client = new QueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  return { client, wrapper };
+}
+
+it('disables automatic retries for both live tender reads', async () => {
+  const { client, wrapper } = setup();
+  const { result } = renderHook(
+    () => ({ list: useTenders(query), detail: useTender('tnd-10') }),
+    { wrapper },
+  );
+  await waitFor(() => expect(result.current.list.isSuccess && result.current.detail.isSuccess).toBe(true));
+
+  const list = client.getQueryCache().find({ queryKey: ['tenders', query, 'live'] });
+  const detail = client.getQueryCache().find({ queryKey: ['tender', 'tnd-10', 'live'] });
+  expect(list?.options.retry).toBe(false);
+  expect(detail?.options.retry).toBe(false);
+});
 
 it('does not carry rows from a previous live page into a new page query', async () => {
   const pageOne = await api.listTenders(query);
@@ -21,10 +44,7 @@ it('does not carry rows from a previous live page into a new page query', async 
   const spy = jest.spyOn(api, 'listTenders').mockImplementation((request) =>
     request.page === 1 ? Promise.resolve(pageOne) : pendingPageTwo,
   );
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  );
+  const { wrapper } = setup();
   const { result, rerender } = renderHook(
     ({ page }) => useTenders({ ...query, page }),
     { initialProps: { page: 1 }, wrapper },
