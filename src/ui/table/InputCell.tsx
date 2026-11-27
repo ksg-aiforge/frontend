@@ -1,5 +1,6 @@
 import { useMantineTheme } from '@mantine/core';
-import React, { ComponentProps } from 'react';
+import React from 'react';
+import cx from 'clsx';
 import { InputSize } from '../input';
 import classes from './cell.module.css';
 
@@ -12,7 +13,7 @@ export type InputCellProps = Omit<
 };
 
 export const InputCell = React.forwardRef<HTMLInputElement, InputCellProps>(
-  ({ size = 'md', ...rest }, ref) => {
+  ({ size = 'md', className, style, ...rest }, ref) => {
     const theme = useMantineTheme();
     const fontSize = {
       xs: {
@@ -43,8 +44,8 @@ export const InputCell = React.forwardRef<HTMLInputElement, InputCellProps>(
       <input
         ref={ref}
         autoFocus
-        className={classes.cellEditInput}
-        style={{ ...fontSize[size] }}
+        className={cx(classes.cellEditInput, className)}
+        style={{ ...fontSize[size], ...style }}
         {...rest}
       />
     );

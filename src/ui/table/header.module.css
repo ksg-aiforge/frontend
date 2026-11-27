@@ -93,6 +93,11 @@
   min-width: 0;
 }
 
+/* AI-Forge (round 4): the ported Text sets `white-space: normal` inline, so a label such as «Кол-во» broke at its hyphen in a narrow column. */
+.titleLabel > p {
+  white-space: nowrap !important;
+}
+
 .sortIconContainer {
   flex-shrink: 0;
   line-height: 0;

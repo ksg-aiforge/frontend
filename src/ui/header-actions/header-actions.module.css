@@ -1,0 +1,38 @@
+/* Высота действий строки контекста — 36px, единая для всех кнопок (план 18.09,
+   задача 2, п. 2.1–2.2). У Button/IconButton нет размера 36 в шкале (32/38/42/46 и
+   24/32/38/42/46) — переопределяем локально через !important (П2 архитектора
+   финального ревью Плана 3, уточнение). Механизм разный: у IconButton высота —
+   прямой инлайн-`style` (`icon-button.tsx` `styles.root.height`); у Button это
+   инлайновая CSS-переменная `--button-height` (`ButtonTheme.vars`, button.tsx),
+   которую слоёный `@layer mantine` читает через `height: var(--button-height, …)`
+   (styles.css). В обоих случаях `height` без `!important` эту инлайн-цепочку не
+   перебьёт — `--button-height: 36px` тоже не сработает без `!important`, раз она
+   уже выставлена инлайном на тот же корень. */
+.actionHeight {
+  height: var(--dealmate-action-size) !important;
+}
+
+/* «Обновить»: данным больше суток — оранжевая точка в углу кнопки. */
+.actionHeight[data-stale] {
+  position: relative;
+}
+.actionHeight[data-stale]::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e39a3a;
+}
+
+/* Круглая иконочная кнопка строки контекста: сторона = высота действий (36), строго круг.
+   Без этого IconButton size="sm" давал ширину 32 при высоте 36 — эллипс. */
+.actionRound {
+  width: var(--dealmate-action-size) !important;
+  height: var(--dealmate-action-size) !important;
+  min-width: var(--dealmate-action-size) !important;
+  aspect-ratio: 1;
+  flex: none;
+}

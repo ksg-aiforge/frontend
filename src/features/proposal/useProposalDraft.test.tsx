@@ -5,7 +5,7 @@ import Router from 'next/router';
 import { api } from '@/api';
 import { makeDetail } from '@/test/factory';
 import type { ProposalDraft, TenderDetail } from '@/model/tender';
-import { deliveryDateFromTender, rowWithCatalogItem, useProposalDraft } from './useProposalDraft';
+import { deliveryDateFromTender, useProposalDraft } from './useProposalDraft';
 
 const system: ProposalDraft = {
   rows: [
@@ -227,9 +227,13 @@ describe('useProposalDraft', () => {
     expect(result.current.draft.rows.map((r) => r.id)).toEqual(['r1', 'r2', 'r3']);
   });
 
-  it('rowWithCatalogItem fills name, price and VAT rate', () => {
-    const row = rowWithCatalogItem(system.rows[0], { sku: 'Z', name: 'Зет', priceRub: 7, vatRate: 0 });
-    expect(row).toMatchObject({ id: 'r1', sku: 'Z', name: 'Зет', priceRub: 7, vatRate: 0, qty: 1 });
+  it('differsFromSystem is false for the proposal itself, true after an edit, false again after a reset', () => {
+    const { result } = setup();
+    expect(result.current.differsFromSystem).toBe(false);
+    act(() => result.current.updateRow('r1', { qty: 7 }));
+    expect(result.current.differsFromSystem).toBe(true);
+    act(() => result.current.reset());
+    expect(result.current.differsFromSystem).toBe(false);
   });
 
   describe('unsaved-changes guard', () => {

@@ -199,8 +199,9 @@ export const ru = {
   proposal: {
     title: 'Коммерческое предложение',
     refresh: 'Обновить',
-    pdf: '.pdf',
-    docx: '.docx',
+    downloadPdf: 'Скачать КП в pdf',
+    downloadDocx: 'Скачать КП в docx',
+    refreshTip: 'Вернуть предложение системы: позиции, цены и условия',
     columns: {
       sku: 'Артикул',
       name: 'Наименование',
@@ -209,12 +210,12 @@ export const ru = {
       sum: 'Сумма, руб.',
       vat: 'В т.ч. НДС, руб.',
     },
-    noVat: 'Без НДС',
+    /** Header of the VAT column in the table (the document keeps the full `columns.vat`). */
+    vatHeader: 'НДС, руб.',
     total: 'Итого',
     empty: 'В предложении нет позиций',
     addRow: 'Добавить позицию',
     removeRow: 'Удалить позицию',
-    skuPlaceholder: 'Артикул',
     payment: 'Условия оплаты',
     paymentOptions: { prepay: 'Предоплата', postpay: 'Постоплата' },
     deliveryDate: 'Срок поставки',

@@ -9,11 +9,13 @@ import {
 import { Box, ScrollArea, Table as MantineTable } from '@mantine/core';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
-import { IconArrowDown, IconArrowUp, IconGripVertical } from '@tabler/icons-react';
+import { IconArrowDown, IconArrowUp, IconGripVertical, IconPlus } from '@tabler/icons-react';
 import { Text } from '../text';
 import { Tooltip } from '../tooltip';
 import { CELL_TOOLTIP_PROPS } from '../truncated-text';
 import { Skeleton } from '../skeleton';
+import { Button } from '../button';
+import { InputCell } from './InputCell';
 import { useRowDnD, DropPosition } from './useRowDnD';
 import classes from './table.module.css';
 import headerClasses from './header.module.css';
@@ -42,6 +44,28 @@ export interface TableColumnMeta {
   grow?: number;
   /** Row actions column (shown on row hover): not a data column, so it takes none of the edge insets. */
   actions?: boolean;
+  /** The cell is edited in place: a click makes the whole cell the field (Dealmate cell editing). */
+  edit?: TableCellEdit<any>;
+}
+
+/**
+ * In-place cell editing, as in Dealmate's `Cell`: the cell stays plain text until it is clicked (or Enter/F2/a key is
+ * pressed on it), then the whole cell is a white field with a caret; Enter or leaving the cell commits, Escape cancels.
+ */
+export interface TableCellEdit<T> {
+  /** Accessible name of the cell and of its field. */
+  label: string;
+  /** The text the field starts with. */
+  value: (row: T) => string;
+  /** Typed text has to match (Dealmate's cell `match`); a keystroke that would break it is ignored. */
+  match: RegExp;
+  onCommit: (row: T, text: string) => void;
+  inputMode?: 'numeric' | 'decimal' | 'text';
+  /** The user changed this value against what the system proposed: the cell gets the edited tint. */
+  edited?: (row: T) => boolean;
+  /** Text in the field is right-aligned and selected on focus, so typing replaces the number (numbers). */
+  alignRight?: boolean;
+  disabled?: boolean;
 }
 
 export interface TableProps<T> {
@@ -64,6 +88,8 @@ export interface TableProps<T> {
   onSort?: (columnId: string) => void;
   /** Minimal table width in px: a narrower container scrolls horizontally inside the table instead of squeezing columns. */
   minWidth?: number;
+  /** Full-width dashed «add a row» bar (Dealmate's `Button kind="dashed"`) under the last row, above the totals. */
+  addRow?: { label: string; onClick: () => void; disabled?: boolean };
 }
 
 /** Index the dragged row ends up at when dropped before/after `target`. */
@@ -153,6 +179,7 @@ export function Table<T>({
   sort,
   onSort,
   minWidth,
+  addRow,
 }: TableProps<T>) {
   const table = useReactTable({ columns, data, getRowId, getCoreRowModel: getCoreRowModel() });
   const rows = table.getRowModel().rows;
@@ -170,6 +197,16 @@ export function Table<T>({
     return () => observer.disconnect();
   }, [minWidth]);
   const extra = minWidth ? containerWidth - minWidth : 0;
+
+  // In-place editing: one cell at a time. The ref keeps commit/cancel from running twice (Enter, then the blur).
+  const [editing, setEditingState] = useState<{ rowId: string; colId: string; text: string; typed?: boolean } | null>(null);
+  const editingRef = useRef(editing);
+  const setEditing = (next: typeof editing) => {
+    editingRef.current = next;
+    setEditingState(next);
+  };
+  const focusCell = (rowId: string, colId: string) =>
+    requestAnimationFrame(() => rootRef.current?.querySelector<HTMLElement>(`[data-cell="${rowId}:${colId}"]`)?.focus());
 
   const content = (
     <div ref={rootRef} className={classes.ScrollContainer}>
@@ -273,18 +310,79 @@ export function Table<T>({
               >
                 {row.getVisibleCells().map((cell, index, cells) => {
                   const meta = metaOf(cell.column.columnDef);
+                  const edit = meta.edit && !meta.edit.disabled ? meta.edit : undefined;
+                  const colId = cell.column.id;
+                  const isEditing = !!edit && editing?.rowId === row.id && editing.colId === colId;
+                  const start = (text?: string) => edit && setEditing({ rowId: row.id, colId, text: text ?? edit.value(row.original), typed: text !== undefined });
+                  const finish = (commit: boolean, refocus: boolean) => {
+                    const cur = editingRef.current;
+                    if (!edit || !cur) return;
+                    setEditing(null);
+                    if (commit) edit.onCommit(row.original, cur.text);
+                    if (refocus) focusCell(row.id, colId);
+                  };
                   return (
                     <MantineTable.Td
                       key={cell.id}
+                      data-cell={edit ? `${row.id}:${colId}` : undefined}
+                      tabIndex={edit && !isEditing ? 0 : undefined}
+                      aria-label={edit && !isEditing ? edit.label : undefined}
                       className={cx(cellClasses.cell, {
                         [cellClasses.firstDataCell]: index === 0,
                         [cellClasses.lastDataCell]: index === cells.length - 1 && !meta.actions,
                         [cellClasses.centerCell]: meta.align === 'center',
                         [cellClasses.actionsCell]: meta.actions,
+                        [cellClasses.standardCell]: !!edit && !isEditing,
+                        [cellClasses.editingCell]: isEditing,
+                        [cellClasses.editedCell]: !!edit && !isEditing && !!edit.edited?.(row.original),
                       })}
-                      style={{ textAlign: meta.alignRight ? 'right' : meta.align === 'center' ? 'center' : undefined }}
+                      style={{
+                        textAlign: meta.alignRight ? 'right' : meta.align === 'center' ? 'center' : undefined,
+                        cursor: edit && !isEditing ? 'text' : undefined,
+                      }}
+                      onClick={edit && !isEditing ? () => start() : undefined}
+                      onKeyDown={
+                        edit && !isEditing
+                          ? (e) => {
+                              if (e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey) return;
+                              if (e.key === 'Enter' || e.key === 'F2') {
+                                e.preventDefault();
+                                start();
+                              } else if (e.key.length === 1 && edit.match.test(e.key)) {
+                                e.preventDefault();
+                                start(e.key);
+                              }
+                            }
+                          : undefined
+                      }
                     >
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      {isEditing ? (
+                        <InputCell
+                          aria-label={edit.label}
+                          inputMode={edit.inputMode}
+                          autoComplete="off"
+                          value={editing.text}
+                          // No clear cross in our cell, so the field takes the whole width (the CSS reserves 20 px for it).
+                          style={{ maxWidth: '100%', textAlign: edit.alignRight ? 'right' : undefined }}
+                          onFocus={edit.alignRight && !editing.typed ? (e) => e.target.select() : undefined}
+                          onChange={(e) => {
+                            const text = e.target.value;
+                            if (edit.match.test(text)) setEditing({ rowId: row.id, colId, text, typed: true });
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              finish(true, true);
+                            } else if (e.key === 'Escape') {
+                              e.preventDefault();
+                              finish(false, true);
+                            }
+                          }}
+                          onBlur={() => finish(true, false)}
+                        />
+                      ) : (
+                        flexRender(cell.column.columnDef.cell, cell.getContext())
+                      )}
                     </MantineTable.Td>
                   );
                 })}
@@ -301,6 +399,15 @@ export function Table<T>({
                   </MantineTable.Td>
                 </MantineTable.Tr>
               ))}
+            {addRow && (
+              <MantineTable.Tr>
+                <MantineTable.Td colSpan={headers.length + (reorderRow ? 1 : 0)} className={classes.addRowCell}>
+                  <Button kind="dashed" leftSection={<IconPlus size={16} />} disabled={addRow.disabled} onClick={addRow.onClick}>
+                    {addRow.label}
+                  </Button>
+                </MantineTable.Td>
+              </MantineTable.Tr>
+            )}
           </MantineTable.Tbody>
           {totalsRow && (
             <MantineTable.Tfoot className={classes.footer}>

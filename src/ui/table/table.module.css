@@ -123,3 +123,9 @@ table[data-density='compact'] .skeletonRow td {
   text-align: center;
   white-space: pre-line;
 }
+
+/* AI-Forge (round 4): the dashed «add a row» bar sits in the table, under the last row (Dealmate `Button kind="dashed"`). */
+.addRowCell {
+  padding: 10px 12px;
+  border-top: 1px solid var(--table-border-color);
+}

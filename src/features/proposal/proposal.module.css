@@ -2,24 +2,10 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  height: 100%;
-  min-height: 0;
 }
 
 .tableWrap {
-  flex: 1 1 0;
-  min-height: 200px;
-  display: flex;
-  flex-direction: column;
-}
-
-.tableWrap > div {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.addRow {
-  align-self: flex-start;
+  flex: none;
 }
 
 .terms {
@@ -48,27 +34,6 @@
   font-size: 13px;
 }
 
-.numInput {
-  width: 100%;
-  box-sizing: border-box;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--mantine-color-line-3);
-  border-radius: 8px;
-  background: var(--mantine-color-surface-0);
-  color: var(--mantine-color-ink-9);
-  text-align: right;
-  outline: none;
-}
-
-.numInput:hover {
-  background: var(--mantine-color-surface-1);
-}
-
-.numInput:focus {
-  border-color: var(--mantine-color-ink-9);
-}
-
 .name {
   display: block;
   overflow: hidden;
@@ -83,10 +48,14 @@
   white-space: nowrap;
 }
 
+.empty {
+  color: var(--mantine-color-grey-5);
+}
+
 .toolbar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 8px; /* Dealmate's header actions: 8 px between the controls */
   width: 100%;
 }
 
@@ -95,4 +64,9 @@
   font-weight: 600;
   font-size: 15px;
   color: var(--mantine-color-ink-9);
+}
+
+.iconWrap {
+  display: inline-flex;
+  flex: none;
 }

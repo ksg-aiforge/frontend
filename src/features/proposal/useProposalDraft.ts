@@ -2,10 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api';
 import { mskDateKey } from '@/domain/format';
-import { isProposalComplete } from '@/domain/proposal';
+import { isProposalComplete, STANDARD_VAT_RATE } from '@/domain/proposal';
 import { useNow } from '@/hooks/useNow';
 import type {
-  CatalogItem,
   ProposalDraft,
   ProposalRow,
   SavedProposal,
@@ -56,15 +55,6 @@ export const sameDraft = (a: ProposalDraft, b: ProposalDraft): boolean =>
       r.vatRate === o.vatRate
     );
   });
-
-/** The row a catalogue item makes: name, price and VAT rate come from the catalogue. */
-export const rowWithCatalogItem = (row: ProposalRow, item: CatalogItem): ProposalRow => ({
-  ...row,
-  sku: item.sku,
-  name: item.name,
-  priceRub: item.priceRub,
-  vatRate: item.vatRate,
-});
 
 export function useProposalDraft(tender: TenderDetail, options: UseProposalDraftOptions = {}) {
   const delay = options.generateDelayMs ?? GENERATE_DELAY_MS;
@@ -140,7 +130,7 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
           name: '',
           qty: 1,
           priceRub: 0,
-          vatRate: 22,
+          vatRate: STANDARD_VAT_RATE,
         };
         return { ...d, rows: [...d.rows, row] };
       }),
@@ -185,6 +175,9 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
     setError(null);
   }, [systemDraft, saved]);
 
+  /** The draft differs from what the system proposes: «Обновить» gets its dot. */
+  const differsFromSystem = !sameDraft(draft, systemDraft());
+
   const canSave = (state === 'clean' || state === 'dirty') && isProposalComplete(draft);
 
   const save = useCallback(async () => {
@@ -213,6 +206,7 @@ export function useProposalDraft(tender: TenderDetail, options: UseProposalDraft
     state,
     error,
     canSave,
+    differsFromSystem,
     save,
     reset,
     saved,

@@ -60,7 +60,8 @@ describe('tender card page', () => {
     const right = screen.getByTestId('card-right');
     expect(within(right).getByText('Коммерческое предложение')).toBeInTheDocument();
     expect(within(right).getByRole('button', { name: 'Обновить' })).toBeInTheDocument();
-    expect(within(right).getByRole('button', { name: '.pdf' })).toBeDisabled();
+    expect(within(right).getByRole('button', { name: 'Скачать КП в pdf' })).toBeDisabled();
+    expect(within(right).getByRole('button', { name: 'Скачать КП в docx' })).toBeDisabled();
   });
 
   it('Обзор renders the information block with the tender title and the Анализ block with the score digit', async () => {
@@ -129,28 +130,15 @@ describe('tender card page', () => {
   });
 
   describe('manager decision', () => {
-    it('"Позже" is recorded at once through the API', async () => {
+    it('is no longer in the Обзор UI (the status expresses it); the API still records it', async () => {
       const spy = jest.spyOn(api, 'setDecision');
       open('tnd-12');
-      await userEvent.click(await screen.findByRole('button', { name: 'Позже' }));
-      await waitFor(() => expect(spy).toHaveBeenCalledWith('tnd-12', 'later', '', expect.anything()));
-      await waitFor(() => expect(screen.getByTestId('decision-state')).toHaveTextContent('Позже'));
-      spy.mockRestore();
-    });
-
-    it('"Идём" and "Нет" need a reason, then call the API', async () => {
-      const spy = jest.spyOn(api, 'setDecision');
-      open('tnd-12');
-      await userEvent.click(await screen.findByRole('button', { name: 'Нет' }));
-      const confirm = screen.getByRole('button', { name: 'Подтвердить' });
-      expect(confirm).toBeDisabled();
-      await userEvent.type(screen.getByRole('textbox', { name: 'Причина решения' }), '   ');
-      expect(confirm).toBeDisabled();
-      await userEvent.type(screen.getByRole('textbox', { name: 'Причина решения' }), 'Не наш профиль');
-      await userEvent.click(confirm);
-      await waitFor(() => expect(spy).toHaveBeenCalledWith('tnd-12', 'no', 'Не наш профиль', expect.anything()));
-      await waitFor(() => expect(screen.getByTestId('decision-state')).toHaveTextContent('Нет · Не наш профиль'));
-      expect(screen.queryByRole('textbox', { name: 'Причина решения' })).not.toBeInTheDocument();
+      await screen.findByTestId('analysis-block');
+      for (const name of ['Идём', 'Нет', 'Позже']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+      expect(screen.queryByTestId('decision-state')).not.toBeInTheDocument();
+      expect(spy).not.toHaveBeenCalled();
+      const t = await api.setDecision('tnd-12', 'later', '', DEFAULT_NOW);
+      expect(t.decision?.value).toBe('later');
       spy.mockRestore();
     });
   });

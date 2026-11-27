@@ -4,7 +4,7 @@ import type { SavedProposal } from '@/model/tender';
 const saved: SavedProposal = {
   rows: [
     { id: 'a', sku: 'KL-1', name: 'Kaspersky', qty: 2, priceRub: 1000, vatRate: 22 },
-    { id: 'b', sku: 'RG-1', name: 'Реестровое ПО', qty: 1, priceRub: 500.5, vatRate: 0 },
+    { id: 'b', sku: 'RG-1', name: 'Реестровое ПО', qty: 1, priceRub: 500.5, vatRate: 22 },
   ],
   payment: 'postpay',
   deliveryDate: '2026-12-20',
@@ -26,8 +26,8 @@ describe('kpDocumentModel', () => {
     expect(m.rows[0]).toEqual({
       sku: 'KL-1', name: 'Kaspersky', qty: '2', price: '1 000,00', sum: '2 000,00', vat: '360,66',
     });
-    expect(m.rows[1].vat).toBe('Без НДС');
-    expect(m.totals).toEqual({ label: 'Итого', sum: '2 500,50', vat: '360,66' });
+    expect(m.rows[1].vat).toBe('90,25'); // 500,50 / 1.22 * 0.22
+    expect(m.totals).toEqual({ label: 'Итого', sum: '2 500,50', vat: '450,91' });
   });
 
   it('writes the three terms lines and the signature', () => {
@@ -40,8 +40,9 @@ describe('kpDocumentModel', () => {
     expect(m.signature).toEqual({ name: 'Бондаренко Александр', position: 'Директор департамента' });
   });
 
-  it('shows «Без НДС» in the total when every row is exempt', () => {
-    const exempt = kpDocumentModel(customer, { ...saved, rows: [saved.rows[1]] });
-    expect(exempt.totals.vat).toBe('Без НДС');
+  it('never prints «Без НДС»: every row carries 22 % VAT, whatever the stored vatRate', () => {
+    const legacy = kpDocumentModel(customer, { ...saved, rows: [{ ...saved.rows[1], vatRate: 0 }] });
+    expect(legacy.rows[0].vat).toBe('90,25');
+    expect(legacy.totals.vat).toBe('90,25');
   });
 });
