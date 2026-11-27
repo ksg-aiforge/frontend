@@ -12,12 +12,12 @@ export const COLUMN_WIDTH = {
   namePreferred: 180,
   /** Three digits; the header «КОЛ-ВО» (about 50 px with its letter spacing) is the widest text. */
   qty: 68,
-  /** 9 999 999,99: 86 px of text. */
-  price: 102,
-  /** 999 999 999,99 (hundreds of millions, no upper limit): 101 px of text; a larger one is cut with an ellipsis and a tooltip. */
-  sum: 118,
-  /** VAT of 999 999 999,99, 180 327 868,85: 101 px of text. */
-  vat: 118,
+  /** 9 999 999,99: 93 px of text (tabular figures, measured in the built app). */
+  price: 110,
+  /** 999 999 999,99 (hundreds of millions, no upper limit): 111 px of text; a larger one is cut with an ellipsis and a tooltip. */
+  sum: 128,
+  /** VAT of 999 999 999,99, 180 327 868,85: 111 px of text. */
+  vat: 128,
   /** The delete icon (24 px button) and its room. */
   remove: 28,
 } as const;

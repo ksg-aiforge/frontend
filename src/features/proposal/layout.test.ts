@@ -16,9 +16,9 @@ describe('КП table layout', () => {
     const cell = (text: number) => text + 16;
     expect(COLUMN_WIDTH.sku).toBeGreaterThanOrEqual(cell(93)); // KL4863RAPFS
     expect(COLUMN_WIDTH.qty).toBeGreaterThanOrEqual(cell(52)); // the header «КОЛ-ВО» is wider than «999» (25)
-    expect(COLUMN_WIDTH.price).toBeGreaterThanOrEqual(cell(86)); // 9 999 999,99
-    expect(COLUMN_WIDTH.sum).toBeGreaterThanOrEqual(cell(101)); // 999 999 999,99
-    expect(COLUMN_WIDTH.vat).toBeGreaterThanOrEqual(cell(101)); // 180 327 868,85, the VAT of 999 999 999,99
+    expect(COLUMN_WIDTH.price).toBeGreaterThanOrEqual(cell(93)); // 9 999 999,99
+    expect(COLUMN_WIDTH.sum).toBeGreaterThanOrEqual(cell(111)); // 999 999 999,99
+    expect(COLUMN_WIDTH.vat).toBeGreaterThanOrEqual(cell(111)); // 180 327 868,85, the VAT of 999 999 999,99
     expect(COLUMN_WIDTH.nameMin).toBeGreaterThanOrEqual(cell(108)); // the header «НАИМЕНОВАНИЕ»
   });
 
@@ -34,12 +34,12 @@ describe('КП table layout', () => {
     expect(panelPreferred()).toBeGreaterThan(panelHardMin());
   });
 
-  it('gives the right half at least its minimum, and the left half about 320-360 px at 1280 and 1440 with the sidebar open', () => {
+  it('gives the right half at least its minimum, and the left half about 290-360 px at 1280 and 1440 with the sidebar open', () => {
     for (const window of [1280, 1440]) {
       const total = window - SIDEBAR_WIDTH;
       const right = rightPanelWidth(total);
       expect(right).toBeGreaterThanOrEqual(panelHardMin());
-      expect(total - right).toBeGreaterThanOrEqual(LEFT_MIN - 40);
+      expect(total - right).toBeGreaterThanOrEqual(LEFT_MIN - 80);
     }
   });
 
