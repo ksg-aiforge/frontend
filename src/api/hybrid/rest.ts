@@ -8,6 +8,13 @@ export class FallbackSignal extends Error {
   }
 }
 
+/** A mutation may have reached the server; it must be verified by a direct read, never replayed locally. */
+export class MutationUncertainError extends Error {
+  constructor(readonly reason: 'network' | 'timeout' | 'invalid', message?: string) {
+    super(message ?? reason);
+  }
+}
+
 /** A real answer of the server that says no (400, 403, 404, 409, 5xx other than 501): shown to the user, never replaced by the mock. */
 export class ApiError extends Error {
   constructor(readonly status: number, readonly code: string, message: string) {
@@ -43,7 +50,11 @@ function queryString(query?: Query): string {
  * One REST call. 501, a network error and a timeout (3 s) throw `FallbackSignal`; any other failed status throws `ApiError`.
  * Resolves with the parsed JSON, or `undefined` for 204.
  */
-export async function call(method: string, path: string, opts: { query?: Query; body?: unknown } = {}): Promise<unknown> {
+export async function call(
+  method: string,
+  path: string,
+  opts: { query?: Query; body?: unknown; mutation?: boolean } = {},
+): Promise<unknown> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), REQUEST_TIMEOUT_MS);
   let res: Response;
@@ -59,9 +70,9 @@ export async function call(method: string, path: string, opts: { query?: Query; 
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     });
   } catch (e) {
-    throw new FallbackSignal(ctl.signal.aborted ? 'timeout' : 'network', e instanceof Error ? e.message : undefined);
-  } finally {
-    clearTimeout(timer);
+    const reason = ctl.signal.aborted ? 'timeout' : 'network';
+    if (opts.mutation) throw new MutationUncertainError(reason, e instanceof Error ? e.message : undefined);
+    throw new FallbackSignal(reason, e instanceof Error ? e.message : undefined);
   }
   if (res.status === 501) throw new FallbackSignal('not_implemented');
   if (!res.ok) {
@@ -76,10 +87,18 @@ export async function call(method: string, path: string, opts: { query?: Query; 
     }
     throw new ApiError(res.status, code, message);
   }
-  if (res.status === 204) return undefined;
+  if (res.status === 204) {
+    clearTimeout(timer);
+    return undefined;
+  }
   try {
-    return await res.json();
+    const value = await res.json();
+    clearTimeout(timer);
+    return value;
   } catch {
+    if (opts.mutation) throw new MutationUncertainError(ctl.signal.aborted ? 'timeout' : 'invalid', 'response is not JSON');
     throw new FallbackSignal('invalid', 'response is not JSON');
+  } finally {
+    clearTimeout(timer);
   }
 }

@@ -111,18 +111,18 @@ describe('hybrid adapter', () => {
     expect(await hybridApi.listComments('srv-1')).toHaveLength(1);
   });
 
-  it('a network error falls back too', async () => {
+  it('a network error on a mutation verifies the server without a local overlay', async () => {
     handler = (url, init) => {
       if (init.method === 'POST') throw new TypeError('Failed to fetch');
       return json(200, server);
     };
     const d = await hybridApi.addComment('srv-1', 'привет', 'Менеджер');
-    expect(d.comments).toHaveLength(1);
-    expect(lastFallbacks().at(-1)).toMatchObject({ method: 'addComment', reason: 'network' });
-    expect(getAspects('srv-1')).toEqual(['comments']);
+    expect(d.comments).toHaveLength(0);
+    expect(lastFallbacks().at(-1)?.method).not.toBe('addComment');
+    expect(getAspects('srv-1')).toEqual([]);
   });
 
-  it('a timeout (3 s) falls back', async () => {
+  it('a timeout (3 s) on a mutation verifies by direct server read', async () => {
     jest.useFakeTimers();
     handler = (url, init) => {
       if (init.method !== 'POST') return json(200, server);
@@ -130,8 +130,8 @@ describe('hybrid adapter', () => {
     };
     const p = hybridApi.addComment('srv-1', 'медленно', 'Менеджер');
     await jest.advanceTimersByTimeAsync(3100);
-    expect((await p).comments).toHaveLength(1);
-    expect(lastFallbacks().at(-1)).toMatchObject({ method: 'addComment', reason: 'timeout' });
+    expect((await p).comments).toHaveLength(0);
+    expect(lastFallbacks().at(-1)?.method).not.toBe('addComment');
   });
 
   it('a server answer that says no (409) is an error, not a fallback, and leaves no overlay', async () => {

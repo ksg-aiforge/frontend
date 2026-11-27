@@ -25,7 +25,7 @@ import {
 } from '../mock/ops';
 import type { ListQuery, ListResult, StatusChangeInput, TenderApi } from '../types';
 import { dropOverlay, isDeleted, overlayDetail, overlaySummary, saveLocal } from './overlay';
-import { ApiError, call, FallbackSignal, type Query } from './rest';
+import { ApiError, call, FallbackSignal, MutationUncertainError, type Query } from './rest';
 
 /** Why and when a method went to the mock; shown as `window.__aiforgeApi.lastFallbacks` in development only. */
 export type FallbackNote = { method: string; reason: string; at: string };
@@ -61,10 +61,16 @@ function parseRead<T>(schema: z.ZodType<T>, json: unknown): T {
 }
 
 /** Real call first; on 501, a network error or a timeout the same method runs on the mock (and is noted). */
-async function viaServer<T>(method: string, real: () => Promise<T>, local: () => Promise<T>): Promise<T> {
+async function viaServer<T>(
+  method: string,
+  real: () => Promise<T>,
+  local: () => Promise<T>,
+  verify?: (error: MutationUncertainError) => Promise<T>,
+): Promise<T> {
   try {
     return await real();
   } catch (e) {
+    if (e instanceof MutationUncertainError && verify) return verify(e);
     if (e instanceof FallbackSignal) {
       note(method, e.reason);
       return local();
@@ -117,6 +123,25 @@ function afterServer(id: string, json: unknown, drop: Parameters<typeof dropOver
   return overlayDetail(server);
 }
 
+/** Reads the server truth without local tombstones or overlays after an uncertain mutation outcome. */
+async function verifyServerDetail(id: string): Promise<TenderDetail | null> {
+  try {
+    const json = await call('GET', path(id));
+    const detail = parseRead(TenderDetailSchema, json);
+    observeServerNowOf(json);
+    return detail;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+async function verifyUncertainMutation(id: string, error: MutationUncertainError): Promise<TenderDetail> {
+  const detail = await verifyServerDetail(id);
+  if (detail) return detail;
+  throw error;
+}
+
 /**
  * Hybrid adapter (ТЗ F-1): every method asks the real REST API first and falls back to the mock for that one method when
  * the server answers 501, cannot be reached or does not answer within 3 s. Tenders that live on the server carry a local overlay
@@ -159,8 +184,9 @@ export const hybridApi: TenderApi = {
   setDecision: (id: string, value: DecisionValue, reason: string, now = DEFAULT_NOW) =>
     viaServer(
       'setDecision',
-      async () => afterServer(id, await call('POST', `${path(id)}/decision`, { body: { value, reason } }), ['decision', 'status', 'comments']),
+      async () => afterServer(id, await call('POST', `${path(id)}/decision`, { body: { value, reason }, mutation: true }), ['decision', 'status', 'comments']),
       () => applyLocally(id, now, (d) => applySetDecision(d, value, reason, now)),
+      (error) => verifyUncertainMutation(id, error),
     ),
 
   setStatus: (id: string, s: TenderStatus, input: StatusChangeInput = {}, now = DEFAULT_NOW) =>
@@ -169,32 +195,36 @@ export const hybridApi: TenderApi = {
       async () =>
         afterServer(
           id,
-          await call('POST', `${path(id)}/status`, { body: { status: s, comment: input.comment ?? '', expectedStatus: input.expectedStatus } }),
+          await call('POST', `${path(id)}/status`, { body: { status: s, comment: input.comment ?? '', expectedStatus: input.expectedStatus }, mutation: true }),
           ['status', 'comments'],
         ),
       () => applyLocally(id, now, (d) => applySetStatus(d, s, input, now)),
+      (error) => verifyUncertainMutation(id, error),
     ),
 
   addComment: (id: string, text: string, author: string, now = DEFAULT_NOW) =>
     viaServer(
       'addComment',
       // The author travels in X-User-Name; a name in the body would be ignored by the server.
-      async () => afterServer(id, await call('POST', `${path(id)}/comments`, { body: { text } }), ['comments']),
+      async () => afterServer(id, await call('POST', `${path(id)}/comments`, { body: { text }, mutation: true }), ['comments']),
       () => applyLocally(id, now, (d) => applyAddComment(d, text, author, now)),
+      (error) => verifyUncertainMutation(id, error),
     ),
 
   updateComment: (id: string, commentId: string, text: string, now = DEFAULT_NOW) =>
     viaServer(
       'updateComment',
-      async () => afterServer(id, await call('PATCH', `${path(id)}/comments/${encodeURIComponent(commentId)}`, { body: { text } }), ['comments']),
+      async () => afterServer(id, await call('PATCH', `${path(id)}/comments/${encodeURIComponent(commentId)}`, { body: { text }, mutation: true }), ['comments']),
       () => applyLocally(id, now, (d) => applyUpdateComment(d, commentId, text, now)),
+      (error) => verifyUncertainMutation(id, error),
     ),
 
   deleteComment: (id: string, commentId: string, now = DEFAULT_NOW) =>
     viaServer(
       'deleteComment',
-      async () => afterServer(id, await call('DELETE', `${path(id)}/comments/${encodeURIComponent(commentId)}`), ['comments']),
+      async () => afterServer(id, await call('DELETE', `${path(id)}/comments/${encodeURIComponent(commentId)}`, { mutation: true }), ['comments']),
       () => applyLocally(id, now, (d) => applyDeleteComment(d, commentId)),
+      (error) => verifyUncertainMutation(id, error),
     ),
 
   // The feed and the КП come inside TenderDetail (ТЗ: no separate reads), so these two read the merged detail.
@@ -214,12 +244,13 @@ export const hybridApi: TenderApi = {
     viaServer<Proposal>(
       'saveProposal',
       async () => {
-        const proposal = ProposalSchema.parse(await call('PUT', `${path(id)}/proposal`, { body: draft }));
+        const proposal = ProposalSchema.parse(await call('PUT', `${path(id)}/proposal`, { body: draft, mutation: true }));
         // The server may also have moved the status and written the system entry: its work layer is the truth again.
         dropOverlay(id, ['proposal', 'status', 'comments']);
         return proposal;
       },
       async () => (await applyLocally(id, now, (d) => applySaveProposal(d, draft, now))).proposal,
+      async (error) => (await verifyUncertainMutation(id, error)).proposal,
     ),
 
   // No endpoint lists the whole catalogue yet (ТЗ F-2 moves to search by article): the mock answers.
@@ -229,13 +260,18 @@ export const hybridApi: TenderApi = {
     viaServer<void>(
       'deleteTender',
       async () => {
-        await call('DELETE', path(id));
+        await call('DELETE', path(id), { mutation: true });
         dropOverlay(id, ['status', 'comments', 'proposal', 'decision']);
         // Reads of a deleted tender give 404 on the server; remember it here too, so a lagging cache cannot show it again.
         markDeleted(id);
       },
       async () => {
         if (!markDeleted(id)) throw new Error(`Tender not found: ${id}`);
+      },
+      async (error) => {
+        const detail = await verifyServerDetail(id);
+        if (detail === null) return;
+        throw error;
       },
     ),
 
