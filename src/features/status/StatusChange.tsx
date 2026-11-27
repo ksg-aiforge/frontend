@@ -12,7 +12,7 @@ export function StatusChange({ from, to }: { from: TenderStatus; to: TenderStatu
       {/* Read as «с Новая на Исключена»; the arrow is only for the eye. */}
       <VisuallyHidden>с</VisuallyHidden>
       <Badge text={STATUS_LABEL[from]} />
-      <IconArrowRight size={16} stroke={1.6} className={classes.arrow} aria-hidden />
+      <IconArrowRight size={16} stroke={1.8} className={classes.arrow} aria-hidden />
       <VisuallyHidden>на</VisuallyHidden>
       <Badge text={STATUS_LABEL[to]} />
     </span>

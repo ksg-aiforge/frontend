@@ -20,6 +20,7 @@ import { TruncatedText } from '@/ui/truncated-text';
 import { Select } from '@/ui/select';
 import { Table } from '@/ui/table';
 import { IconDelete } from '@/ui/assets/icons';
+import { Hint } from '@/ui/hint';
 import { IconButton } from '@/ui/icon-button';
 import { formatAmount } from './format';
 import { COLUMN_WIDTH, tableMinWidth } from './layout';
@@ -177,15 +178,21 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
         header: '',
         meta: { width: COLUMN_WIDTH.remove, alignRight: true, actions: true },
         cell: ({ row }) => (
-          <IconButton
-            kind="glassy"
-            size="xs"
-            aria-label={p.removeRow}
-            disabled={locked}
-            onClick={() => ctl.removeRow(row.original.id)}
-          >
-            <IconDelete width={16} height={16} />
-          </IconButton>
+          // The same delete button and hint as the rows of the list (RowActions): the round danger IconButton.
+          <Hint
+            label={p.removeRow}
+            target={
+              <IconButton
+                kind="danger"
+                size="xs"
+                aria-label={p.removeRow}
+                disabled={locked}
+                onClick={() => ctl.removeRow(row.original.id)}
+              >
+                <IconDelete width={16} height={16} />
+              </IconButton>
+            }
+          />
         ),
       },
     ],
@@ -217,7 +224,6 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
         <Select
           size="md"
           label={p.payment}
-          labelVariant="caption"
           data={[
             { value: 'prepay', label: p.paymentOptions.prepay },
             { value: 'postpay', label: p.paymentOptions.postpay },
@@ -229,7 +235,6 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
         <DatePickerInput
           size="md"
           label={p.deliveryDate}
-          labelVariant="caption"
           placeholder={p.datePlaceholder}
           valueFormat="DD.MM.YYYY"
           value={draft.deliveryDate}
@@ -240,7 +245,6 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
         <DatePickerInput
           size="md"
           label={p.validUntil}
-          labelVariant="caption"
           placeholder={p.datePlaceholder}
           valueFormat="DD.MM.YYYY"
           value={draft.validUntil}

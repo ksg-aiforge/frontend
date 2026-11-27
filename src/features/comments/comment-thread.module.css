@@ -8,15 +8,16 @@
   padding: 10px 12px; max-width: 100%; flex: none;
 }
 .head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; font-size: var(--mantine-font-size-xs); color: var(--mantine-color-ink-4); }
-.author { color: var(--mantine-color-ink-5); font-weight: 500; }
-.edited { color: var(--mantine-color-ink-3); font-style: italic; }
+.meta { composes: caption from '../../ui/text/roles.module.css'; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.author { composes: label from '../../ui/text/roles.module.css'; }
+.edited { composes: caption from '../../ui/text/roles.module.css'; }
 .links { display: flex; flex: none; gap: 12px; }
 .message > [role='group'] { margin-bottom: 6px; }
 .edit { display: flex; flex-direction: column; gap: 8px; }
 .editButtons { display: flex; justify-content: flex-end; gap: 8px; }
-.text { font-size: var(--mantine-font-size-sm); color: var(--mantine-color-ink-9); white-space: pre-wrap; overflow-wrap: anywhere; }
-.hint { margin: 0; color: var(--mantine-color-ink-4); font-size: var(--mantine-font-size-sm); }
+.text { composes: value from '../../ui/text/roles.module.css'; white-space: pre-wrap; overflow-wrap: anywhere; }
+.hint { composes: state from '../../ui/text/roles.module.css'; margin: 0; padding: 24px 0; }
+.hint > p { margin: 8px 0 0; }
 .composer {
   display: flex; align-items: flex-end; gap: 8px; flex-shrink: 0; padding: 12px 20px;
   border-top: 1px solid var(--mantine-color-line-3); background: var(--mantine-color-surface-0);

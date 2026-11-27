@@ -22,7 +22,8 @@
   color: var(--mantine-color-ink-4);
   &:hover { background: var(--mantine-color-surface-2); }
 }
-.title { margin: 0; font-size: var(--mantine-font-size-lg); font-weight: 600; color: var(--mantine-color-ink-9); }
+/* The title of an overlay: the one of Dealmate's modal (modal.module.css `.title`: 21 px / 1.2 / 600). */
+.title { margin: 0; font-size: 21px; line-height: 1.2; font-weight: 600; color: var(--mantine-color-ink-9); }
 .button {
   display: inline-flex; align-items: center; gap: 3px; padding: 2px 3px; border: 0; border-radius: var(--mantine-radius-xs);
   background: transparent; cursor: pointer; color: var(--mantine-color-ink-3);

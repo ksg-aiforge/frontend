@@ -3,7 +3,9 @@ import dynamic from 'next/dynamic';
 import type { FileWithPath } from '@mantine/dropzone';
 import type { TenderDetail } from '@/model/tender';
 import { Loader } from '@/ui/loader';
-import { Text } from '@/ui/text';
+import stateClasses from '@/ui/text/roles.module.css';
+import { Tooltip } from '@/ui/tooltip';
+import { CELL_TOOLTIP_PROPS } from '@/ui/truncated-text';
 import { documentFiles } from './documents';
 import { cardText } from './strings';
 import classes from './card.module.css';
@@ -27,9 +29,7 @@ export function DocumentsPanel({ tender }: { tender: TenderDetail }) {
   if (files.length === 0) {
     return (
       <div className={classes.docsEmpty} data-testid="documents-empty">
-        <Text size="m" c="var(--mantine-color-ink-4)">
-          {cardText.docs.empty}
-        </Text>
+        <div className={stateClasses.state}>{cardText.docs.empty}</div>
       </div>
     );
   }
@@ -49,9 +49,11 @@ export function DocumentsPanel({ tender }: { tender: TenderDetail }) {
         onDrop={(dropped: FileWithPath[]) => setChosen(dropped[0]?.name ?? null)}
         footerActionsSlot={
           chosen ? (
-            <span className={classes.chosenFile} title={cardText.docs.replacedTitle} data-testid="chosen-file">
-              {cardText.docs.replaced(chosen)}
-            </span>
+            <Tooltip {...CELL_TOOLTIP_PROPS} position="top" label={`${cardText.docs.replaced(chosen)}. ${cardText.docs.replacedTitle}`}>
+              <span className={classes.chosenFile} data-testid="chosen-file">
+                {cardText.docs.replaced(chosen)}
+              </span>
+            </Tooltip>
           ) : undefined
         }
       />

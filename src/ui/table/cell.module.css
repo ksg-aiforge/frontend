@@ -208,14 +208,13 @@ table[data-resize] .cell {
 }
 
 .dateTime {
-  font: 400 13px/1.3 var(--mantine-font-family);
+  font: 400 13.5px/1.3 var(--mantine-font-family);
   color: var(--mantine-color-ink-4);
 }
 
 .dateDay {
-  font-size: 12px;
-  line-height: 1.3;
-  color: var(--dealmate-color-placeholder);
+  /* AI-Forge (unification): the caption role (11 / 1.3 / ink-3), the same as every second line of the product; Dealmate: 12 px, placeholder grey. */
+  composes: caption from '../text/roles.module.css';
 }
 
 /* Срок: цвета различимы, но негромкие. */
@@ -259,7 +258,7 @@ table[data-resize] .cell {
 
 /* Клиент: название (обрезается многоточием) + номер клиента второй строкой. */
 .clientName {
-  font: 400 13px/1.3 var(--mantine-font-family);
+  font: 400 13.5px/1.3 var(--mantine-font-family);
   color: var(--mantine-color-ink-9);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -268,6 +267,10 @@ table[data-resize] .cell {
 
 /* Срок: дата — основной текст, «N дн.» под ней (.dateDay). */
 .deadlineDate {
-  font: 400 13px/1.3 var(--mantine-font-family);
+  font: 400 13.5px/1.3 var(--mantine-font-family);
   color: var(--mantine-color-ink-9);
+  /* AI-Forge (unification): the cut-off of a narrow column lives here, not in an inline style. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

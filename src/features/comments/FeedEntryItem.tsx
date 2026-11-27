@@ -70,11 +70,11 @@ export function FeedEntryItem({ tenderId, entry }: { tenderId: string; entry: Fe
         </div>
         {own && !editing && (
           <div className={classes.links}>
-            <TextLink component="button" type="button" size="s" onClick={startEdit}>
+            <TextLink component="button" type="button" onClick={startEdit}>
               {c.edit}
             </TextLink>
             {entry.kind === 'comment' && (
-              <TextLink component="button" type="button" size="s" c="danger.5" onClick={askDelete}>
+              <TextLink component="button" type="button" c="danger.5" onClick={askDelete}>
                 {c.remove}
               </TextLink>
             )}

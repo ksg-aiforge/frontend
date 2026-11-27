@@ -10,6 +10,8 @@ export const cssVariablesResolver: any = (theme: typeof mainTheme) => {
     '--table-border-color': theme.colors?.line?.[3],
     '--mantine-color-dimmed': theme.colors?.ink?.[4],
     '--mantine-color-error': theme.colors?.danger?.[5],
+    // AI-Forge (unification): Mantine's own placeholder grey showed in the date pickers (a <button>, no ::placeholder); one grey for every field.
+    '--mantine-color-placeholder': DEALMATE_EXTRA.placeholder,
   };
   return {
     light: common,

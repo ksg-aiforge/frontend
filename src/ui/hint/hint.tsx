@@ -26,7 +26,6 @@ export const Hint = forwardRef<HTMLElement, HintProp>(
     <Tooltip
       label={label}
       multiline
-      transitionProps={{ duration: 200 }}
       position="bottom"
       style={{ maxWidth: maxWidth || 400 }}
       disabled={disabled}

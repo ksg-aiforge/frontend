@@ -22,16 +22,15 @@
 }
 
 .status {
+  composes: value from '../../ui/text/roles.module.css';
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 13.5px;
-  color: var(--mantine-color-ink-9);
 }
 
 .error {
+  font-size: var(--mantine-font-size-m);
   color: var(--mantine-color-danger-5);
-  font-size: 13px;
 }
 
 .name {
@@ -62,10 +61,8 @@
 }
 
 .toolbarTitle {
+  composes: blockTitle from '../../ui/text/roles.module.css';
   flex: 1 1 auto;
-  font-weight: 600;
-  font-size: 15px;
-  color: var(--mantine-color-ink-9);
 }
 
 .iconWrap {
