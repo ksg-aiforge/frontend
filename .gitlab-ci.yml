@@ -44,7 +44,17 @@ deploy_selectel:
     name: softline
     url: https://softline.ksg.rocks
   script:
-    - set -euo pipefail
+    - |
+      set -euo pipefail
+      live_ref="$(git ls-remote --exit-code origin refs/heads/main 2>/dev/null)" || {
+        echo "Cannot verify the current refs/heads/main revision" >&2
+        exit 1
+      }
+      live_sha="$(printf '%s' "$live_ref" | cut -f1)"
+      if [ "$live_sha" != "$CI_COMMIT_SHA" ]; then
+        echo "This pipeline has been superseded by a newer refs/heads/main revision" >&2
+        exit 1
+      fi
     - printf '%s' "$SCR_PASS" | helm registry login cr.selcloud.ru --username "$SCR_USER" --password-stdin
     - >-
       helm upgrade -i "$PROJECT_NAME" oci://cr.selcloud.ru/helm-chart/limits-chart
