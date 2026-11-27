@@ -64,6 +64,35 @@ function queryString(query?: Query): string {
   return s ? `?${s}` : '';
 }
 
+function requestHeaders(hasBody = false): Record<string, string> {
+  return {
+    // URL-encoded UTF-8, as the backend expects (ТЗ R-02).
+    'X-User-Name': encodeURIComponent(CURRENT_USER),
+    ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+  };
+}
+
+export async function fetchBlob(
+  path: string, query: Query, mediaType: string, timeoutMs: number,
+): Promise<{ blob: Blob; disposition: string | null }> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const response = await withAbortSignal(fetch(apiBase() + path + queryString(query), {
+      signal: ctl.signal,
+      headers: requestHeaders(),
+    }), ctl.signal);
+    if (!response.ok) throw new ApiError(response.status, 'error', `HTTP ${response.status}`);
+    const contentType = response.headers.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase();
+    if (contentType !== mediaType) throw new FallbackSignal('invalid', 'unexpected download media type');
+    const blob = await withAbortSignal(response.blob(), ctl.signal);
+    if (blob.size === 0) throw new FallbackSignal('invalid', 'empty download');
+    return { blob, disposition: response.headers.get('Content-Disposition') };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * One REST call. 501, a network error and a timeout (3 s) throw `FallbackSignal`; any other failed status throws `ApiError`.
  * Resolves with the parsed JSON, or `undefined` for 204.
@@ -81,11 +110,7 @@ export async function call(
       res = await withAbortSignal(fetch(apiBase() + path + queryString(opts.query), {
         method,
         signal: ctl.signal,
-        headers: {
-          // URL-encoded UTF-8, as the backend expects (ТЗ R-02).
-          'X-User-Name': encodeURIComponent(CURRENT_USER),
-          ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        },
+        headers: requestHeaders(opts.body !== undefined),
         body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       }), ctl.signal);
     } catch (e) {

@@ -9,6 +9,12 @@ import { api, DEFAULT_NOW } from '@/api';
 import { ThemeProvider } from '@/ui/theme-provider';
 import { TendersPage } from '@/pages/tenders';
 
+let mockIsMockApi = true;
+jest.mock('@/api', () => ({
+  ...jest.requireActual('@/api'),
+  get isMockApi() { return mockIsMockApi; },
+}));
+
 const writeFile = jest.fn().mockResolvedValue(undefined);
 const writeExcelFile = jest.fn((_data: unknown, _opts: unknown) => ({ toFile: writeFile }));
 jest.mock('write-excel-file/browser', () => ({
@@ -705,6 +711,66 @@ describe('status and comments cells', () => {
 });
 
 describe('export', () => {
+  it('downloads the live workbook for the active filters and sort without another list read', async () => {
+    const fixtures = await listed({});
+    const list = jest.spyOn(api, 'listTenders').mockImplementation(async () => ({
+      ...fixtures, items: fixtures.items.slice(0, 1), nextPageToken: undefined,
+    }));
+    const originalFetch = global.fetch;
+    const originalURL = process.env.NEXT_PUBLIC_API_URL;
+    const createUrl = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+    const revokeUrl = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+    const anchorClick = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.download).toBe('zayavki-2026-11-28.xlsx');
+    });
+    const objectUrl = jest.fn(() => 'blob:export-test');
+    const revokeObjectUrl = jest.fn();
+    const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const blob = new Blob(['xlsx'], { type: mime });
+    const fetchMock = jest.fn(async () => ({
+      ok: true,
+      headers: new Headers({ 'Content-Type': mime, 'Content-Disposition': 'attachment; filename=zayavki-2026-11-28.xlsx' }),
+      blob: async () => blob,
+    }));
+
+    Object.defineProperty(URL, 'createObjectURL', { value: objectUrl, configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: revokeObjectUrl, configurable: true });
+    mockIsMockApi = false;
+    global.fetch = fetchMock as unknown as typeof fetch;
+    process.env.NEXT_PUBLIC_API_URL = 'https://api.example.test';
+    mockRouter.query = { source: 'tektorg', archive: '1', sort: 'title:desc' };
+    try {
+      renderPage();
+      await waitRows();
+      expect(list).toHaveBeenCalledWith(expect.objectContaining({ page: 1, pageSize: 50 }));
+      const listCalls = list.mock.calls.length;
+      await userEvent.click(screen.getByRole('button', { name: 'Экспорт данных' }));
+      await waitFor(() => expect(anchorClick).toHaveBeenCalledTimes(1));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const url = new URL((fetchMock as jest.Mock).mock.calls[0][0]);
+      expect(url.pathname).toBe('/api/v1/tenders/export.xlsx');
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        source: 'tektorg', includeArchived: 'true', sort: 'title:desc',
+        columns: 'score,title,vendors,customer,source,deadline,nmc,offer,status',
+      });
+      expect(list).toHaveBeenCalledTimes(listCalls);
+      expect(objectUrl).toHaveBeenCalledWith(blob);
+      expect(writeFile).not.toHaveBeenCalled();
+      await waitFor(() => expect(revokeObjectUrl).toHaveBeenCalledWith('blob:export-test'), { timeout: 2000 });
+    } finally {
+      mockIsMockApi = true;
+      global.fetch = originalFetch;
+      if (originalURL === undefined) delete process.env.NEXT_PUBLIC_API_URL;
+      else process.env.NEXT_PUBLIC_API_URL = originalURL;
+      if (createUrl) Object.defineProperty(URL, 'createObjectURL', createUrl);
+      else Reflect.deleteProperty(URL, 'createObjectURL');
+      if (revokeUrl) Object.defineProperty(URL, 'revokeObjectURL', revokeUrl);
+      else Reflect.deleteProperty(URL, 'revokeObjectURL');
+      list.mockRestore();
+      anchorClick.mockRestore();
+    }
+  });
+
   it('writes exactly the rows the table shows (filter and sort), all columns in order, to a dated file', async () => {
     mockRouter.query = { vendor: 'kaspersky', sort: 'nmc:asc' };
     renderPage();
