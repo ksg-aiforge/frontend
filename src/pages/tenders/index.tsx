@@ -1,7 +1,7 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
-import { Alert, Pagination } from '@mantine/core';
+import { Pagination } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { IconPlus } from '@tabler/icons-react';
 import { api, isMockApi } from '@/api';
@@ -215,9 +215,9 @@ export function TendersPage() {
       />
       <ListFilters value={filters} onChange={changeFilters} />
       {failedSources.length > 0 && (
-        <Alert variant="light" color="red" py={6} role="alert" className={classes.alert}>
+        <div role="alert" className={classes.alert}>
           {ru.list.sourcesFailed(failedSources.map((s) => SOURCE_LABEL[s.source]).join(', '))}
-        </Alert>
+        </div>
       )}
       {isError && !data ? (
         <div className={classes.stateBox}>

@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import cx from 'clsx';
+import cellClasses from '@/ui/table/cell.module.css';
 import { createContext, useContext } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { formatMskShort, formatRub } from '@/domain/format';
@@ -133,7 +135,7 @@ function VendorsCell({ vendors }: { vendors: TenderSummary['vendors'] }) {
       }
       disabled={more === 0 && !truncated}
     >
-      <span className={classes.vendorTag} data-testid="vendors-cell" onMouseEnter={measure} onFocus={measure} tabIndex={more > 0 ? 0 : undefined}>
+      <span className={cx(cellClasses.priority, classes.vendorTag)} data-testid="vendors-cell" onMouseEnter={measure} onFocus={measure} tabIndex={more > 0 ? 0 : undefined}>
         <span ref={ref} className={classes.vendorName}>
           {names[0]}
         </span>
