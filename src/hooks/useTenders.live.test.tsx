@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { api } from '@/api';
 import { useTender } from './useTender';
-import { useTenders } from './useTenders';
+import { flattenTenderPages, useTenders } from './useTenders';
 
 jest.mock('@/api', () => ({
   ...jest.requireActual('@/api'),
@@ -28,33 +28,78 @@ it('disables automatic retries for both live tender reads', async () => {
   );
   await waitFor(() => expect(result.current.list.isSuccess && result.current.detail.isSuccess).toBe(true));
 
-  const list = client.getQueryCache().find({ queryKey: ['tenders', query, 'live'] });
+  const list = client.getQueryCache().findAll({ queryKey: ['tenders'] })[0];
   const detail = client.getQueryCache().find({ queryKey: ['tender', 'tnd-10', 'live'] });
-  expect(list?.options.retry).toBe(false);
+  const listOptions = list?.options as typeof list.options & {
+    staleTime?: number;
+    refetchOnWindowFocus?: boolean;
+  };
+  expect(listOptions.retry).toBe(false);
+  expect(listOptions.staleTime).toBe(Infinity);
+  expect(listOptions.refetchOnWindowFocus).toBe(false);
   expect(detail?.options.retry).toBe(false);
 });
 
-it('does not carry rows from a previous live page into a new page query', async () => {
-  const pageOne = await api.listTenders(query);
-  const pageTwo = await api.listTenders({ ...query, page: 2 });
-  let resolvePageTwo!: (value: typeof pageTwo) => void;
-  const pendingPageTwo = new Promise<typeof pageTwo>((resolve) => {
-    resolvePageTwo = resolve;
-  });
+it('loads the next live page by token', async () => {
+  const base = await api.listTenders({ ...query, pageSize: 2 });
+  const pageOne = { ...base, items: base.items.slice(0, 1), nextPageToken: 'next-page' };
+  const pageTwo = {
+    ...base,
+    items: [{ ...base.items[0], id: `${base.items[0].id}-next` }],
+    nextPageToken: undefined,
+  };
   const spy = jest.spyOn(api, 'listTenders').mockImplementation((request) =>
-    request.page === 1 ? Promise.resolve(pageOne) : pendingPageTwo,
+    Promise.resolve(request.pageToken === 'next-page' ? pageTwo : pageOne),
   );
   const { wrapper } = setup();
-  const { result, rerender } = renderHook(
-    ({ page }) => useTenders({ ...query, page }),
-    { initialProps: { page: 1 }, wrapper },
-  );
-  await waitFor(() => expect(result.current.data?.items[0]?.id).toBe(pageOne.items[0].id));
+  const { result } = renderHook(() => useTenders(query), { wrapper });
+  await waitFor(() => expect(result.current.data?.pages).toHaveLength(1));
 
-  rerender({ page: 2 });
+  await act(async () => result.current.fetchNextPage());
 
-  expect(result.current.data).toBeUndefined();
-  await act(async () => resolvePageTwo(pageTwo));
-  await waitFor(() => expect(result.current.data?.items[0]?.id).toBe(pageTwo.items[0].id));
+  expect(spy).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, pageToken: 'next-page' }));
+  await waitFor(() => expect(result.current.data?.pages).toEqual([pageOne, pageTwo]));
+  spy.mockRestore();
+});
+
+it('flattens overlapping pages without duplicate tenders', async () => {
+  const page = await api.listTenders({ ...query, pageSize: 2 });
+  expect(flattenTenderPages([
+    { ...page, items: [page.items[0]] },
+    { ...page, items: [page.items[0]] },
+  ]).map((item) => item.id)).toEqual([page.items[0].id]);
+});
+
+it('stops when a server repeats the same next-page token', async () => {
+  const base = await api.listTenders(query);
+  const spy = jest.spyOn(api, 'listTenders').mockResolvedValue({ ...base, nextPageToken: 'same-token' });
+  const { wrapper } = setup();
+  const { result } = renderHook(() => useTenders(query), { wrapper });
+  await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+
+  await act(async () => result.current.fetchNextPage());
+
+  await waitFor(() => expect(result.current.hasNextPage).toBe(false));
+  expect(spy).toHaveBeenCalledTimes(2);
+  spy.mockRestore();
+});
+
+it('reuses cached pages on remount and refetches after explicit invalidation', async () => {
+  const page = await api.listTenders(query);
+  const spy = jest.spyOn(api, 'listTenders').mockResolvedValue(page);
+  const { client, wrapper } = setup();
+  const first = renderHook(() => useTenders(query), { wrapper });
+  await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
+  first.unmount();
+
+  const cached = renderHook(() => useTenders(query), { wrapper });
+  await waitFor(() => expect(cached.result.current.data?.pages).toHaveLength(1));
+  expect(spy).toHaveBeenCalledTimes(1);
+  cached.unmount();
+
+  await client.invalidateQueries({ queryKey: ['tenders'] });
+  const invalidated = renderHook(() => useTenders(query), { wrapper });
+  await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+  invalidated.unmount();
   spy.mockRestore();
 });

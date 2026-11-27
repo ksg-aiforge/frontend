@@ -255,7 +255,7 @@ describe('tender card page', () => {
 
     it('keeps the saved list state', async () => {
       window.sessionStorage.setItem(KEY, 'archive=1&status=processing&sort=score%3Adesc&page=2');
-      await waitFor(async () => expect(await backHref()).toBe('/tenders?archive=1&status=processing&sort=score%3Adesc&page=2'));
+      await waitFor(async () => expect(await backHref()).toBe('/tenders?archive=1&status=processing&sort=score%3Adesc'));
     });
 
     it('drops the retired tab=, admission= and quick= params from a saved link', async () => {

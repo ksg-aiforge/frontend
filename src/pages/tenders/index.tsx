@@ -1,7 +1,6 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
-import { Pagination } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { IconPlus } from '@tabler/icons-react';
 import { api, isMockApi } from '@/api';
@@ -16,7 +15,7 @@ import { exportTendersXlsx } from '@/features/export/xlsx';
 import { useNow } from '@/hooks/useNow';
 import { useStatusChangeDialog } from '@/features/status/useStatusChangeDialog';
 import { useDeleteTender, useResetDemo } from '@/hooks/useTender';
-import { useTenders } from '@/hooks/useTenders';
+import { flattenTenderPages, useTenders } from '@/hooks/useTenders';
 import { ru, SOURCE_LABEL } from '@/i18n/ru';
 import type { TenderStatus, TenderSummary } from '@/model/tender';
 import { IconDownload } from '@/ui/assets/icons';
@@ -28,15 +27,17 @@ import { ListHeader } from '@/ui/list-header';
 import { useNotifications } from '@/ui/notification';
 import { ResetFiltersButton } from '@/ui/reset-filters-button';
 import { Table } from '@/ui/table';
+import { Loader } from '@/ui/loader';
 import classes from '@/features/list/list.module.css';
 import { useMutationError } from '@/hooks/useMutationError';
 
 const PAGE_SIZE = 50;
-const EXPORT_PAGE_SIZE = 10000;
+const EXPORT_PAGE_SIZE = 200;
 const DESC_FIRST: SortKey[] = ['score', 'nmc', 'offer', 'published'];
 const COLUMN_BY_SORT_KEY = Object.fromEntries(Object.entries(SORT_KEY_BY_COLUMN).map(([id, key]) => [key, id]));
+const savedListScroll = new Map<string, number>();
 
-/** Any filter in the URL is an active filter (sort and page are not filters). */
+/** Any filter in the URL is an active filter (sort is not a filter). */
 const hasActiveFilters = (filters: Filters) => Object.keys(serializeListState({ ...DEFAULT_LIST_STATE, filters })).length > 0;
 
 export function TendersPage() {
@@ -47,14 +48,24 @@ export function TendersPage() {
   const deleteMutation = useDeleteTender();
   const { showNotification } = useNotifications();
   const showMutationError = useMutationError();
-  // Filters (archive flag included), sort and page live in the URL query so Back from the card restores the list.
+  // Filters (archive flag included) and sort live in the URL query so Back from the card restores the list.
   const [state, setState] = useState<ListState>(DEFAULT_LIST_STATE);
   const [hydrated, setHydrated] = useState(false);
-  const { filters, sort, page } = state;
+  const { filters, sort } = state;
   const [addOpen, setAddOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [commentsOpenId, setCommentsOpenId] = useState<string | null>(null);
   const [commentsLastId, setCommentsLastId] = useState<string | null>(null);
+  const scrollScope = useMemo(() => JSON.stringify({ filters, sort }), [filters, sort]);
+  const initialScrollTop = useMemo(() => {
+    const value = savedListScroll.get(scrollScope) ?? 0;
+    savedListScroll.delete(scrollScope);
+    return value;
+  }, [scrollScope]);
+  const currentScrollTop = useRef(initialScrollTop);
+  useEffect(() => {
+    currentScrollTop.current = initialScrollTop;
+  }, [initialScrollTop]);
 
   useEffect(() => {
     if (!router.isReady || hydrated) return;
@@ -83,30 +94,41 @@ export function TendersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, router.query.reset]);
 
-  const tokenScope = useMemo(() => JSON.stringify({ filters, sort, pageSize: PAGE_SIZE }), [filters, sort]);
-  const pageTokens = useRef<{ scope: string; byPage: Map<number, string> }>({ scope: tokenScope, byPage: new Map() });
-  if (pageTokens.current.scope !== tokenScope) {
-    pageTokens.current = { scope: tokenScope, byPage: new Map() };
-  }
-  const query = { filters, sort, page, pageSize: PAGE_SIZE, pageToken: pageTokens.current.byPage.get(page) };
-  const { data, isError, refetch } = useTenders(query, hydrated);
-
-  const changePage = useCallback((nextPage: number) => {
-    if (nextPage === page + 1) {
-      if (data?.nextPageToken) pageTokens.current.byPage.set(nextPage, data.nextPageToken);
-      else pageTokens.current.byPage.delete(nextPage);
+  const query = { filters, sort, page: 1, pageSize: PAGE_SIZE };
+  const {
+    data, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage,
+  } = useTenders(query, hydrated);
+  const pages = data?.pages ?? [];
+  const items = useMemo(() => flattenTenderPages(pages), [pages]);
+  const latestPage = pages[pages.length - 1];
+  const fetchingNext = useRef(false);
+  const fetchGeneration = useRef(0);
+  const [nextPageError, setNextPageError] = useState(false);
+  useEffect(() => {
+    fetchGeneration.current += 1;
+    fetchingNext.current = false;
+    setNextPageError(false);
+  }, [filters, sort]);
+  const fetchMore = useCallback(async () => {
+    if (!hasNextPage || fetchingNext.current) return;
+    const generation = fetchGeneration.current;
+    fetchingNext.current = true;
+    try {
+      const result = await fetchNextPage();
+      if (generation === fetchGeneration.current) setNextPageError(result.isError);
+    } finally {
+      if (generation === fetchGeneration.current) fetchingNext.current = false;
     }
-    setState((st) => ({ ...st, page: nextPage }));
-  }, [data?.nextPageToken, page]);
+  }, [fetchNextPage, hasNextPage, pages.length]);
 
   const onSort = useCallback((columnId: string) => {
     const key = SORT_KEY_BY_COLUMN[columnId];
     if (!key) return;
     // Header click cycles: first direction, opposite direction, back to the default queue order.
     const first = DESC_FIRST.includes(key) ? 'desc' : 'asc';
+    savedListScroll.clear();
     setState((st) => ({
       ...st,
-      page: 1,
       sort:
         st.sort?.key !== key
           ? { key, dir: first }
@@ -116,8 +138,14 @@ export function TendersPage() {
     }));
   }, []);
 
-  const changeFilters = (f: Filters) => setState((st) => ({ ...st, filters: f, page: 1 }));
-  const resetFilters = () => setState((st) => ({ ...st, filters: DEFAULT_LIST_STATE.filters, page: 1 }));
+  const changeFilters = (f: Filters) => {
+    savedListScroll.clear();
+    setState((st) => ({ ...st, filters: f }));
+  };
+  const resetFilters = () => {
+    savedListScroll.clear();
+    setState((st) => ({ ...st, filters: DEFAULT_LIST_STATE.filters }));
+  };
 
   // A status choice opens the shared dialog (comment, then save); the dialog owns the optimistic value and the rollback.
   const requestRef = useRef(statusDialog.request);
@@ -131,8 +159,8 @@ export function TendersPage() {
 
   // Delete asks first (Dealmate's confirmation modal); the row stays until the API call has succeeded.
   const tableWrapRef = useRef<HTMLDivElement>(null);
-  const dataRef = useRef(data);
-  dataRef.current = data;
+  const dataRef = useRef(items);
+  dataRef.current = items;
   const deleteRef = useRef(deleteMutation.mutateAsync);
   deleteRef.current = deleteMutation.mutateAsync;
   const askDelete = useCallback(
@@ -147,7 +175,7 @@ export function TendersPage() {
           cancelLabel: ru.list.delete.cancel,
           confirmKind: 'danger',
           onConfirm: async () => {
-            const index = dataRef.current?.items.findIndex((x) => x.id === t.id) ?? -1;
+            const index = dataRef.current.findIndex((x) => x.id === t.id);
             try {
               await deleteRef.current(t.id);
             } catch (e) {
@@ -170,19 +198,44 @@ export function TendersPage() {
     [showMutationError],
   );
 
+  const rememberListPosition = useCallback(() => {
+    savedListScroll.set(scrollScope, currentScrollTop.current);
+  }, [scrollScope]);
+  const openTender = useCallback((tender: TenderSummary) => {
+    rememberListPosition();
+    router.push(`/tenders/${tender.id}`);
+  }, [rememberListPosition, router]);
+
   const columns = useMemo(() => buildTableColumns(), []);
   const cellContext = useMemo(
-    () => ({ now, pendingStatus: statusDialog.pending, commentsOpenId, onStatusChange: changeStatus, onToggleComments: toggleComments, onDelete: askDelete }),
-    [now, statusDialog.pending, commentsOpenId, changeStatus, toggleComments, askDelete],
+    () => ({
+      now,
+      pendingStatus: statusDialog.pending,
+      commentsOpenId,
+      onStatusChange: changeStatus,
+      onToggleComments: toggleComments,
+      onBeforeOpenTender: rememberListPosition,
+      onDelete: askDelete,
+    }),
+    [now, statusDialog.pending, commentsOpenId, changeStatus, toggleComments, rememberListPosition, askDelete],
   );
 
   // Exports every row of the current filters and sort (all pages), with the columns and values the table shows.
   const exportAll = async () => {
     setExporting(true);
     try {
-      const all = await api.listTenders({ ...query, page: 1, pageSize: EXPORT_PAGE_SIZE, pageToken: undefined, now });
+      const exported = new Map<string, TenderSummary>();
+      const seenTokens = new Set<string>();
+      let pageToken: string | undefined;
+      do {
+        const page = await api.listTenders({ ...query, pageSize: EXPORT_PAGE_SIZE, pageToken, now });
+        page.items.forEach((item) => exported.set(item.id, item));
+        pageToken = page.nextPageToken;
+        if (pageToken && seenTokens.has(pageToken)) throw new Error('repeated page token');
+        if (pageToken) seenTokens.add(pageToken);
+      } while (pageToken);
       await exportTendersXlsx<TenderSummary>(
-        all.items,
+        [...exported.values()],
         LIST_COLUMNS.map((c) => ({ header: c.header, text: c.text, width: c.id === 'title' ? 48 : c.id === 'customer' ? 30 : 18 })),
         now,
       );
@@ -193,25 +246,16 @@ export function TendersPage() {
     }
   };
 
-  const failedSources = data?.sources.filter((s) => !s.ok) ?? [];
-  const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
-
-  // The list shrank under the current page (the last row of the last page was deleted, or `?page=9`): go to the last page.
-  useEffect(() => {
-    if (data && page > pages) setState((st) => ({ ...st, page: pages }));
-  }, [data, page, pages]);
-
+  const failedSources = latestPage?.sources.filter((s) => !s.ok) ?? [];
   return (
     <CommonLayout bleed>
       <ListHeader
         title={ru.list.title}
-        count={data?.total}
-        countForms={ru.list.titleForms}
         reset={
           <>
-            {data && (
+            {latestPage && (
               <span className={classes.updated}>
-                {ru.list.updatedAt} {formatMsk(data.updatedAt, true)}
+                {ru.list.updatedAt} {formatMsk(latestPage.updatedAt, true)}
               </span>
             )}
             <ResetFiltersButton visible={hasActiveFilters(filters)} label={ru.list.resetFilters} onReset={resetFilters} />
@@ -244,24 +288,37 @@ export function TendersPage() {
       ) : (
         <div className={classes.tableWrap} ref={tableWrapRef} tabIndex={-1}>
           <ListColumnContext.Provider value={cellContext}>
-          <Table<TenderSummary>
-            columns={columns}
-            data={data?.items ?? []}
-            getRowId={(t) => t.id}
-            density="compact"
-            loading={!data}
-            emptyText={ru.list.empty}
-            onRowClick={(t) => router.push(`/tenders/${t.id}`)}
-            sort={sort ? { id: COLUMN_BY_SORT_KEY[sort.key] ?? sort.key, dir: sort.dir } : null}
-            onSort={onSort}
-            minWidth={LIST_MIN_WIDTH}
-          />
+            <Table<TenderSummary>
+              key={scrollScope}
+              columns={columns}
+              data={items}
+              getRowId={(t) => t.id}
+              density="compact"
+              loading={!data}
+              emptyText={ru.list.empty}
+              onRowClick={openTender}
+              sort={sort ? { id: COLUMN_BY_SORT_KEY[sort.key] ?? sort.key, dir: sort.dir } : null}
+              onSort={onSort}
+              minWidth={LIST_MIN_WIDTH}
+              fetchMore={hasNextPage && !isFetchingNextPage && !nextPageError ? fetchMore : undefined}
+              initialScrollTop={initialScrollTop}
+              onScrollPositionChange={({ y }) => { currentScrollTop.current = y; }}
+            />
           </ListColumnContext.Provider>
         </div>
       )}
-      {pages > 1 && (
-        <div className={classes.pagination}>
-          <Pagination total={pages} value={page} onChange={changePage} />
+      {isFetchingNextPage && (
+        <div className={classes.stateBox}>
+          <Loader size="sm" />
+          <div>{ru.list.loading}</div>
+        </div>
+      )}
+      {nextPageError && (
+        <div className={classes.stateBox}>
+          <div>{ru.list.error}</div>
+          <Button kind="secondary" mt="xs" onClick={() => fetchMore()}>
+            {ru.list.retry}
+          </Button>
         </div>
       )}
       {(commentsOpenId ?? commentsLastId) && (

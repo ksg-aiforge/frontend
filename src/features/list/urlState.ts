@@ -5,10 +5,10 @@ import { SOURCES, STATUSES, VENDORS } from '@/model/tender';
 
 export type ListSort = { key: SortKey; dir: 'asc' | 'desc' } | null;
 /** Everything the list page keeps between visits. */
-export type ListState = { filters: Filters; sort: ListSort; page: number };
+export type ListState = { filters: Filters; sort: ListSort };
 
 /** The default list has no filters: it holds what the system admitted; archived tenders are hidden by the `archived` rule. */
-export const DEFAULT_LIST_STATE: ListState = { filters: {}, sort: null, page: 1 };
+export const DEFAULT_LIST_STATE: ListState = { filters: {}, sort: null };
 
 const SCORES: readonly string[] = ['0', '1', '2', '3', '4', '5', 'none'];
 const SORT_KEYS: readonly SortKey[] = ['score', 'deadline', 'nmc', 'offer', 'published', 'title', 'vendor', 'customer', 'source', 'status'];
@@ -69,11 +69,9 @@ export function parseListState(query: ParsedUrlQuery): ListState {
   const [sortKey, sortDir] = (get('sort') ?? '').split(':');
   const key = oneOf(SORT_KEYS, sortKey);
   const dir = oneOf(['asc', 'desc'] as const, sortDir);
-  const page = Number(get('page'));
   return {
     filters,
     sort: key && dir ? { key, dir } : null,
-    page: Number.isInteger(page) && page >= 1 ? page : 1,
   };
 }
 
@@ -92,7 +90,6 @@ export function serializeListState(s: ListState): Record<string, string> {
   if (f.nmcMin !== undefined) q.min = String(f.nmcMin);
   if (f.nmcMax !== undefined) q.max = String(f.nmcMax);
   if (s.sort) q.sort = `${s.sort.key}:${s.sort.dir}`;
-  if (s.page > 1) q.page = String(s.page);
   return q;
 }
 

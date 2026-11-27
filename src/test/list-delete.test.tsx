@@ -35,7 +35,7 @@ beforeEach(async () => {
   await api.resetDemo();
 });
 
-const rowsOf = () => screen.queryAllByRole('row').slice(1);
+const rowsOf = () => screen.queryAllByRole('row').slice(1).filter((row) => row.querySelectorAll('td').length > 1);
 const waitRows = () => waitFor(() => expect(rowsOf().length).toBeGreaterThan(0));
 const first = async () => (await api.listTenders({ filters: {}, sort: null, page: 1, pageSize: 1000, now: DEFAULT_NOW })).items[0];
 

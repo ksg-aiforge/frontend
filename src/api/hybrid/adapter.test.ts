@@ -358,7 +358,6 @@ describe('hybrid list', () => {
         id: 'b2b-1',
         listings: [{ source: 'b2bcenter', number: 'B2B-1', url: 'https://example.test/b2bcenter/B2B-1' }],
       }],
-      total: 1,
       updatedAt: '2026-12-02T06:00:00Z',
       sources: [{ source: 'b2bcenter', ok: true }],
     });
@@ -367,6 +366,7 @@ describe('hybrid list', () => {
 
     expect(result.items[0].listings[0].source).toBe('b2bcenter');
     expect(result.sources).toEqual([{ source: 'b2bcenter', ok: true }]);
+    expect(result).not.toHaveProperty('total');
   });
 
   it('passes the query through (repeated values, sort key:dir) and returns the server page as is', async () => {
