@@ -26,6 +26,7 @@ import {
 import type { ListQuery, ListResult, StatusChangeInput, TenderApi } from '../types';
 import { dropOverlay, isDeleted, overlayDetail, overlaySummary, saveLocal } from './overlay';
 import { ApiError, call, FallbackSignal, MutationUncertainError, MutationUnconfirmedError, type Query } from './rest';
+import { assertCurrentMode } from './mode';
 
 /** Why and when a method went to the mock; shown as `window.__aiforgeApi.lastFallbacks` in development only. */
 export type FallbackNote = { method: string; reason: string; at: string };
@@ -68,6 +69,7 @@ async function viaServer<T>(
   verify?: (error: MutationUncertainError) => Promise<T>,
 ): Promise<T> {
   try {
+    if (verify) await assertCurrentMode();
     return await real();
   } catch (e) {
     if (e instanceof MutationUncertainError && verify) return verify(e);
