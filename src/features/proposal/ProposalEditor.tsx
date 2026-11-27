@@ -217,7 +217,6 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
         <Select
           size="md"
           label={p.payment}
-          labelVariant="caption"
           data={[
             { value: 'prepay', label: p.paymentOptions.prepay },
             { value: 'postpay', label: p.paymentOptions.postpay },
@@ -229,7 +228,6 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
         <DatePickerInput
           size="md"
           label={p.deliveryDate}
-          labelVariant="caption"
           placeholder={p.datePlaceholder}
           valueFormat="DD.MM.YYYY"
           value={draft.deliveryDate}
@@ -240,7 +238,6 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
         <DatePickerInput
           size="md"
           label={p.validUntil}
-          labelVariant="caption"
           placeholder={p.datePlaceholder}
           valueFormat="DD.MM.YYYY"
           value={draft.validUntil}
