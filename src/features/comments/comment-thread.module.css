@@ -5,9 +5,16 @@
 }
 .message {
   background: var(--mantine-color-surface-2); border-radius: var(--mantine-radius-sm);
-  padding: 10px 12px; max-width: 100%;
+  padding: 10px 12px; max-width: 100%; flex: none;
 }
-.meta { font-size: var(--mantine-font-size-xs); color: var(--mantine-color-ink-4); margin-bottom: 4px; }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; font-size: var(--mantine-font-size-xs); color: var(--mantine-color-ink-4); }
+.author { color: var(--mantine-color-ink-5); font-weight: 500; }
+.edited { color: var(--mantine-color-ink-3); font-style: italic; }
+.links { display: flex; flex: none; gap: 12px; }
+.message > [role='group'] { margin-bottom: 6px; }
+.edit { display: flex; flex-direction: column; gap: 8px; }
+.editButtons { display: flex; flex-direction: row-reverse; gap: 8px; }
 .text { font-size: var(--mantine-font-size-sm); color: var(--mantine-color-ink-9); white-space: pre-wrap; overflow-wrap: anywhere; }
 .hint { margin: 0; color: var(--mantine-color-ink-4); font-size: var(--mantine-font-size-sm); }
 .composer {

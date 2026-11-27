@@ -126,14 +126,14 @@ describe('CommentsDrawer', () => {
     expect(isOpen()).toBe(false);
 
     fireEvent.click(icons[0]);
-    const first = await within(drawer()).findAllByTestId('comment');
+    const first = await within(drawer()).findAllByTestId('feed-entry');
     const firstText = first.map((n) => n.textContent);
     fireEvent.mouseDown(icons[1]);
     fireEvent.click(icons[1]);
     expect(isOpen()).toBe(true);
     const expected = await api.listComments('tnd-06');
-    await waitFor(() => expect(within(drawer()).queryAllByTestId('comment')).toHaveLength(expected.length));
-    expect(within(drawer()).queryAllByTestId('comment').map((n) => n.textContent)).not.toEqual(firstText);
+    await waitFor(() => expect(within(drawer()).queryAllByTestId('feed-entry')).toHaveLength(expected.length));
+    expect(within(drawer()).queryAllByTestId('feed-entry').map((n) => n.textContent)).not.toEqual(firstText);
   });
 
   it('the icon click does not reach the row', async () => {
@@ -154,8 +154,8 @@ describe('CommentThread', () => {
     const expected = await api.listComments('tnd-05');
     expect(expected.map((m) => m.text)).toEqual(['один', 'два', 'три']);
     wrap(<CommentThread tenderId="tnd-05" />);
-    const items = await screen.findAllByTestId('comment');
-    expect(items.map((n) => n.querySelector('div:last-child')?.textContent)).toEqual(expected.map((m) => m.text));
+    const items = await screen.findAllByTestId('feed-entry');
+    expect(items.map((n) => n.lastElementChild?.textContent)).toEqual(expected.map((m) => m.text));
     await waitFor(() => expect(screen.getByTestId('comment-messages').scrollTop).toBe(777));
     spy.mockRestore();
   });
@@ -179,10 +179,10 @@ describe('CommentThread', () => {
 
     fireEvent.change(input, { target: { value: 'новый комментарий' } });
     fireEvent.keyDown(input, { key: 'Enter' });
-    await waitFor(() => expect(screen.getAllByTestId('comment')).toHaveLength(before + 1));
+    await waitFor(() => expect(screen.getAllByTestId('feed-entry')).toHaveLength(before + 1));
     await waitFor(() => expect(input.value).toBe(''));
-    expect(screen.getAllByTestId('comment')).toHaveLength(before + 1);
-    expect(screen.getAllByTestId('comment').at(-1)).toHaveTextContent('новый комментарий');
+    expect(screen.getAllByTestId('feed-entry')).toHaveLength(before + 1);
+    expect(screen.getAllByTestId('feed-entry').at(-1)).toHaveTextContent('новый комментарий');
     await screen.findByRole('button', { name: `Комментарии: ${before + 1}` });
     spy.mockRestore();
   });
@@ -190,7 +190,7 @@ describe('CommentThread', () => {
   it('does not send an empty message', async () => {
     wrap(<CommentThread tenderId="tnd-05" />);
     const before = (await api.listComments('tnd-05')).length;
-    await screen.findAllByTestId('comment');
+    await screen.findAllByTestId('feed-entry');
     const input = screen.getByPlaceholderText('Написать комментарий');
     fireEvent.change(input, { target: { value: '   ' } });
     fireEvent.keyDown(input, { key: 'Enter' });

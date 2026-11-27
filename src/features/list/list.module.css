@@ -181,3 +181,8 @@
   font-size: 12px;
   cursor: help;
 }
+
+/* ЦКП: the sum and the ruble sign always stay on one line. */
+.offer {
+  white-space: nowrap;
+}

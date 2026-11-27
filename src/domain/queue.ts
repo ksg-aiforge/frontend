@@ -42,7 +42,7 @@ export function compareQueue(a: Tender, b: Tender, now: Date): number {
   );
 }
 
-export type SortKey = 'score' | 'deadline' | 'nmc' | 'published' | 'title' | 'vendor' | 'customer' | 'source' | 'status';
+export type SortKey = 'score' | 'deadline' | 'nmc' | 'offer' | 'published' | 'title' | 'vendor' | 'customer' | 'source' | 'status';
 
 /** Statuses sort in the order of the lifecycle (the order of `STATUSES`). */
 const STATUS_RANK = new Map<string, number>(STATUSES.map((s, i) => [s, i]));
@@ -57,6 +57,9 @@ function keyValue(t: Tender, key: SortKey): number | string | null {
       return time(t.deadlineAt);
     case 'nmc':
       return t.nmc.amountRub;
+    // The offer price (ЦКП) of the saved КП; no КП sorts last in both directions.
+    case 'offer':
+      return t.offerRub;
     case 'published':
       return time(t.publishedAt);
     case 'title':

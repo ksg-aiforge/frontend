@@ -11,7 +11,7 @@ type Props = {
   /** Status shown right now (the optimistic value while a change is in flight). */
   status: TenderStatus;
   commentsOpen: boolean;
-  onStatusChange: (id: string, status: TenderStatus) => void;
+  onStatusChange: (id: string, status: TenderStatus, from: TenderStatus) => void;
   onToggleComments: (id: string) => void;
 };
 
@@ -36,7 +36,7 @@ export function StatusCell({ tender, status, commentsOpen, onStatusChange, onTog
           value={status}
           allowDeselect={false}
           onChange={(v) => {
-            if (v && v !== status) onStatusChange(tender.id, v as TenderStatus);
+            if (v && v !== status) onStatusChange(tender.id, v as TenderStatus, status);
           }}
         />
       )}

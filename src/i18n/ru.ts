@@ -33,7 +33,6 @@ export const ru = {
     daysShort: (n: number) => `${n} дн.`,
     daysOverdue: (n: number) => `−${n} дн.`,
     hoursShort: (n: number) => `${n} ч`,
-    statusChangeFailed: 'Не удалось изменить статус. Попробуйте ещё раз',
     all: 'Все',
     scoreNoneOption: 'Без балла',
     filters: {
@@ -108,7 +107,6 @@ export const ru = {
     retry: 'Повторить',
     original: 'Оригинал на площадке',
     listingsTitle: 'Площадки',
-    me: 'Менеджер',
     panel: {
       deadline: 'Срок подачи',
       nmc: 'НМЦ',
@@ -186,6 +184,15 @@ export const ru = {
       add: 'Добавить',
     },
   },
+  statusDialog: {
+    title: 'Смена статуса',
+    willChange: 'Статус изменится:',
+    comment: 'Комментарий',
+    placeholder: 'Введите комментарий (необязательно)',
+    save: 'Сохранить',
+    cancel: 'Отменить',
+    failed: 'Не удалось изменить статус. Попробуйте ещё раз',
+  },
   comments: {
     title: 'Комментарии',
     close: 'Закрыть',
@@ -195,6 +202,21 @@ export const ru = {
     loading: 'Загрузка',
     error: 'Не удалось загрузить комментарии',
     openLabel: (n: number) => `Комментарии: ${n}`,
+    edit: 'Изменить',
+    remove: 'Удалить',
+    edited: 'изменено',
+    save: 'Сохранить',
+    cancel: 'Отменить',
+    editLabel: 'Текст комментария',
+    statusChanged: (author: string, from: string, to: string) => `${author} сменил статус с ${from} на ${to}`,
+    delete: {
+      title: 'Удаление комментария',
+      text: 'Удалить комментарий? Это действие нельзя отменить.',
+      confirm: 'Удалить',
+      cancel: 'Отменить',
+    },
+    saveFailed: 'Не удалось сохранить комментарий',
+    deleteFailed: 'Не удалось удалить комментарий',
   },
   proposal: {
     title: 'Коммерческое предложение',

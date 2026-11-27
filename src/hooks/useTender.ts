@@ -34,7 +34,8 @@ export function useStatus() {
   const now = useNow();
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: (v: { id: string; status: TenderStatus }) => api.setStatus(v.id, v.status, now),
+    mutationFn: (v: { id: string; status: TenderStatus; comment?: string; author?: string }) =>
+      api.setStatus(v.id, v.status, { comment: v.comment, author: v.author }, now),
     onSuccess: (_d, v) => invalidate(v.id),
   });
 }
@@ -45,6 +46,24 @@ export function useAddComment() {
   return useMutation({
     mutationFn: (v: { id: string; text: string; author: string }) =>
       api.addComment(v.id, v.text, v.author, now),
+    onSuccess: (_d, v) => invalidate(v.id),
+  });
+}
+
+export function useUpdateComment() {
+  const now = useNow();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (v: { id: string; commentId: string; text: string }) => api.updateComment(v.id, v.commentId, v.text, now),
+    onSuccess: (_d, v) => invalidate(v.id),
+  });
+}
+
+export function useDeleteComment() {
+  const now = useNow();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (v: { id: string; commentId: string }) => api.deleteComment(v.id, v.commentId, now),
     onSuccess: (_d, v) => invalidate(v.id),
   });
 }

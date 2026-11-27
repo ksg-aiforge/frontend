@@ -39,6 +39,13 @@ function withStandardVat(proposal: unknown): unknown {
   return { ...proposal, system: fix(proposal.system), saved: fix(proposal.saved) };
 }
 
+/** Round 4b: a plain comment `{author, at, text}` becomes a feed entry of kind `comment`; current entries stay as they are. */
+export function upgradeLegacyEntry(value: unknown): unknown {
+  if (!isObject(value) || 'kind' in value) return value;
+  const { author, at, ...rest } = value;
+  return { ...rest, kind: 'comment', authorName: author, createdAt: at };
+}
+
 /**
  * Upgrades an older record (round 1: no `proposal`, `commentsCount`, `offerRub`; optional `quoteDraft`;
  * rounds 1-2: no `archived`, status `review` or `archived`) to the current shape. Status, decision, history and comments are kept as they were.
@@ -47,7 +54,12 @@ export function upgradeLegacyRecord(value: unknown): unknown {
   if (!isObject(value)) return value;
   // Round 3 retired the statuses `review` (-> new) and `archived` (-> excluded) and added the derived `archived` flag.
   const status = value.status === 'review' ? 'new' : value.status === 'archived' ? 'excluded' : value.status;
-  const current: Record<string, unknown> = { ...value, status, archived: typeof value.archived === 'boolean' ? value.archived : false };
+  const current: Record<string, unknown> = {
+    ...value,
+    status,
+    archived: typeof value.archived === 'boolean' ? value.archived : false,
+    ...(Array.isArray(value.comments) ? { comments: value.comments.map(upgradeLegacyEntry) } : {}),
+  };
   if ('proposal' in current) return { ...current, proposal: withStandardVat(current.proposal) };
   const { quoteDraft, ...rest } = current;
   const comments = Array.isArray(rest.comments) ? rest.comments : [];

@@ -5,7 +5,7 @@ import { ModalsProvider } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { api, DEFAULT_NOW } from '@/api';
 import { DELETED_KEY } from '@/api/mock/store';
-import { ConfirmationModal } from '@/ui/confirmation-modal';
+import { UI_MODALS } from '@/ui/modals';
 import { ThemeProvider } from '@/ui/theme-provider';
 import { TendersPage } from '@/pages/tenders';
 
@@ -21,7 +21,7 @@ function renderPage() {
   return render(
     <QueryClientProvider client={client}>
       <ThemeProvider>
-        <ModalsProvider modals={{ confirmationModal: ConfirmationModal }}>
+        <ModalsProvider modals={UI_MODALS}>
           <TendersPage />
         </ModalsProvider>
       </ThemeProvider>

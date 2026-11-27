@@ -171,6 +171,6 @@ describe('effective clock reaches the API', () => {
     await act(async () => {
       await result.current.s.mutateAsync({ id, status: next });
     });
-    expect(st).toHaveBeenCalledWith(id, next, OVERRIDE);
+    expect(st).toHaveBeenCalledWith(id, next, expect.anything(), OVERRIDE);
   });
 });

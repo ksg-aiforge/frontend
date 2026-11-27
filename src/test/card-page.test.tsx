@@ -104,8 +104,35 @@ describe('tender card page', () => {
       // tnd-12 has no saved КП, so «КП готово» is not offered.
       expect(options).toEqual(['Новая', 'Исключена', 'Отклонена']);
       fireEvent.click(screen.getByRole('option', { name: 'Исключена', hidden: true }));
+      // The choice only opens the dialog: nothing is saved until «Сохранить».
+      const dialog = await screen.findByRole('dialog', { name: 'Смена статуса' });
+      expect(within(dialog).getByTestId('status-chips')).toHaveTextContent('НоваяИсключена');
+      expect((await api.getTender('tnd-12', DEFAULT_NOW))!.status).toBe('new');
+      const before = (await api.getTender('tnd-12', DEFAULT_NOW))!.comments.length;
+      fireEvent.change(within(dialog).getByRole('textbox', { name: 'Комментарий' }), { target: { value: 'не наш профиль' } });
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }));
       await waitFor(() => expect(input).toHaveValue('Исключена'));
       await waitFor(async () => expect((await api.getTender('tnd-12', DEFAULT_NOW))!.status).toBe('excluded'));
+      const after = (await api.getTender('tnd-12', DEFAULT_NOW))!;
+      expect(after.comments).toHaveLength(before + 1);
+      expect(after.comments.at(-1)).toMatchObject({ kind: 'status_change', authorName: 'Менеджер', fromStatus: 'new', toStatus: 'excluded', text: 'не наш профиль' });
+      // The same feed is in the «Комментарии» tab, with the count.
+      await userEvent.click(await screen.findByRole('tab', { name: /Комментарии/ }));
+      expect(await screen.findByRole('group', { name: 'Менеджер сменил статус с Новая на Исключена' })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: `Комментарии ${before + 1}` })).toBeInTheDocument();
+    });
+
+    it('cancelling the dialog changes nothing', async () => {
+      const spy = jest.spyOn(api, 'setStatus');
+      open('tnd-12');
+      const input = await statusInput();
+      fireEvent.click(screen.getByRole('option', { name: 'Исключена', hidden: true }));
+      const dialog = await screen.findByRole('dialog', { name: 'Смена статуса' });
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Отменить' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(input).toHaveValue('Новая');
+      expect(spy).not.toHaveBeenCalled();
+      spy.mockRestore();
     });
 
     it('is read-only for a final status, as in the list', async () => {
@@ -123,8 +150,10 @@ describe('tender card page', () => {
       open('tnd-12');
       const input = await statusInput();
       fireEvent.click(screen.getByRole('option', { name: 'Исключена', hidden: true }));
+      await userEvent.click(within(await screen.findByRole('dialog', { name: 'Смена статуса' })).getByRole('button', { name: 'Сохранить' }));
       await waitFor(() => expect(mockNotify).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' })));
       await waitFor(() => expect(input).toHaveValue('Новая'));
+      expect((await api.getTender('tnd-12', DEFAULT_NOW))!.comments.filter((c) => c.kind === 'status_change')).toHaveLength(0);
       spy.mockRestore();
     });
   });

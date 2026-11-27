@@ -4,7 +4,6 @@ export const cardText = {
   number: 'Номер',
   original: 'Оригинал на площадке',
   status: 'Статус',
-  statusError: 'Не удалось сменить статус',
   tabs: { overview: 'Обзор', documents: 'Документы', comments: 'Комментарии' },
   info: {
     title: 'Информация о закупке',

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
 import { ModalsProvider } from '@mantine/modals';
-import { ConfirmationModal } from '@/ui/confirmation-modal';
+import { UI_MODALS } from '@/ui/modals';
 import { api, DEFAULT_NOW } from '@/api';
 import { ThemeProvider } from '@/ui/theme-provider';
 import { TendersPage } from '@/pages/tenders';
@@ -35,7 +35,7 @@ function renderPage(ui: ReactElement = <TendersPage />) {
   return render(
     <QueryClientProvider client={client}>
       <ThemeProvider>
-        <ModalsProvider modals={{ confirmationModal: ConfirmationModal }}>{ui}</ModalsProvider>
+        <ModalsProvider modals={UI_MODALS}>{ui}</ModalsProvider>
       </ThemeProvider>
     </QueryClientProvider>,
   );
@@ -401,12 +401,12 @@ describe('archive, vendor search and sorting on the page', () => {
     ['Заказчик', 'customer'],
     ['Площадка', 'source'],
     ['Балл', 'score'],
-  ] as const)('sorts by %s from its header, and the price header does not sort', async (header, key) => {
+    ['ЦКП', 'offer'],
+  ] as const)('sorts by %s from its header', async (header, key) => {
     renderPage();
     await waitRows();
     await userEvent.click(within(screen.getByRole('columnheader', { name: header })).getByRole('button'));
     await waitFor(() => expect(replace).toHaveBeenLastCalledWith({ pathname: '/tenders', query: { sort: expect.stringMatching(new RegExp(`^${key}:`)) } }, undefined, { shallow: true }));
-    expect(within(screen.getByRole('columnheader', { name: 'ЦКП' })).queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('sorts the customers alphabetically', async () => {
@@ -424,17 +424,58 @@ describe('archive, vendor search and sorting on the page', () => {
 describe('status and comments cells', () => {
   const statusSelect = (row: HTMLElement) => within(row).getByRole('textbox', { name: /Статус заявки/ });
 
-  it('changes the status through the dropdown without opening the card', async () => {
+  const dialog = () => screen.findByRole('dialog', { name: 'Смена статуса' });
+
+  it('opens the status dialog from the select; saving changes the status and writes a feed entry, without opening the card', async () => {
     renderPage();
     await waitRows();
     const target = (await listed({})).items.find((t) => t.status === 'new')!;
+    const before = (await api.getTender(target.id))!.comments.length;
     const row = () => rowsOf().find((r) => numberOf(r) === target.listings[0].number)!;
     expect(statusSelect(row())).toHaveValue('Новая');
     await userEvent.click(statusSelect(row()));
     await userEvent.click(rowOption(statusSelect(row()), 'Исключена'));
+    const d = await dialog();
+    expect(within(d).getByText('Статус изменится:')).toBeInTheDocument();
+    expect(within(d).getByTestId('status-chips')).toHaveTextContent('НоваяИсключена');
+    // Nothing changes before «Сохранить».
+    expect((await api.getTender(target.id))!.status).toBe('new');
+    await userEvent.type(within(d).getByRole('textbox', { name: 'Комментарий' }), 'не наш профиль');
+    await userEvent.click(within(d).getByRole('button', { name: 'Сохранить' }));
     await waitFor(() => expect(statusSelect(row())).toHaveValue('Исключена'));
-    expect((await api.getTender(target.id))!.status).toBe('excluded');
+    const after = (await api.getTender(target.id))!;
+    expect(after.status).toBe('excluded');
+    expect(after.comments).toHaveLength(before + 1);
+    expect(after.comments.at(-1)).toMatchObject({ kind: 'status_change', authorName: 'Менеджер', fromStatus: 'new', toStatus: 'excluded', text: 'не наш профиль' });
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it('saving without a comment still creates the entry; the comment count of the row grows', async () => {
+    renderPage();
+    await waitRows();
+    const target = (await listed({})).items.find((t) => t.status === 'new')!;
+    const row = () => rowsOf().find((r) => numberOf(r) === target.listings[0].number)!;
+    await userEvent.click(statusSelect(row()));
+    await userEvent.click(rowOption(statusSelect(row()), 'Отклонена'));
+    await userEvent.click(within(await dialog()).getByRole('button', { name: 'Сохранить' }));
+    await waitFor(() => expect(within(row()).getByRole('button', { name: /Комментарии/ })).toHaveTextContent(String(target.commentsCount + 1)));
+    expect((await api.getTender(target.id))!.comments.at(-1)).toMatchObject({ kind: 'status_change', fromStatus: 'new', toStatus: 'declined', text: '' });
+  });
+
+  it('cancelling the dialog changes nothing: the select keeps the old value and no entry is written', async () => {
+    const set = jest.spyOn(api, 'setStatus');
+    renderPage();
+    await waitRows();
+    const target = (await listed({})).items.find((t) => t.status === 'new')!;
+    const row = () => rowsOf().find((r) => numberOf(r) === target.listings[0].number)!;
+    await userEvent.click(statusSelect(row()));
+    await userEvent.click(rowOption(statusSelect(row()), 'Исключена'));
+    await userEvent.click(within(await dialog()).getByRole('button', { name: 'Отменить' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(statusSelect(row())).toHaveValue('Новая');
+    expect(set).not.toHaveBeenCalled();
+    expect((await api.getTender(target.id))!.comments).toHaveLength(target.commentsCount);
+    set.mockRestore();
   });
 
   it('offers the current status and the allowed next ones only', async () => {
@@ -459,6 +500,7 @@ describe('status and comments cells', () => {
     const row = () => rowsOf().find((r) => numberOf(r) === target.listings[0].number)!;
     await userEvent.click(statusSelect(row()));
     await userEvent.click(rowOption(statusSelect(row()), 'Исключена'));
+    await userEvent.click(within(await dialog()).getByRole('button', { name: 'Сохранить' }));
     await waitFor(() => expect(fail).toHaveBeenCalled());
     await waitFor(() => expect(statusSelect(row())).toHaveValue('Новая'));
     expect(show).toHaveBeenCalled();
@@ -501,7 +543,7 @@ describe('status and comments cells', () => {
     expect(btnA).toHaveAttribute('aria-pressed', 'true');
     const drawer = await screen.findByRole('complementary');
     expect(drawer).toHaveAttribute('data-opened');
-    const author = (await api.getTender(a.id))!.comments[0].author;
+    const author = (await api.getTender(a.id))!.comments[0].authorName;
     expect(await within(drawer).findAllByText(new RegExp(author))).not.toHaveLength(0);
 
     const btnB = within(rowOf(b)).getByRole('button', { name: /Комментарии/ });

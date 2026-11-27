@@ -5,7 +5,7 @@ import catalogJson from '@/fixtures/catalog.json';
 import {
   normalizeNmc,
   type Admission,
-  type Comment,
+  type FeedEntry,
   type Decision,
   type FileRef,
   type Item,
@@ -78,7 +78,7 @@ export type RawTender = Pick<
   decisionHistory?: Decision[];
   items?: Item[];
   files?: FileRef[];
-  comments?: Comment[];
+  comments?: FeedEntry[];
   quoteDraft?: RawQuoteDraft;
 };
 

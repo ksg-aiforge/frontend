@@ -2,7 +2,7 @@ import type { Filters } from '@/domain/filters';
 import type { SortKey } from '@/domain/queue';
 import type {
   CatalogItem,
-  Comment,
+  FeedEntry,
   DecisionValue,
   Proposal,
   ProposalDraft,
@@ -33,14 +33,29 @@ export type ListResult = {
   sources: SourceStatus[];
 };
 
+/** What the client sends with a status change; the backend writes the `status_change` feed entry from it. */
+export type StatusChangeInput = {
+  /** Optional comment of the change (may be empty; the entry is created anyway). */
+  comment?: string;
+  /** Author of the feed entry; defaults to the current user. */
+  author?: string;
+};
+
 export interface TenderApi {
   listTenders(q: ListQuery): Promise<ListResult>;
   // `now` is the effective clock (defaults to DEFAULT_NOW); derived fields follow it.
   getTender(id: string, now?: Date): Promise<TenderDetail | null>;
   setDecision(id: string, value: DecisionValue, reason: string, now?: Date): Promise<TenderDetail>;
-  setStatus(id: string, s: TenderStatus, now?: Date): Promise<TenderDetail>;
+  /** Changes the status and appends a `status_change` entry to the feed (with the comment, if any). */
+  setStatus(id: string, s: TenderStatus, input?: StatusChangeInput, now?: Date): Promise<TenderDetail>;
+  /** Appends a `comment` entry. */
   addComment(id: string, text: string, author: string, now?: Date): Promise<TenderDetail>;
-  listComments(id: string, now?: Date): Promise<Comment[]>;
+  /** Edits the text of an entry (sets `editedAt`). A `comment` cannot be emptied; a `status_change` comment can. */
+  updateComment(id: string, commentId: string, text: string, now?: Date): Promise<TenderDetail>;
+  /** Deletes a `comment` entry. A `status_change` entry cannot be deleted (audit trail). */
+  deleteComment(id: string, commentId: string, now?: Date): Promise<TenderDetail>;
+  /** The whole feed, oldest first. */
+  listComments(id: string, now?: Date): Promise<FeedEntry[]>;
   getProposal(id: string, now?: Date): Promise<Proposal>;
   /** Stores the manager's КП; the backend rejects an incomplete draft (see isProposalComplete). */
   saveProposal(id: string, draft: ProposalDraft, now?: Date): Promise<Proposal>;

@@ -1,37 +1,24 @@
-import { useState } from 'react';
 import { isTerminalStatus, statusOptions } from '@/domain/status';
-import { useStatus } from '@/hooks/useTender';
+import { useStatusChangeDialog } from '@/features/status/useStatusChangeDialog';
 import { STATUS_LABEL } from '@/i18n/ru';
 import type { TenderStatus } from '@/model/tender';
-import { useNotifications } from '@/ui/notification';
 import { Select } from '@/ui/select';
 import { cardText } from './strings';
 
 /**
  * Status dropdown of the card header: the current status first, then the allowed transitions.
- * Optimistic: the chosen status shows at once; on an API failure it rolls back and a notification appears.
+ * A choice opens the status dialog (shared with the list); nothing changes until it is saved.
  */
 export function StatusSelect({ tenderId, status, hasQuote = true }: { tenderId: string; status: TenderStatus; hasQuote?: boolean }) {
-  const mutation = useStatus();
-  const { showNotification } = useNotifications();
-  const [pending, setPending] = useState<TenderStatus | null>(null);
+  const dialog = useStatusChangeDialog();
   const options = statusOptions(status, hasQuote);
   const readOnly = isTerminalStatus(status) || options.length <= 1;
+  const shown = dialog.pending[tenderId] ?? status;
 
   const onChange = (value: string | null) => {
     const next = options.find((s) => s === value);
-    if (!next || next === status || mutation.isLoading) return;
-    setPending(next);
-    mutation.mutate(
-      { id: tenderId, status: next },
-      {
-        onSuccess: () => setPending(null),
-        onError: () => {
-          setPending(null);
-          showNotification({ type: 'error', message: cardText.statusError });
-        },
-      },
-    );
+    if (!next || next === status || tenderId in dialog.pending) return;
+    dialog.request({ id: tenderId, from: status, to: next });
   };
 
   return (
@@ -41,7 +28,8 @@ export function StatusSelect({ tenderId, status, hasQuote = true }: { tenderId: 
         size="sm"
         w={170}
         data={options.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
-        value={pending ?? status}
+        value={shown}
+        allowDeselect={false}
         onChange={onChange}
         disabled={readOnly}
         withErrorText={false}

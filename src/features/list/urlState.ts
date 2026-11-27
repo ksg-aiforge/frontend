@@ -11,7 +11,7 @@ export type ListState = { filters: Filters; sort: ListSort; page: number };
 export const DEFAULT_LIST_STATE: ListState = { filters: {}, sort: null, page: 1 };
 
 const SCORES: readonly string[] = ['0', '1', '2', '3', '4', '5', 'none'];
-const SORT_KEYS: readonly SortKey[] = ['score', 'deadline', 'nmc', 'published', 'title', 'vendor', 'customer', 'source', 'status'];
+const SORT_KEYS: readonly SortKey[] = ['score', 'deadline', 'nmc', 'offer', 'published', 'title', 'vendor', 'customer', 'source', 'status'];
 /** Query keys owned by the list state; any other key in the URL is left alone. `tab`, `admission` and `quick` are retired and dropped. */
 const KEYS = ['tab', 'admission', 'archive', 'score', 'q', 'source', 'status', 'vendor', 'from', 'to', 'min', 'max', 'quick', 'sort', 'page'];
 
