@@ -48,6 +48,7 @@
 
 .titleContainer {
   position: relative;
+  padding: 0;
   /* Подпись и стрелка сортировки/фильтра — в одном потоке: место под стрелку
    * зарезервировано всегда (svg скрыт visibility, не display), подпись усекается
    * раньше, чем наедет на стрелку. */
@@ -95,6 +96,26 @@
 .sortIconContainer {
   flex-shrink: 0;
   line-height: 0;
+}
+
+/*
+ * AI-Forge (round 3): the arrow's room is reserved in the flow (it used to hang out of the label, 100% to the right,
+ * and was clipped), so a sortable header is always as wide as label + arrow.
+ * A centred column (the score): label centred in the column, the arrow sits in the right gutter of equal gutters.
+ */
+.header.centered,
+.header.firstDataColumn.centered {
+  padding: 0 8px;
+}
+.titleCentered {
+  margin: 0 auto;
+  padding: 0 14px;
+}
+.titleCentered .sortIconContainer {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
 }
 
 .description:empty {

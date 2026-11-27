@@ -11,6 +11,8 @@ import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { IconArrowDown, IconArrowUp, IconGripVertical } from '@tabler/icons-react';
 import { Text } from '../text';
+import { Tooltip } from '../tooltip';
+import { CELL_TOOLTIP_PROPS } from '../truncated-text';
 import { Skeleton } from '../skeleton';
 import { useRowDnD, DropPosition } from './useRowDnD';
 import classes from './table.module.css';
@@ -29,6 +31,12 @@ export interface TableColumnMeta {
   width?: number;
   /** The header toggles sorting through `onSort(column.id)`. */
   sortable?: boolean;
+  /** Header and cells are centred in the column (the first column then drops its 22px inset). */
+  align?: 'center';
+  /** Tooltip of the header label. */
+  headerTooltip?: string;
+  /** Row actions column (shown on row hover): not a data column, so it takes none of the edge insets. */
+  actions?: boolean;
 }
 
 export interface TableProps<T> {
@@ -161,12 +169,34 @@ export function Table<T>({
                 const meta = metaOf(header.column.columnDef);
                 const active = sort?.id === header.column.id ? sort.dir : null;
                 const sortable = !!meta.sortable && !!onSort;
+                const centered = meta.align === 'center';
+                const label = (
+                  <Box
+                    className={headerClasses.titleLabel}
+                    style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                  >
+                    <Text
+                      size="s"
+                      fw={500}
+                      c="var(--mantine-color-ink-3)"
+                      style={{
+                        display: 'inline',
+                        fontSize: '11.5px',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em',
+                      }}
+                    >
+                      {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                    </Text>
+                  </Box>
+                );
                 return (
                   <MantineTable.Th
                     key={header.id}
                     className={cx(headerClasses.header, {
                       [headerClasses.firstDataColumn]: index === 0,
-                      [headerClasses.lastDataColumn]: index === headers.length - 1,
+                      [headerClasses.lastDataColumn]: index === headers.length - 1 && !meta.actions,
+                      [headerClasses.centered]: centered,
                     })}
                     style={{ width: meta.width ? `${meta.width}px` : undefined }}
                     aria-sort={active ? (active === 'asc' ? 'ascending' : 'descending') : undefined}
@@ -175,37 +205,24 @@ export function Table<T>({
                       component={sortable ? 'button' : 'div'}
                       type={sortable ? 'button' : undefined}
                       onClick={sortable ? () => onSort(header.column.id) : undefined}
-                      className={headerClasses.titleContainer}
+                      className={cx(headerClasses.titleContainer, { [headerClasses.titleCentered]: centered && sortable })}
                       style={{
-                        marginLeft: meta.alignRight ? 'auto' : 'unset',
+                        marginLeft: meta.alignRight ? 'auto' : undefined,
                         ...(sortable
-                          ? { cursor: 'pointer', background: 'none', border: 0, padding: 0, font: 'inherit' }
+                          ? { cursor: 'pointer', background: 'none', border: 0, font: 'inherit' }
                           : null),
                       }}
                     >
-                      <Box
-                        className={headerClasses.titleLabel}
-                        style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
-                      >
-                        <Text
-                          size="s"
-                          fw={500}
-                          c="var(--mantine-color-ink-3)"
-                          style={{
-                            display: 'inline',
-                            fontSize: '11.5px',
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.04em',
-                          }}
-                        >
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(header.column.columnDef.header, header.getContext())}
-                        </Text>
-                      </Box>
-                      {/* The arrow sits outside the label's flow: it must not take width from short headers. */}
+                      {meta.headerTooltip ? (
+                        <Tooltip {...CELL_TOOLTIP_PROPS} position="top" label={meta.headerTooltip}>
+                          {label}
+                        </Tooltip>
+                      ) : (
+                        label
+                      )}
+                      {/* The arrow's room is always reserved (the svg is only hidden), so a header never clips or jumps. */}
                       {sortable && (
-                        <span className={headerClasses.sortIconContainer} style={{ position: 'absolute', left: '100%', marginLeft: 2 }}>
+                        <span className={headerClasses.sortIconContainer}>
                           {active === 'desc' ? (
                             <IconArrowDown size={12} stroke={2} className={cx(headerClasses.sortIcon, headerClasses.visible)} />
                           ) : (
@@ -239,9 +256,11 @@ export function Table<T>({
                       key={cell.id}
                       className={cx(cellClasses.cell, {
                         [cellClasses.firstDataCell]: index === 0,
-                        [cellClasses.lastDataCell]: index === cells.length - 1,
+                        [cellClasses.lastDataCell]: index === cells.length - 1 && !meta.actions,
+                        [cellClasses.centerCell]: meta.align === 'center',
+                        [cellClasses.actionsCell]: meta.actions,
                       })}
-                      style={{ textAlign: meta.alignRight ? 'right' : undefined }}
+                      style={{ textAlign: meta.alignRight ? 'right' : meta.align === 'center' ? 'center' : undefined }}
                     >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </MantineTable.Td>
