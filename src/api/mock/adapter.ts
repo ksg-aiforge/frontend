@@ -41,13 +41,15 @@ export const mockApi: TenderApi = {
     const all = allDetails(now).map(toSummary);
     const filtered = applyFilters(all, q.filters);
     const sorted = sortTenders(filtered, q.sort, now);
-    const start = (Math.max(1, q.page) - 1) * q.pageSize;
+    const token = /^mock:(\d+)$/.exec(q.pageToken ?? '');
+    const page = token ? Number(token[1]) : Math.max(1, q.page);
+    const start = (page - 1) * q.pageSize;
     return {
       items: sorted.slice(start, start + q.pageSize),
-      total: sorted.length,
       updatedAt: now.toISOString(),
       // The mock never fails a source.
       sources: SOURCES.map((source) => ({ source, ok: true })),
+      nextPageToken: start + q.pageSize < sorted.length ? `mock:${page + 1}` : undefined,
     };
   },
 

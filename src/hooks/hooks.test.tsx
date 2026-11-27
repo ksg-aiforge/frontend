@@ -5,7 +5,7 @@ import { api, DEFAULT_NOW } from '@/api';
 import { observeServerNow, resetServerClock } from '@/api/clock';
 import { allowedNextStatuses } from '@/domain/status';
 import { useNow } from './useNow';
-import { useTenders } from './useTenders';
+import { flattenTenderPages, useTenders } from './useTenders';
 import { useAddComment, useDecision, useResetDemo, useStatus, useTender } from './useTender';
 
 const q = { filters: {}, sort: null, page: 1, pageSize: 1000 };
@@ -64,8 +64,8 @@ describe('query hooks', () => {
     const { result } = renderHook(() => useTenders(q), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     const direct = await api.listTenders(q);
-    expect(result.current.data?.total).toBe(direct.total);
-    expect(result.current.data!.total).toBeGreaterThan(0);
+    expect(flattenTenderPages(result.current.data!.pages)).toEqual(direct.items);
+    expect(result.current.data!.pages[0].items.length).toBeGreaterThan(0);
   });
 
   it('mock reads preserve the QueryClient retry setting', async () => {

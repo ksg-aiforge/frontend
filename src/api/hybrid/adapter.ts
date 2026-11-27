@@ -47,7 +47,7 @@ export const lastFallbacks = (): FallbackNote[] => [...notes];
 
 const ListResultSchema = z.object({
   items: z.array(TenderSchema),
-  total: z.number().int().nonnegative(),
+  total: z.number().int().nonnegative().optional(),
   updatedAt: z.string(),
   sources: z.array(z.object({ source: SourceSchema, ok: z.boolean(), error: z.string().optional() })),
   nextPageToken: z.string().optional(),
@@ -203,7 +203,8 @@ export const hybridApi: TenderApi = {
     observeServerNowOf(json);
     // Only overlay-only changes touch the page: tenders deleted here disappear, the others get their local status, count and offer.
     const kept = r.items.filter((t) => !isDeleted(t.id));
-    return { ...r, items: kept.map(overlaySummary), total: Math.max(0, r.total - (r.items.length - kept.length)) };
+    const total = r.total === undefined ? {} : { total: Math.max(0, r.total - (r.items.length - kept.length)) };
+    return { ...r, ...total, items: kept.map(overlaySummary) };
   },
 
   async getTender(id) {
