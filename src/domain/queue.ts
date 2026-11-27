@@ -1,5 +1,6 @@
 // Reference rules for the backend (see docs/data-contract.md); the UI only displays results of these in mock mode.
-import type { Tender, TenderStatus } from '@/model/tender';
+import { SOURCE_SHORT, VENDOR_LABEL } from '@/i18n/ru';
+import { STATUSES, type Tender } from '@/model/tender';
 
 const HOUR = 3_600_000;
 const time = (iso: string) => new Date(iso).getTime();
@@ -41,18 +42,12 @@ export function compareQueue(a: Tender, b: Tender, now: Date): number {
   );
 }
 
-export type SortKey = 'score' | 'deadline' | 'nmc' | 'published' | 'title' | 'status';
+export type SortKey = 'score' | 'deadline' | 'nmc' | 'published' | 'title' | 'vendor' | 'customer' | 'source' | 'status';
 
-const STATUS_RANK: Record<TenderStatus, number> = {
-  new: 0,
-  review: 1,
-  quote_ready: 2,
-  submitted: 3,
-  won: 4,
-  lost: 5,
-  declined: 6,
-  archived: 7,
-};
+/** Statuses sort in the order of the lifecycle (the order of `STATUSES`). */
+const STATUS_RANK = new Map<string, number>(STATUSES.map((s, i) => [s, i]));
+
+const collator = new Intl.Collator('ru', { sensitivity: 'base', numeric: true });
 
 function keyValue(t: Tender, key: SortKey): number | string | null {
   switch (key) {
@@ -66,12 +61,19 @@ function keyValue(t: Tender, key: SortKey): number | string | null {
       return time(t.publishedAt);
     case 'title':
       return t.title.toLowerCase();
+    // Alphabetical by what the column shows (the first vendor; the short platform name).
+    case 'vendor':
+      return t.vendors.length ? VENDOR_LABEL[t.vendors[0]] : null;
+    case 'customer':
+      return t.customer.name;
+    case 'source':
+      return SOURCE_SHORT[t.listings[0].source];
     case 'status':
-      return STATUS_RANK[t.status];
+      return STATUS_RANK.get(t.status) ?? STATUSES.length;
   }
 }
 
-/** Sorting never filters; the list view filters by admission. */
+/** Sorting never filters. */
 export function sortTenders(
   ts: Tender[],
   sort: { key: SortKey; dir: 'asc' | 'desc' } | null,
@@ -87,7 +89,8 @@ export function sortTenders(
     if (va === null && vb === null) return compareQueue(a, b, now);
     if (va === null) return 1;
     if (vb === null) return -1;
-    const cmp = va < vb ? -1 : va > vb ? 1 : 0;
+    const cmp =
+      typeof va === 'string' && typeof vb === 'string' ? collator.compare(va, vb) : va < vb ? -1 : va > vb ? 1 : 0;
     return cmp * sign || compareQueue(a, b, now);
   });
 }

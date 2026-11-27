@@ -76,7 +76,7 @@ describe('query hooks', () => {
       await result.current.cm.mutateAsync({ id, text: 'hello', author: 'me' });
     });
     await waitFor(() => expect(result.current.card.data!.comments.length).toBe(before + 1));
-    const next = allowedNextStatuses(result.current.card.data!.status)[0];
+    const next = allowedNextStatuses(result.current.card.data!.status, false)[0];
     await act(async () => {
       await result.current.st.mutateAsync({ id, status: next });
     });
@@ -167,7 +167,7 @@ describe('effective clock reaches the API', () => {
     });
     expect(cm).toHaveBeenCalledWith(id, 't', 'a', OVERRIDE);
     // Read fresh: the decision may move the status, and the cached card can lag behind.
-    const next = allowedNextStatuses((await api.getTender(id, OVERRIDE))!.status)[0];
+    const next = allowedNextStatuses((await api.getTender(id, OVERRIDE))!.status, false)[0];
     await act(async () => {
       await result.current.s.mutateAsync({ id, status: next });
     });

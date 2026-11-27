@@ -56,3 +56,15 @@ export function useResetDemo() {
     onSuccess: () => invalidate(),
   });
 }
+
+export function useDeleteTender() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.deleteTender(id),
+    // The card of a deleted tender is gone too; only the list needs a refetch.
+    onSuccess: (_d, id) => {
+      qc.removeQueries({ queryKey: ['tender', id] });
+      return qc.invalidateQueries({ queryKey: ['tenders'] });
+    },
+  });
+}

@@ -3,6 +3,8 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
+import { ModalsProvider } from '@mantine/modals';
+import { ConfirmationModal } from '@/ui/confirmation-modal';
 import { api, DEFAULT_NOW } from '@/api';
 import { ThemeProvider } from '@/ui/theme-provider';
 import { TendersPage } from '@/pages/tenders';
@@ -32,7 +34,9 @@ function renderPage(ui: ReactElement = <TendersPage />) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <ThemeProvider>{ui}</ThemeProvider>
+      <ThemeProvider>
+        <ModalsProvider modals={{ confirmationModal: ConfirmationModal }}>{ui}</ModalsProvider>
+      </ThemeProvider>
     </QueryClientProvider>,
   );
 }
@@ -70,7 +74,7 @@ async function listed(filters: object, sort: { key: 'nmc'; dir: 'asc' | 'desc' }
 describe('list header', () => {
   it('has the title with a count, the update time on the header level, and the two buttons', async () => {
     renderPage();
-    const expected = await listed({ admission: ['admitted'] });
+    const expected = await listed({});
     const h1 = await screen.findByRole('heading', { level: 1 });
     await waitFor(() => expect(h1).toHaveTextContent(String(expected.total)));
     expect(h1).toHaveTextContent(/Заяв/);
@@ -114,23 +118,25 @@ describe('list table', () => {
     renderPage();
     await waitRows();
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
-      'Оценка',
+      'Балл',
       'Номер и название',
       'Вендор',
       'Заказчик',
       'Площадка',
-      'Срок подачи, МСК',
+      'Срок подачи',
       'НМЦ',
-      'Предложение',
+      'ЦКП',
       'Статус',
+      // The trailing column of row actions has no title.
+      '',
     ]);
-    for (const gone of ['Приоритет', 'Рекомендация', 'Риски']) {
+    for (const gone of ['Приоритет', 'Рекомендация', 'Риски', 'Оценка', 'Предложение']) {
       expect(screen.queryByRole('columnheader', { name: gone })).not.toBeInTheDocument();
     }
   });
 
   it('shows the score as a single digit, and a muted dash for a missing score', async () => {
-    mockRouter.query = { admission: 'all' };
+    mockRouter.query = {};
     renderPage();
     await waitRows();
     const everything = await listed({});
@@ -143,18 +149,19 @@ describe('list table', () => {
     expect(screen.queryByText(/\d\/5/)).not.toBeInTheDocument();
   });
 
-  it('opens the default list: admitted tenders in queue order', async () => {
+  it('opens the default list: everything not archived, in queue order, with no admission filter', async () => {
     renderPage();
-    const expected = await listed({ admission: ['admitted'] });
+    const expected = await listed({});
     expect(expected.total).toBeGreaterThan(0);
     await waitFor(() => expect(rowsOf()).toHaveLength(expected.items.length));
     expect(numberOf(rowsOf()[0])).toBe(expected.items[0].listings[0].number);
-    expect(within(filterButton('Допуск').parentElement!).getByText('Допущены')).toBeInTheDocument();
+    expect(screen.queryByText('Допуск')).not.toBeInTheDocument();
+    expect(rowsOf().length).toBe(expected.items.length);
   });
 
   it('shows the title as a link to the card with the number in bold above it', async () => {
     renderPage();
-    const first = (await listed({ admission: ['admitted'] })).items[0];
+    const first = (await listed({})).items[0];
     await waitRows();
     const link = within(rowsOf()[0]).getByRole('link', { name: first.title });
     expect(link).toHaveAttribute('href', `/tenders/${first.id}`);
@@ -162,7 +169,7 @@ describe('list table', () => {
   });
 
   it('shows the offer only for tenders with a saved КП', async () => {
-    mockRouter.query = { admission: 'all' };
+    mockRouter.query = {};
     renderPage();
     await waitRows();
     const withOffer = (await listed({})).items.filter((t) => t.offerRub !== null);
@@ -171,7 +178,7 @@ describe('list table', () => {
 
   it('opens the card on row click', async () => {
     renderPage();
-    const expected = await listed({ admission: ['admitted'] });
+    const expected = await listed({});
     await waitRows();
     await userEvent.click(within(rowsOf()[0]).getByText(expected.items[0].customer.name));
     expect(push).toHaveBeenCalledWith(`/tenders/${expected.items[0].id}`);
@@ -191,7 +198,7 @@ describe('list table', () => {
   });
 
   it('sorts a missing score last in both directions', async () => {
-    mockRouter.query = { admission: 'all', sort: 'score:asc' };
+    mockRouter.query = { sort: 'score:asc' };
     renderPage();
     await waitRows();
     const total = (await listed({})).total;
@@ -224,10 +231,10 @@ describe('list table', () => {
 
 describe('list filters and the URL', () => {
   it('reads «Все» as no filter: every multi-filter starts empty and shows «Все»', async () => {
-    mockRouter.query = { admission: 'all' };
+    mockRouter.query = {};
     renderPage();
     await waitRows();
-    for (const label of ['Площадка', 'Статус', 'Оценка', 'Допуск', 'Вендор']) {
+    for (const label of ['Площадка', 'Статус', 'Балл', 'Вендор']) {
       expect(within(filterButton(label).parentElement!).getByText('Все')).toBeInTheDocument();
     }
     await waitFor(async () => expect(rowsOf()).toHaveLength((await listed({})).total));
@@ -236,23 +243,26 @@ describe('list filters and the URL', () => {
   it('clearing a filter back to «Все» removes it from the list and from the URL', async () => {
     renderPage();
     await waitRows();
-    // Допуск: Допущены -> clear -> Все
-    await userEvent.click(filterButton('Допуск').querySelector('svg')!);
+    await userEvent.click(filterButton('Статус'));
+    await userEvent.click(await filterOption('Новая'));
+    await waitFor(() => expect(replace).toHaveBeenLastCalledWith({ pathname: '/tenders', query: { status: 'new' } }, undefined, { shallow: true }));
+    await userEvent.click(filterButton('Статус').querySelector('svg')!);
     const all = await listed({});
     await waitFor(() => expect(rowsOf()).toHaveLength(all.total));
-    await waitFor(() =>
-      expect(replace).toHaveBeenLastCalledWith({ pathname: '/tenders', query: { admission: 'all' } }, undefined, { shallow: true }),
-    );
+    // The mocked router keeps its empty query, so «no params» shows as no further replace call.
+    expect(within(filterButton('Статус').parentElement!).getByText('Все')).toBeInTheDocument();
+    expect(replace).toHaveBeenCalledTimes(1);
   });
 
   it.each([
     ['Площадка', 'ТЭК-Торг', { source: ['tektorg'] }, 'source=tektorg'],
-    ['Статус', 'На проверке', { status: ['review'] }, 'status=review'],
+    ['Статус', 'Исключена', { status: ['excluded'] }, 'status=excluded'],
+    ['Статус', 'В обработке', { status: ['processing'] }, 'status=processing'],
     ['Вендор', 'Kaspersky', { vendor: ['kaspersky'] }, 'vendor=kaspersky'],
-    ['Оценка', '4', { score: [4] }, 'score=4'],
-    ['Оценка', 'Без оценки', { score: ['none'] }, 'score=none'],
+    ['Балл', '4', { score: [4] }, 'score=4'],
+    ['Балл', 'Без балла', { score: ['none'] }, 'score=none'],
   ] as const)('filters by %s = %s and keeps it in the URL', async (label, option, filters, qs) => {
-    mockRouter.query = { admission: 'all' };
+    mockRouter.query = {};
     renderPage();
     await waitRows();
     await userEvent.click(filterButton(label));
@@ -261,12 +271,12 @@ describe('list filters and the URL', () => {
     await waitFor(() => expect(rowsOf()).toHaveLength(expected.total));
     const [k, v] = qs.split('=');
     await waitFor(() =>
-      expect(replace).toHaveBeenLastCalledWith({ pathname: '/tenders', query: { admission: 'all', [k]: v } }, undefined, { shallow: true }),
+      expect(replace).toHaveBeenLastCalledWith({ pathname: '/tenders', query: { [k]: v } }, undefined, { shallow: true }),
     );
   });
 
   it('the «Без оценки» option keeps only tenders without a score', async () => {
-    mockRouter.query = { admission: 'all', score: 'none' };
+    mockRouter.query = { score: 'none' };
     renderPage();
     await waitRows();
     await waitFor(() => expect(screen.queryAllByTestId('score-tag')).toHaveLength(0));
@@ -274,14 +284,14 @@ describe('list filters and the URL', () => {
   });
 
   it('filters by НМЦ from', async () => {
-    mockRouter.query = { admission: 'all' };
+    mockRouter.query = {};
     renderPage();
     await waitRows();
     await userEvent.type(screen.getByLabelText('НМЦ от'), '1000000');
     const expected = await listed({ nmcMin: 1000000 });
     await waitFor(() => expect(rowsOf()).toHaveLength(expected.total));
     await waitFor(() =>
-      expect(replace).toHaveBeenLastCalledWith({ pathname: '/tenders', query: { admission: 'all', min: '1000000' } }, undefined, { shallow: true }),
+      expect(replace).toHaveBeenLastCalledWith({ pathname: '/tenders', query: { min: '1000000' } }, undefined, { shallow: true }),
     );
   });
 
@@ -294,31 +304,32 @@ describe('list filters and the URL', () => {
     await userEvent.type(input, 'zzzz-nothing-zzzz');
     expect(await screen.findByText('Ничего не найдено')).toBeInTheDocument();
     await userEvent.click(screen.getByText('Сбросить фильтры'));
-    const expected = await listed({ admission: ['admitted'] });
+    const expected = await listed({});
     await waitFor(() => expect(rowsOf()).toHaveLength(expected.total));
     expect(screen.queryByText('Сбросить фильтры')).not.toBeInTheDocument();
   });
 
-  it('restores the legacy tab link (as admission), filters, sort and page from the URL query', async () => {
-    mockRouter.query = { tab: 'review', quick: 'burning', sort: 'title:asc' };
+  it('restores filters, sort and page from the URL query and drops the retired tab=, admission= and quick=', async () => {
+    mockRouter.query = { tab: 'review', admission: 'excluded', quick: 'burning', sort: 'title:asc' };
     renderPage();
-    const expected = await api.listTenders({ ...base, filters: { admission: ['review'] }, sort: { key: 'title', dir: 'asc' } });
+    const expected = await api.listTenders({ ...base, filters: {}, sort: { key: 'title', dir: 'asc' } });
     await waitFor(() => expect(rowsOf()).toHaveLength(expected.items.length));
     expect(numberOf(rowsOf()[0])).toBe(expected.items[0].listings[0].number);
+    await waitFor(() => expect(replace).toHaveBeenLastCalledWith({ pathname: '/tenders', query: { sort: 'title:asc' } }, undefined, { shallow: true }));
   });
 
   it('ignores an invalid URL query', async () => {
     mockRouter.query = { tab: 'zzz', page: '-3', sort: 'x:y' };
     renderPage();
     await waitRows();
-    expect(within(filterButton('Допуск').parentElement!).getByText('Допущены')).toBeInTheDocument();
+    expect(rowsOf().length).toBe((await listed({})).items.length);
   });
 
   it('saves its query string in sessionStorage after a state change', async () => {
     renderPage();
     await waitRows();
-    await userEvent.click(filterButton('Допуск').querySelector('svg')!);
-    await waitFor(() => expect(window.sessionStorage.getItem('aiforge.list.query.v1')).toBe('admission=all'));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Архив' }));
+    await waitFor(() => expect(window.sessionStorage.getItem('aiforge.list.query.v1')).toBe('archive=1'));
   });
 
   it('resets the demo data with ?reset=1 and drops the parameter', async () => {
@@ -331,33 +342,112 @@ describe('list filters and the URL', () => {
   });
 });
 
+describe('paging', () => {
+  it('goes to the last page when the current one is past the end', async () => {
+    mockRouter.query = { page: '9' };
+    renderPage();
+    await waitFor(() => {
+      expect(screen.queryByText('Ничего не найдено')).not.toBeInTheDocument();
+      expect(screen.queryAllByTestId('score-tag').length).toBeGreaterThan(0);
+    });
+  });
+});
+
+describe('archive, vendor search and sorting on the page', () => {
+  it('hides archived tenders by default and shows them with the last-right «Архив» checkbox', async () => {
+    renderPage();
+    await waitRows();
+    const hidden = await listed({});
+    const shown = await listed({ includeArchived: true });
+    expect(shown.total).toBeGreaterThan(hidden.total);
+    await waitFor(() => expect(rowsOf()).toHaveLength(hidden.total));
+    const box = screen.getByRole('checkbox', { name: 'Архив' });
+    expect(box).not.toBeChecked();
+    // Last in the filter row.
+    const checkboxes = screen.getAllByRole('checkbox');
+    expect(checkboxes[checkboxes.length - 1]).toBe(box);
+    await userEvent.click(box);
+    await waitFor(() => expect(rowsOf()).toHaveLength(shown.total));
+    await waitFor(() => expect(replace).toHaveBeenLastCalledWith({ pathname: '/tenders', query: { archive: '1' } }, undefined, { shallow: true }));
+    await userEvent.click(box);
+    await waitFor(() => expect(rowsOf()).toHaveLength(hidden.total));
+  });
+
+  it('opens with archive=1 from the URL and counts it as an active filter', async () => {
+    mockRouter.query = { archive: '1' };
+    renderPage();
+    await waitRows();
+    expect(screen.getByRole('checkbox', { name: 'Архив' })).toBeChecked();
+    expect(await screen.findByText('Сбросить фильтры')).toBeInTheDocument();
+    await userEvent.click(screen.getByText('Сбросить фильтры'));
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Архив' })).not.toBeChecked());
+  });
+
+  it('narrows the vendor filter by what is typed and filters the list by the picked vendors', async () => {
+    renderPage();
+    await waitRows();
+    await userEvent.click(filterButton('Вендор'));
+    const search = await screen.findByPlaceholderText('Найти вендора');
+    await userEvent.type(search, 'kas');
+    expect((await screen.findAllByRole('option', { hidden: true })).filter((o) => !o.className.includes('mantine-Select-option')).map((o) => o.textContent)).toEqual(['Kaspersky']);
+    await userEvent.click(await filterOption('Kaspersky'));
+    const expected = await listed({ vendor: ['kaspersky'] });
+    await waitFor(() => expect(rowsOf()).toHaveLength(expected.total));
+    await waitFor(() => expect(replace).toHaveBeenLastCalledWith({ pathname: '/tenders', query: { vendor: 'kaspersky' } }, undefined, { shallow: true }));
+  });
+
+  it.each([
+    ['Вендор', 'vendor'],
+    ['Заказчик', 'customer'],
+    ['Площадка', 'source'],
+    ['Балл', 'score'],
+  ] as const)('sorts by %s from its header, and the price header does not sort', async (header, key) => {
+    renderPage();
+    await waitRows();
+    await userEvent.click(within(screen.getByRole('columnheader', { name: header })).getByRole('button'));
+    await waitFor(() => expect(replace).toHaveBeenLastCalledWith({ pathname: '/tenders', query: { sort: expect.stringMatching(new RegExp(`^${key}:`)) } }, undefined, { shallow: true }));
+    expect(within(screen.getByRole('columnheader', { name: 'ЦКП' })).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('sorts the customers alphabetically', async () => {
+    mockRouter.query = { sort: 'customer:asc' };
+    renderPage();
+    await waitRows();
+    const expected = await api.listTenders({ ...base, filters: {}, sort: { key: 'customer', dir: 'asc' } });
+    await waitFor(() => expect(rowsOf()).toHaveLength(expected.total));
+    expect(rowsOf().map((r) => numberOf(r))).toEqual(expected.items.map((t) => t.listings[0].number));
+    const names = expected.items.map((t) => t.customer.name.toLowerCase());
+    expect(names).toEqual([...names].sort(new Intl.Collator('ru', { sensitivity: 'base', numeric: true }).compare));
+  });
+});
+
 describe('status and comments cells', () => {
   const statusSelect = (row: HTMLElement) => within(row).getByRole('textbox', { name: /Статус заявки/ });
 
   it('changes the status through the dropdown without opening the card', async () => {
     renderPage();
     await waitRows();
-    const target = (await listed({ admission: ['admitted'] })).items.find((t) => t.status === 'new')!;
+    const target = (await listed({})).items.find((t) => t.status === 'new')!;
     const row = () => rowsOf().find((r) => numberOf(r) === target.listings[0].number)!;
     expect(statusSelect(row())).toHaveValue('Новая');
     await userEvent.click(statusSelect(row()));
-    await userEvent.click(rowOption(statusSelect(row()), 'На проверке'));
-    await waitFor(() => expect(statusSelect(row())).toHaveValue('На проверке'));
-    expect((await api.getTender(target.id))!.status).toBe('review');
+    await userEvent.click(rowOption(statusSelect(row()), 'Исключена'));
+    await waitFor(() => expect(statusSelect(row())).toHaveValue('Исключена'));
+    expect((await api.getTender(target.id))!.status).toBe('excluded');
     expect(push).not.toHaveBeenCalled();
   });
 
   it('offers the current status and the allowed next ones only', async () => {
     renderPage();
     await waitRows();
-    const target = (await listed({ admission: ['admitted'] })).items.find((t) => t.status === 'new')!;
+    const target = (await listed({})).items.find((t) => t.status === 'new')!;
     const row = rowsOf().find((r) => numberOf(r) === target.listings[0].number)!;
     await userEvent.click(statusSelect(row));
     const input = statusSelect(row);
     const names = within(document.getElementById(input.getAttribute('aria-controls')!)!)
       .getAllByRole('option', { hidden: true })
       .map((o) => o.textContent);
-    expect(names).toEqual(['Новая', 'На проверке', 'Отклонена', 'В архиве']);
+    expect(names).toEqual(['Новая', 'Исключена', 'Отклонена']);
   });
 
   it('rolls the status back and says so when the API fails', async () => {
@@ -365,10 +455,10 @@ describe('status and comments cells', () => {
     const fail = jest.spyOn(api, 'setStatus').mockRejectedValue(new Error('boom'));
     renderPage();
     await waitRows();
-    const target = (await listed({ admission: ['admitted'] })).items.find((t) => t.status === 'new')!;
+    const target = (await listed({})).items.find((t) => t.status === 'new')!;
     const row = () => rowsOf().find((r) => numberOf(r) === target.listings[0].number)!;
     await userEvent.click(statusSelect(row()));
-    await userEvent.click(rowOption(statusSelect(row()), 'На проверке'));
+    await userEvent.click(rowOption(statusSelect(row()), 'Исключена'));
     await waitFor(() => expect(fail).toHaveBeenCalled());
     await waitFor(() => expect(statusSelect(row())).toHaveValue('Новая'));
     expect(show).toHaveBeenCalled();
@@ -379,7 +469,7 @@ describe('status and comments cells', () => {
   });
 
   it('shows a final status read-only, without a dropdown', async () => {
-    mockRouter.query = { admission: 'all', status: 'won' };
+    mockRouter.query = { status: 'won' };
     renderPage();
     await waitRows();
     const row = rowsOf()[0];
@@ -387,10 +477,19 @@ describe('status and comments cells', () => {
     expect(within(row).queryByRole('textbox', { name: /Статус заявки/ })).not.toBeInTheDocument();
   });
 
+  it('shows «В обработке» read-only: the system sets it, a human cannot pick or leave it', async () => {
+    mockRouter.query = { status: 'processing' };
+    renderPage();
+    await waitRows();
+    const row = rowsOf()[0];
+    expect(within(row).getByTestId('status-readonly')).toHaveTextContent('В обработке');
+    expect(within(row).queryByRole('textbox', { name: /Статус заявки/ })).not.toBeInTheDocument();
+  });
+
   it('shows the comment count and opens one drawer without opening the card; another row switches it', async () => {
     renderPage();
     await waitRows();
-    const items = (await listed({ admission: ['admitted'] })).items;
+    const items = (await listed({})).items;
     const withComments = items.filter((t) => t.commentsCount > 0);
     expect(withComments.length).toBeGreaterThanOrEqual(2);
     const rowOf = (t: (typeof items)[number]) => rowsOf().find((r) => numberOf(r) === t.listings[0].number)!;
@@ -420,7 +519,7 @@ describe('status and comments cells', () => {
 
 describe('export', () => {
   it('writes exactly the rows the table shows (filter and sort), all columns in order, to a dated file', async () => {
-    mockRouter.query = { admission: 'all', vendor: 'kaspersky', sort: 'nmc:asc' };
+    mockRouter.query = { vendor: 'kaspersky', sort: 'nmc:asc' };
     renderPage();
     await waitRows();
     const expected = await listed({ vendor: ['kaspersky'] }, { key: 'nmc', dir: 'asc' });
@@ -431,7 +530,7 @@ describe('export', () => {
     await waitFor(() => expect(writeFile).toHaveBeenCalledWith('zayavki-2026-12-02.xlsx'));
     const data = writeExcelFile.mock.calls[0][0] as { value: string }[][];
     const text = data.map((r) => r.map((c) => c.value));
-    expect(text[0]).toEqual(screen.getAllByRole('columnheader').map((h) => h.textContent));
+    expect(text[0]).toEqual(screen.getAllByRole('columnheader').map((h) => h.textContent).slice(0, -1)); // without the actions column
     // Same rows, same order: the title column starts with the listing number, as the row's bold number does.
     expect(text.slice(1).map((r) => r[1].split(' ')[0])).toEqual(shown.map((s) => s.number));
     // Same formatted values for the single-valued columns.
@@ -455,7 +554,7 @@ describe('export', () => {
       items: items.slice(0, q.pageSize),
       total: items.length,
     }));
-    mockRouter.query = { admission: 'all' };
+    mockRouter.query = {};
     renderPage();
     await waitRows();
     expect(rowsOf()).toHaveLength(50);

@@ -12,6 +12,7 @@ export function makeTender(over: Partial<Tender> = {}): Tender {
     deadlineTzVerified: true,
     mayExtend: false,
     status: 'new',
+    archived: false,
     decision: null,
     admission: { state: 'admitted', reason: 'ok', conditions: [] },
     score: 4,

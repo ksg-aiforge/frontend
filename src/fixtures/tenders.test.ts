@@ -6,7 +6,7 @@ import raw from './tenders.json';
 
 const rows = raw as unknown as RawTender[];
 const details = rows.map((r) => enrichDetail(r, DEFAULT_NOW));
-const ACTIVE = ['new', 'review', 'quote_ready'];
+const ACTIVE = ['processing', 'new', 'quote_ready'];
 const isBurning = (t: (typeof details)[number], now: Date) =>
   ACTIVE.includes(t.status) && urgencyOf(t.deadlineAt, now).level === 'burning';
 const count = (p: (t: (typeof details)[number]) => boolean) => details.filter(p).length;
@@ -71,7 +71,8 @@ describe('fixtures', () => {
       payment: { kind: 'postpay', days: 7 },
     });
     expect(find('tektorg', '956493')).toMatchObject({
-      status: 'archived',
+      status: 'excluded',
+      archived: true,
       nmc: { amountRub: 18843.36, state: 'known' },
     });
     expect(find('click', '3724')).toMatchObject({ nmc: { amountRub: 12232.17 } });

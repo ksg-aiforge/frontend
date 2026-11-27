@@ -1,7 +1,7 @@
 import { TenderDetailSchema, type TenderDetail } from '@/model/tender';
 import { DEFAULT_NOW } from '../clock';
 import type { TenderApi } from '../types';
-import { STORAGE_KEY, upgradeLegacyRecord } from './store';
+import { DELETED_KEY, STORAGE_KEY, upgradeLegacyRecord } from './store';
 
 type Mod = { mockApi: TenderApi };
 function freshApi(): TenderApi {
@@ -49,15 +49,16 @@ describe('mock adapter', () => {
   it('honours a custom clock', async () => {
     const api = freshApi();
     const later = new Date(DEFAULT_NOW.getTime() + 400 * 86_400_000);
-    const { items } = await api.listTenders({ ...all, filters: { admission: ['admitted'], status: ['new', 'review', 'quote_ready'] }, now: later });
-    expect(items).toHaveLength(0);
+    const { items } = await api.listTenders({ ...all, filters: { status: ['new', 'quote_ready'], includeArchived: true }, now: later });
+    // 400 days on, every deadline is long past: a tender nobody worked on is robot-excluded, not «new».
+    expect(items.filter((t) => t.status === 'new')).toHaveLength(0);
   });
 
   it('returns null for an unknown id and throws on writes', async () => {
     const api = freshApi();
     expect(await api.getTender('nope')).toBeNull();
     await expect(api.setDecision('nope', 'go', 'x')).rejects.toThrow();
-    await expect(api.setStatus('nope', 'review')).rejects.toThrow();
+    await expect(api.setStatus('nope', 'quote_ready')).rejects.toThrow();
     await expect(api.addComment('nope', 'x', 'a')).rejects.toThrow();
   });
 
@@ -73,7 +74,8 @@ describe('mock adapter', () => {
     const t = await pick(api, (x) => x.status === 'new');
     const after = await api.setDecision(t.id, 'go', 'Подходит по вендору');
     expect(after.decision).toMatchObject({ value: 'go', reason: 'Подходит по вендору' });
-    expect(after.status).toBe('review');
+    // Without a saved КП a «go» keeps the tender new.
+    expect(after.status).toBe('new');
 
     const again = freshApi();
     const stored = await again.getTender(t.id);
@@ -93,8 +95,45 @@ describe('mock adapter', () => {
   it('setStatus follows allowed transitions only', async () => {
     const api = freshApi();
     const t = await pick(api, (x) => x.status === 'new');
-    expect((await api.setStatus(t.id, 'review')).status).toBe('review');
+    // A КП must be saved first: the manager cannot pick «КП готово» for a tender without one.
+    await expect(api.setStatus(t.id, 'quote_ready')).rejects.toThrow();
     await expect(api.setStatus(t.id, 'won')).rejects.toThrow();
+    await expect(api.setStatus(t.id, 'processing')).rejects.toThrow();
+    expect((await api.setStatus(t.id, 'declined')).status).toBe('declined');
+    expect((await api.setStatus(t.id, 'new')).status).toBe('new');
+  });
+
+  it('saving a КП makes a new tender «КП готово», and then quote_ready is no longer an edit but the current status', async () => {
+    const api = freshApi();
+    const t = (await api.getTender('tnd-07'))!;
+    expect(t.status).toBe('new');
+    await api.saveProposal(t.id, { ...t.proposal.system, payment: 'postpay', deliveryDate: '2026-12-20', validUntil: '2026-12-31' });
+    expect((await api.getTender(t.id))!.status).toBe('quote_ready');
+  });
+
+  it('upgrades a round-2 record (status review / archived, no archived flag) instead of dropping it', async () => {
+    const t = await pick(freshApi(), (x) => x.status === 'new');
+    const full = (await freshApi().getTender(t.id))!;
+    const { archived: _a, ...old } = full;
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        [t.id]: {
+          ...old,
+          status: 'review',
+          comments: [{ id: 'c1', author: 'Юлиана', at: '2026-11-30T10:00:00+03:00', text: 'сохранённый комментарий' }],
+          decision: { value: 'later', reason: 'позже', at: '2026-11-30T10:00:00+03:00', by: 'Юлиана' },
+        },
+      }),
+    );
+    const d = (await freshApi().getTender(t.id))!;
+    expect(d.status).toBe('new');
+    expect(d.archived).toBe(false);
+    expect(d.comments.map((c) => c.text)).toEqual(['сохранённый комментарий']);
+    expect(d.decision?.value).toBe('later');
+    expect(d.proposal.saved).toBeNull();
+    expect(upgradeLegacyRecord({ ...old, status: 'archived' })).toMatchObject({ status: 'excluded', archived: false });
+
   });
 
   it('adds comments and keeps markup as plain text', async () => {
@@ -152,7 +191,7 @@ describe('mock adapter', () => {
       ...legacy
     } = {
       ...full,
-      status: 'review' as const,
+      status: 'declined' as const,
       decision: { value: 'later' as const, reason: 'позже', at: '2026-11-01T10:00:00+03:00', by: 'Юлиана' },
       decisionHistory: [{ value: 'later' as const, reason: 'позже', at: '2026-11-01T10:00:00+03:00', by: 'Юлиана' }],
       comments: [{ id: 'old-1', author: 'Юлиана', at: '2026-11-01T10:00:00+03:00', text: 'старый комментарий' }],
@@ -168,7 +207,7 @@ describe('mock adapter', () => {
     );
     const api = freshApi();
     const d = (await api.getTender(t.id))!;
-    expect(d.status).toBe('review');
+    expect(d.status).toBe('declined');
     expect(d.decision?.value).toBe('later');
     expect(d.comments.map((c) => c.text)).toEqual(['старый комментарий']);
     expect(d.commentsCount).toBe(1);
@@ -180,7 +219,7 @@ describe('mock adapter', () => {
     // The next write keeps the migrated data.
     await api.addComment(t.id, 'новый', 'a');
     const again = (await freshApi().getTender(t.id))!;
-    expect(again.status).toBe('review');
+    expect(again.status).toBe('declined');
     expect(again.comments).toHaveLength(2);
   });
 
@@ -319,5 +358,73 @@ describe('mock adapter', () => {
         }
       }
     });
+  });
+});
+
+describe('archive and statuses of the fixtures', () => {
+  it('hides archived tenders by default and shows them with includeArchived', async () => {
+    const api = freshApi();
+    const hidden = await api.listTenders(all);
+    const shown = await api.listTenders({ ...all, filters: { includeArchived: true } });
+    expect(hidden.items.every((t) => !t.archived)).toBe(true);
+    const extra = shown.items.filter((t) => t.archived);
+    expect(extra.length).toBeGreaterThan(0);
+    expect(shown.total).toBe(hidden.total + extra.length);
+    // 30 days after the deadline at the demo clock (tnd-02: 19.10, tnd-03: 17.11 is only 15 days old).
+    expect(extra.map((t) => t.id)).toContain('tnd-02');
+    expect(hidden.items.map((t) => t.id)).toContain('tnd-03');
+  });
+
+  it('the archived flag follows the clock', async () => {
+    const api = freshApi();
+    const later = new Date(DEFAULT_NOW.getTime() + 20 * 86_400_000);
+    expect((await api.getTender('tnd-03', DEFAULT_NOW))!.archived).toBe(false);
+    expect((await api.getTender('tnd-03', later))!.archived).toBe(true);
+  });
+
+  it('knows only the new statuses: robot-excluded tenders are «excluded», one fixture is «processing»', async () => {
+    const { items } = await freshApi().listTenders({ ...all, filters: { includeArchived: true } });
+    const statuses = new Set<string>(items.map((t) => t.status));
+    expect(statuses.has('review')).toBe(false);
+    expect(statuses.has('archived')).toBe(false);
+    expect(statuses.has('processing')).toBe(true);
+    expect(statuses.has('excluded')).toBe(true);
+    expect(items.find((t) => t.status === 'processing')!.score).toBeNull();
+  });
+});
+
+describe('deleteTender', () => {
+  it('removes the tender from the list and the card, and counts one less', async () => {
+    const api = freshApi();
+    const before = await api.listTenders(all);
+    const victim = before.items[0];
+    await api.deleteTender(victim.id);
+    const after = await api.listTenders(all);
+    expect(after.total).toBe(before.total - 1);
+    expect(after.items.map((t) => t.id)).not.toContain(victim.id);
+    expect(await api.getTender(victim.id)).toBeNull();
+  });
+
+  it('persists across a fresh module load and is undone by resetDemo', async () => {
+    const api = freshApi();
+    const victim = (await api.listTenders(all)).items[0];
+    await api.deleteTender(victim.id);
+    expect(window.localStorage.getItem(DELETED_KEY)).toContain(victim.id);
+    const again = freshApi();
+    expect(await again.getTender(victim.id)).toBeNull();
+    expect((await again.listTenders(all)).items.map((t) => t.id)).not.toContain(victim.id);
+    await again.resetDemo();
+    expect(window.localStorage.getItem(DELETED_KEY)).toBeNull();
+    expect((await freshApi().getTender(victim.id))?.id).toBe(victim.id);
+  });
+
+  it('drops the saved changes of the deleted tender, and rejects an unknown or already deleted id', async () => {
+    const api = freshApi();
+    const t = (await api.listTenders(all)).items[0];
+    await api.addComment(t.id, 'x', 'a');
+    await api.deleteTender(t.id);
+    expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}')).not.toHaveProperty(t.id);
+    await expect(api.deleteTender(t.id)).rejects.toThrow();
+    await expect(api.deleteTender('nope')).rejects.toThrow();
   });
 });

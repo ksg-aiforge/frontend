@@ -1,24 +1,20 @@
 // Reference rules for the backend (see docs/data-contract.md); the UI only displays results of these in mock mode.
-import type { Source, Tender, TenderStatus, TenderSummary, Vendor } from '@/model/tender';
+import type { Source, TenderStatus, TenderSummary, Vendor } from '@/model/tender';
 
 export type Filters = {
   text?: string;
   source?: Source[];
   status?: TenderStatus[];
-  admission?: Tender['admission']['state'][];
   deadlineFrom?: string;
   deadlineTo?: string;
   nmcMin?: number;
   nmcMax?: number;
   vendor?: Vendor[];
-  onlyEligible?: boolean;
+  /** Show archived tenders too (`archived` = true); by default they are hidden. */
+  includeArchived?: boolean;
   /** Scores to keep; `'none'` keeps tenders without a score (not admitted). */
   score?: (0 | 1 | 2 | 3 | 4 | 5 | 'none')[];
 };
-
-export function isEligible(t: Tender): boolean {
-  return t.admission.state === 'admitted';
-}
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -44,7 +40,7 @@ export function applyFilters(ts: TenderSummary[], f: Filters): TenderSummary[] {
     }
     if (hasItems(f.source) && !t.listings.some((l) => f.source!.includes(l.source))) return false;
     if (hasItems(f.status) && !f.status.includes(t.status)) return false;
-    if (hasItems(f.admission) && !f.admission.includes(t.admission.state)) return false;
+    if (t.archived && !f.includeArchived) return false;
     if (f.deadlineFrom && time(t.deadlineAt) < boundMs(f.deadlineFrom, 'from')) return false;
     if (f.deadlineTo && time(t.deadlineAt) > boundMs(f.deadlineTo, 'to')) return false;
     if (f.nmcMin !== undefined && (t.nmc.amountRub === null || t.nmc.amountRub < f.nmcMin)) {
@@ -54,7 +50,6 @@ export function applyFilters(ts: TenderSummary[], f: Filters): TenderSummary[] {
       return false;
     }
     if (hasItems(f.vendor) && !t.vendors.some((v) => f.vendor!.includes(v))) return false;
-    if (f.onlyEligible && !isEligible(t)) return false;
     if (hasItems(f.score) && !f.score.includes(t.score ?? 'none')) return false;
     return true;
   });

@@ -11,7 +11,7 @@ import { Checkbox } from '../checkbox';
 import { IconChevronUp, IconChevronDown, IconX } from '@tabler/icons-react';
 import { Button } from '../button';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { TextLink } from '../text-link';
 import { LabelVariant } from '../label-variant';
 import { isFilterValueFilled } from '../is-filter-value-filled';
@@ -58,6 +58,10 @@ export interface MultiSelectCheckboxProps
   styles?: { dropdown?: React.CSSProperties };
   width?: number | string;
   withTopActionButtons?: boolean;
+  /** AI-Forge addition (not in Dealmate): a search field on top of the dropdown narrows the options as you type. */
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  nothingFoundMessage?: string;
   defaultValues?: string[];
   renderSelectedValue?: (
     params: MultiSelectCheckboxRenderSelectedValueParams,
@@ -76,14 +80,24 @@ export const MultiSelectCheckbox = ({
   labelVariant,
   clearable = true,
   withTopActionButtons = false,
+  searchable = false,
+  searchPlaceholder,
+  nothingFoundMessage,
   defaultValues = [],
   renderSelectedValue,
   styles: stylesProp,
   ...rest
 }: MultiSelectCheckboxProps) => {
+  const [search, setSearch] = useState('');
   const combobox = useCombobox({
-    onDropdownClose: () => combobox.resetSelectedOption(),
-    onDropdownOpen: () => combobox.updateSelectedOptionIndex('active'),
+    onDropdownClose: () => {
+      combobox.resetSelectedOption();
+      setSearch('');
+    },
+    onDropdownOpen: () => {
+      if (searchable) combobox.focusSearchInput();
+      else combobox.updateSelectedOptionIndex('active');
+    },
   });
 
   const handleValueSelect = (val: string) => {
@@ -93,8 +107,11 @@ export const MultiSelectCheckbox = ({
     onOptionSubmit(updatedValue, val);
   };
 
+  const needle = searchable ? search.trim().toLowerCase() : '';
+  const visible = needle ? data.filter((option) => option.label.toLowerCase().includes(needle)) : data;
+
   const options = combobox.dropdownOpened
-    ? data.map((option) => (
+    ? visible.map((option) => (
         <Combobox.Option
           value={option.value}
           key={option.value}
@@ -237,7 +254,7 @@ export const MultiSelectCheckbox = ({
         style={{
           maxWidth,
           width: 'max-content',
-          minWidth: rest.width || 'unset',
+          minWidth: rest.width || (searchable ? 240 : 'unset'),
           maxHeight: 'min(400px, calc(100vh - 220px))',
           overflow: 'auto',
           ...stylesProp?.dropdown,
@@ -268,7 +285,24 @@ export const MultiSelectCheckbox = ({
             </TextLink>
           </Group>
         )}
-        <Combobox.Options>{options}</Combobox.Options>
+        {searchable && (
+          <Combobox.Search
+            className={classes.search}
+            value={search}
+            onChange={(e) => {
+              setSearch(e.currentTarget.value);
+              combobox.selectFirstOption();
+            }}
+            placeholder={searchPlaceholder}
+            aria-label={searchPlaceholder}
+          />
+        )}
+        <Combobox.Options>
+          {options}
+          {searchable && visible.length === 0 && nothingFoundMessage && (
+            <Combobox.Empty>{nothingFoundMessage}</Combobox.Empty>
+          )}
+        </Combobox.Options>
       </Combobox.Dropdown>
     </Combobox>
   );

@@ -1,3 +1,4 @@
+import { isArchived } from '@/domain/archive';
 import { mskDateKey, formatRub, MSK } from '@/domain/format';
 import { STANDARD_VAT_RATE, systemProposal } from '@/domain/proposal';
 import catalogJson from '@/fixtures/catalog.json';
@@ -311,15 +312,28 @@ function risksOf(raw: RawTender, t: Pick<Tender, 'nmc' | 'admission'>, sc: Score
   return risks;
 }
 
+/**
+ * Mock only: the status the system sets. A tender the robot excluded and nobody has worked on starts as `excluded`;
+ * one still being analysed stays `processing` and carries no admission result or score yet.
+ */
+function statusOf(raw: RawTender, admission: Admission): Tender['status'] {
+  if (raw.status === 'new' && admission.state === 'excluded') return 'excluded';
+  return raw.status;
+}
+
 /** Mock only: derives admission, score, advice and risks from raw facts. */
 export function enrichMock(raw: RawTender, now: Date): Tender {
   const nmc = normalizeNmc(raw.nmc);
-  const admission = admissionOf(raw, nmc, now);
+  const admission: Admission =
+    raw.status === 'processing'
+      ? { state: 'review', reason: 'Анализ ещё выполняется', conditions: admissionOf(raw, nmc, now).conditions }
+      : admissionOf(raw, nmc, now);
   const scoreConditions = scoreConditionsOf(raw, now);
   const score =
     admission.state === 'admitted'
       ? (scoreConditions.filter((c) => c.verdict === 'yes').length as 0 | 1 | 2 | 3 | 4 | 5)
       : null;
+  const status = statusOf(raw, admission);
   const recommendation: Tender['recommendation'] =
     admission.state === 'excluded'
       ? 'skip'
@@ -337,7 +351,8 @@ export function enrichMock(raw: RawTender, now: Date): Tender {
     deadlineAt: raw.deadlineAt,
     deadlineTzVerified: raw.deadlineTzVerified,
     mayExtend: raw.mayExtend,
-    status: raw.status,
+    status,
+    archived: isArchived(raw.deadlineAt, now),
     decision: raw.decision ?? null,
     admission,
     score,

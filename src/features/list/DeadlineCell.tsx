@@ -2,6 +2,8 @@ import { formatMsk, formatMskShort } from '@/domain/format';
 import { urgencyOf } from '@/domain/urgency';
 import { ru } from '@/i18n/ru';
 import cellClasses from '@/ui/table/cell.module.css';
+import { Tooltip } from '@/ui/tooltip';
+import { CELL_TOOLTIP_PROPS } from '@/ui/truncated-text';
 
 type Props = { deadlineAt: string; verified: boolean; mayExtend: boolean; now: Date };
 
@@ -21,13 +23,15 @@ export function DeadlineCell({ deadlineAt, verified, mayExtend, now }: Props) {
   const date = formatMskShort(deadlineAt);
   const full = formatMsk(deadlineAt, verified);
   return (
-    <span className={cellClasses.dateCell} data-testid="deadline-cell" data-urgency={u.level} title={mayExtend ? `${full}. ${ru.list.mayExtend}` : full}>
-      <span className={cellClasses.deadlineDate} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-        {date}
+    <Tooltip {...CELL_TOOLTIP_PROPS} label={mayExtend ? `${full}. ${ru.list.mayExtend}` : full}>
+      <span className={cellClasses.dateCell} data-testid="deadline-cell" data-urgency={u.level}>
+        <span className={cellClasses.deadlineDate} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {date}
+        </span>
+        <span className={cellClasses.dateDay} data-tone={tone}>
+          {left}
+        </span>
       </span>
-      <span className={cellClasses.dateDay} data-tone={tone}>
-        {left}
-      </span>
-    </span>
+    </Tooltip>
   );
 }

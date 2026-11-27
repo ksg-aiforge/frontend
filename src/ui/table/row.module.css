@@ -71,6 +71,13 @@ table[data-density='compact'] .row {
   visibility: visible !important;
 }
 
+/* AI-Forge (round 3): on touch screens there is no hover, so the actions are always visible. */
+@media (hover: none) {
+  .row [class~='table-action'] {
+    opacity: 1;
+  }
+}
+
 /* Кнопки внутри попапа подтверждения (Popover, role="dialog") не должны
    гаситься правилом выше: попап открыт независимо от наведения на строку. */
 .row [role='dialog'] [class~='table-action'] {

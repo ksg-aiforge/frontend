@@ -25,33 +25,29 @@
   color: var(--mantine-color-ink-9);
   text-decoration: underline;
 }
-.truncate {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.vendors {
-  display: flex;
+.vendorTag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
   min-width: 0;
   gap: 4px;
-  align-items: center;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.tag {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   padding: 1px 8px;
   border-radius: 6px;
   background: var(--mantine-color-surface-2);
   color: var(--mantine-color-ink-5);
   font-size: 12px;
   line-height: 1.4;
+  white-space: nowrap;
+  vertical-align: middle;
 }
-.tag[data-more] {
+.vendorName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vendorMore {
   flex: none;
+  color: var(--mantine-color-ink-3);
 }
 .muted {
   color: var(--dealmate-color-placeholder);
@@ -59,19 +55,16 @@
 .statusCell {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
 }
 .statusSelect {
-  flex: 0 0 134px;
+  flex: 0 0 120px;
   min-width: 0;
 }
 .statusText {
-  flex: 0 0 134px;
+  flex: 0 0 120px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: 13px;
   color: var(--mantine-color-ink-5);
 }
@@ -163,6 +156,9 @@
 }
 
 .nmc {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   white-space: nowrap;
 }
 .noNmc {
@@ -176,6 +172,7 @@
   white-space: nowrap;
 }
 .unverified {
+  flex: none;
   margin-left: 4px;
   padding: 0 5px;
   border-radius: 6px;

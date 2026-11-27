@@ -2,6 +2,7 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { Alert, Pagination } from '@mantine/core';
+import { modals } from '@mantine/modals';
 import { IconPlus } from '@tabler/icons-react';
 import { api, isMockApi } from '@/api';
 import type { Filters } from '@/domain/filters';
@@ -13,7 +14,7 @@ import { ListFilters } from '@/features/list/ListFilters';
 import { DEFAULT_LIST_STATE, mergeQuery, parseListState, saveListQuery, serializeListState, type ListState } from '@/features/list/urlState';
 import { exportTendersXlsx } from '@/features/export/xlsx';
 import { useNow } from '@/hooks/useNow';
-import { useResetDemo, useStatus } from '@/hooks/useTender';
+import { useDeleteTender, useResetDemo, useStatus } from '@/hooks/useTender';
 import { useTenders } from '@/hooks/useTenders';
 import { ru, SOURCE_LABEL } from '@/i18n/ru';
 import type { TenderStatus, TenderSummary } from '@/model/tender';
@@ -33,7 +34,7 @@ const EXPORT_PAGE_SIZE = 10000;
 const DESC_FIRST: SortKey[] = ['score', 'nmc', 'published'];
 const COLUMN_BY_SORT_KEY = Object.fromEntries(Object.entries(SORT_KEY_BY_COLUMN).map(([id, key]) => [key, id]));
 
-/** Everything except the default admission is an active filter (sort and page are not filters). */
+/** Any filter in the URL is an active filter (sort and page are not filters). */
 const hasActiveFilters = (filters: Filters) => Object.keys(serializeListState({ ...DEFAULT_LIST_STATE, filters })).length > 0;
 
 export function TendersPage() {
@@ -41,8 +42,9 @@ export function TendersPage() {
   const now = useNow();
   const reset = useResetDemo();
   const statusMutation = useStatus();
+  const deleteMutation = useDeleteTender();
   const { showNotification } = useNotifications();
-  // Filters (admission included), sort and page live in the URL query so Back from the card restores the list.
+  // Filters (archive flag included), sort and page live in the URL query so Back from the card restores the list.
   const [state, setState] = useState<ListState>(DEFAULT_LIST_STATE);
   const [hydrated, setHydrated] = useState(false);
   const { filters, sort, page } = state;
@@ -125,10 +127,51 @@ export function TendersPage() {
     setCommentsOpenId((cur) => (cur === id ? null : id));
   }, []);
 
+  // Delete asks first (Dealmate's confirmation modal); the row stays until the API call has succeeded.
+  const tableWrapRef = useRef<HTMLDivElement>(null);
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const deleteRef = useRef(deleteMutation.mutateAsync);
+  deleteRef.current = deleteMutation.mutateAsync;
+  const askDelete = useCallback(
+    (t: TenderSummary) => {
+      modals.openContextModal({
+        modal: 'confirmationModal',
+        title: ru.list.delete.title,
+        centered: true,
+        innerProps: {
+          message: ru.list.delete.text(t.listings[0].number),
+          confirmLabel: ru.list.delete.confirm,
+          cancelLabel: ru.list.delete.cancel,
+          confirmKind: 'danger',
+          onConfirm: async () => {
+            const index = dataRef.current?.items.findIndex((x) => x.id === t.id) ?? -1;
+            try {
+              await deleteRef.current(t.id);
+            } catch (e) {
+              showNotification({ type: 'error', message: ru.list.delete.failed });
+              throw e;
+            }
+            setCommentsOpenId((cur) => (cur === t.id ? null : cur));
+            // The modal closes after this returns and gives focus back to the removed button: move it to the row that took its place.
+            window.setTimeout(() => {
+              const wrap = tableWrapRef.current;
+              const buttons = wrap?.querySelectorAll<HTMLElement>('tbody button.table-action');
+              const i = Math.max(index, 0);
+              (buttons && buttons.length ? buttons[Math.min(i, buttons.length - 1)] : wrap)?.focus();
+            }, 300);
+          },
+        },
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
   const columns = useMemo(() => buildTableColumns(), []);
   const cellContext = useMemo(
-    () => ({ now, pendingStatus, commentsOpenId, onStatusChange: changeStatus, onToggleComments: toggleComments }),
-    [now, pendingStatus, commentsOpenId, changeStatus, toggleComments],
+    () => ({ now, pendingStatus, commentsOpenId, onStatusChange: changeStatus, onToggleComments: toggleComments, onDelete: askDelete }),
+    [now, pendingStatus, commentsOpenId, changeStatus, toggleComments, askDelete],
   );
 
   // Exports every row of the current filters and sort (all pages), with the columns and values the table shows.
@@ -150,6 +193,11 @@ export function TendersPage() {
 
   const failedSources = data?.sources.filter((s) => !s.ok) ?? [];
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
+
+  // The list shrank under the current page (the last row of the last page was deleted, or `?page=9`): go to the last page.
+  useEffect(() => {
+    if (data && page > pages) setState((st) => ({ ...st, page: pages }));
+  }, [data, page, pages]);
 
   return (
     <CommonLayout bleed>
@@ -192,7 +240,7 @@ export function TendersPage() {
           </Button>
         </div>
       ) : (
-        <div className={classes.tableWrap}>
+        <div className={classes.tableWrap} ref={tableWrapRef} tabIndex={-1}>
           <ListColumnContext.Provider value={cellContext}>
           <Table<TenderSummary>
             columns={columns}

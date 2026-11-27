@@ -1,4 +1,4 @@
-import { applyFilters, isEligible } from './filters';
+import { applyFilters } from './filters';
 import { normalizeNmc } from '@/model/tender';
 import { makeTender } from '@/test/factory';
 
@@ -20,7 +20,7 @@ const b = makeTender({
   title: 'Серверы',
   customer: { name: 'Школа' },
   listings: [{ source: 'sber', number: 'S-2', url: 'u' }],
-  status: 'review',
+  status: 'excluded',
   admission: adm('excluded'),
   deadlineAt: '2026-12-02T20:00:00Z',
   nmc: normalizeNmc({ amountRub: 2000000 }),
@@ -46,10 +46,16 @@ describe('applyFilters', () => {
   it('text by customer', () => expect(ids(applyFilters(all, { text: 'школа' }))).toEqual(['b']));
   it('text by listing number', () => expect(ids(applyFilters(all, { text: 's-2' }))).toEqual(['b']));
   it('source', () => expect(ids(applyFilters(all, { source: ['sber'] }))).toEqual(['b']));
-  it('status', () => expect(ids(applyFilters(all, { status: ['review'] }))).toEqual(['b']));
-  it('admission', () => {
-    expect(ids(applyFilters(all, { admission: ['excluded'] }))).toEqual(['b']);
-    expect(ids(applyFilters(all, { admission: ['admitted', 'review'] }))).toEqual(['a', 'c']);
+  it('status', () => expect(ids(applyFilters(all, { status: ['excluded'] }))).toEqual(['b']));
+  it('does not filter by admission: it is only data for the Анализ block', () => {
+    expect(ids(applyFilters(all, {}))).toEqual(['a', 'b', 'c']);
+  });
+  it('hides archived tenders unless includeArchived', () => {
+    const old = makeTender({ id: 'old', archived: true });
+    const list = [a, old];
+    expect(ids(applyFilters(list, {}))).toEqual(['a']);
+    expect(ids(applyFilters(list, { includeArchived: false }))).toEqual(['a']);
+    expect(ids(applyFilters(list, { includeArchived: true }))).toEqual(['a', 'old']);
   });
   it('deadlineFrom instant', () =>
     expect(ids(applyFilters(all, { deadlineFrom: '2026-12-06T00:00:00Z' }))).toEqual(['a']));
@@ -70,7 +76,6 @@ describe('applyFilters', () => {
   it('nmcMax excludes absent', () =>
     expect(ids(applyFilters(all, { nmcMax: 1000000 }))).toEqual(['a']));
   it('vendor', () => expect(ids(applyFilters(all, { vendor: ['drweb'] }))).toEqual(['b']));
-  it('onlyEligible', () => expect(ids(applyFilters(all, { onlyEligible: true }))).toEqual(['a']));
   it('score keeps the listed scores', () => {
     const scored = [
       makeTender({ id: 's5', score: 5 }),
@@ -93,12 +98,4 @@ describe('applyFilters', () => {
     expect(ids(applyFilters(all, { score: [] }))).toEqual(['a', 'b', 'c']);
   });
   it('empty result', () => expect(applyFilters(all, { text: 'нет такого' })).toEqual([]));
-});
-
-describe('isEligible', () => {
-  it('true only for admitted', () => {
-    expect(isEligible(a)).toBe(true);
-    expect(isEligible(b)).toBe(false);
-    expect(isEligible(c)).toBe(false);
-  });
 });

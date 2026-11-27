@@ -29,6 +29,17 @@ table[data-density='compact'] .cell {
   padding-right: 22px;
 }
 
+/* AI-Forge (round 3): a centred column (score) has equal insets and no 22px edge inset. */
+.cell.centerCell,
+.cell.firstDataCell.centerCell {
+  padding: 0 8px;
+}
+
+/* AI-Forge (round 3): row actions column; the button (32px) sits at the right with the end-of-row space. */
+.cell.actionsCell {
+  padding: 0 8px 0 0;
+}
+
 /* Режим ресайза (детали спецификаций) отмечен на самой таблице (table.tsx,
    data-resize). Содержимое там часто многострочное — одна высота 56px без
    вертикального отступа прижимала перенесённый текст к границам строки

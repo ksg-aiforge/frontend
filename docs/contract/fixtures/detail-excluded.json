@@ -22,6 +22,7 @@
   "deadlineTzVerified": true,
   "mayExtend": false,
   "status": "declined",
+  "archived": false,
   "decision": {
     "value": "no",
     "reason": "НМЦ выше лимита 1 млн ₽",
