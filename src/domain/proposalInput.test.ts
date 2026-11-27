@@ -4,6 +4,9 @@ import {
   PRICE_MAX,
   QTY_MATCH,
   QTY_MAX,
+  SUM_MAX,
+  clampPrice,
+  clampQty,
   findCatalogItem,
   formatPriceInput,
   parsePrice,
@@ -65,5 +68,21 @@ describe('article autofill', () => {
   it('keeps the typed article and the price of an unknown one; the name is cleared (it is not editable)', () => {
     const matched = rowWithSku({ ...row, priceRub: 2000 }, 'KL4863RAPFS', catalog);
     expect(rowWithSku(matched, 'ZZ-1', catalog)).toEqual({ ...matched, sku: 'ZZ-1', name: '' });
+  });
+});
+
+describe('row sum limit', () => {
+  it('a row sum is at most 99 999 999,99', () => expect(SUM_MAX).toBe(99999999.99));
+  it('leaves a quantity and a price whose sum fits', () => {
+    expect(clampQty(999, 1000)).toBe(999);
+    expect(clampPrice(9999999.99, 10)).toBe(9999999.99);
+  });
+  it('lowers the quantity just being typed to the largest one that keeps the sum within the limit', () => {
+    expect(clampQty(999, 9999999.99)).toBe(10); // 10 x 9 999 999,99 = 99 999 999,90
+    expect(clampQty(5, 0)).toBe(5); // no price yet
+  });
+  it('lowers the price just being typed to the largest one that keeps the sum within the limit', () => {
+    expect(clampPrice(9999999.99, 999)).toBe(100100.1); // 999 x 100 100,10 = 99 999 999,90
+    expect(clampPrice(50, 0)).toBe(50); // no quantity yet
   });
 });

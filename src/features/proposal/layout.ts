@@ -5,25 +5,25 @@
  */
 export const COLUMN_WIDTH = {
   grip: 22,
-  /** An article of 11 characters (KL4863RAPFS) in Onest 13.5 px. */
-  sku: 116,
-  /** Flexible: the minimum keeps the name readable with an ellipsis, the preferred width shows most names. */
-  nameMin: 116,
+  /** An article of 11 characters (KL4863RAPFS): 93 px of text in Onest 13.5 px, measured in the browser. */
+  sku: 112,
+  /** Flexible: the minimum is the width of the header «НАИМЕНОВАНИЕ» (104 px of text); the preferred width shows most names. */
+  nameMin: 120,
   namePreferred: 180,
-  /** Three digits. */
-  qty: 64,
-  /** 9 999 999,99 */
-  price: 100,
-  /** 99 999 999,99 */
-  sum: 108,
-  /** VAT of the largest sum: 18 032 786,88 */
-  vat: 108,
+  /** Three digits; the header «КОЛ-ВО» (about 50 px with its letter spacing) needs 56 px of text room. */
+  qty: 72,
+  /** 9 999 999,99: 86 px of text. */
+  price: 104,
+  /** 99 999 999,99: 94 px of text. */
+  sum: 112,
+  /** VAT of the largest sum, 18 032 786,88: 89 px of text. */
+  vat: 106,
   /** Delete icon (32 px button) and its room. */
-  remove: 36,
+  remove: 32,
 } as const;
 
 /** Padding of the right half on each side. */
-export const PANEL_PAD = 12;
+export const PANEL_PAD = 8;
 /** The left half (Обзор, Документы, Комментарии) is never narrower than about this. */
 export const LEFT_MIN = 360;
 /** Expanded sidebar of the app shell. */

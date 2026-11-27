@@ -6,6 +6,8 @@ import { proposalTotals, rowSum, rowVat } from '@/domain/proposal';
 import {
   PRICE_MATCH,
   QTY_MATCH,
+  clampPrice,
+  clampQty,
   formatPriceInput,
   parsePrice,
   parseQty,
@@ -106,7 +108,8 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
             disabled: locked,
             value: (r: ProposalRow) => String(r.qty),
             onCommit: (r: ProposalRow, text: string) => {
-              const qty = parseQty(text);
+              const typed = parseQty(text);
+              const qty = typed === null ? null : clampQty(typed, r.priceRub);
               if (qty !== null && qty !== r.qty) ctl.updateRow(r.id, { qty });
             },
             edited: (r: ProposalRow) => changed(r, 'qty'),
@@ -128,7 +131,8 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
             disabled: locked,
             value: (r: ProposalRow) => formatPriceInput(r.priceRub),
             onCommit: (r: ProposalRow, text: string) => {
-              const priceRub = parsePrice(text);
+              const typed = parsePrice(text);
+              const priceRub = typed === null ? null : clampPrice(typed, r.qty);
               if (priceRub !== null && priceRub !== r.priceRub) ctl.updateRow(r.id, { priceRub });
             },
             edited: (r: ProposalRow) => changed(r, 'priceRub'),

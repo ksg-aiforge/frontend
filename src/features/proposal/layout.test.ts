@@ -10,14 +10,15 @@ import {
 } from './layout';
 
 describe('КП table layout', () => {
-  it('fits the widest values: sku of 11 characters, qty of 3 digits, 9 999 999,99 and 99 999 999,99', () => {
-    // Onest 13.5 px: a digit about 8 px, a capital 9 px, a space or a comma 4 px; cell padding 8 + 8.
-    const text = (s: string) => [...s].reduce((w, c) => w + (/\d/.test(c) ? 8 : /[A-Z]/.test(c) ? 9 : 4), 16);
-    expect(COLUMN_WIDTH.sku).toBeGreaterThanOrEqual(text('KL4863RAPFS'));
-    expect(COLUMN_WIDTH.qty).toBeGreaterThanOrEqual(text('999'));
-    expect(COLUMN_WIDTH.price).toBeGreaterThanOrEqual(text('9 999 999,99'));
-    expect(COLUMN_WIDTH.sum).toBeGreaterThanOrEqual(text('99 999 999,99'));
-    expect(COLUMN_WIDTH.vat).toBeGreaterThanOrEqual(text('18 032 786,88')); // VAT of 99 999 999,99
+  it('fits the widest values and the headers: sku of 11 characters, qty of 3 digits, 9 999 999,99, 99 999 999,99', () => {
+    // Text widths in px measured in the browser (Onest 13.5 px); the cell adds 8 px of padding on each side.
+    const cell = (text: number) => text + 16;
+    expect(COLUMN_WIDTH.sku).toBeGreaterThanOrEqual(cell(93)); // KL4863RAPFS
+    expect(COLUMN_WIDTH.qty).toBeGreaterThanOrEqual(cell(50)); // the header «КОЛ-ВО» is wider than «999» (25)
+    expect(COLUMN_WIDTH.price).toBeGreaterThanOrEqual(cell(86)); // 9 999 999,99
+    expect(COLUMN_WIDTH.sum).toBeGreaterThanOrEqual(cell(94)); // 99 999 999,99
+    expect(COLUMN_WIDTH.vat).toBeGreaterThanOrEqual(cell(89)); // 18 032 786,88, the VAT of 99 999 999,99
+    expect(COLUMN_WIDTH.nameMin).toBeGreaterThanOrEqual(cell(104)); // the header «НАИМЕНОВАНИЕ»
   });
 
   it('the table minimum is the grip, the fixed columns and the name minimum', () => {

@@ -8,6 +8,17 @@ export const QTY_MATCH = /^\d{0,3}$/;
 export const PRICE_MAX = 9_999_999.99;
 export const PRICE_MATCH = /^\d{0,7}([.,]\d{0,2})?$/;
 
+/** A row sum (qty x price) is at most 99 999 999,99: the width of the «Сумма» column. */
+export const SUM_MAX = 99_999_999.99;
+
+/** The quantity, lowered to the largest one that keeps `qty x price` within SUM_MAX. */
+export const clampQty = (qty: number, price: number): number =>
+  price > 0 ? Math.min(qty, Math.floor(Math.round(SUM_MAX * 100) / Math.round(price * 100))) : qty;
+
+/** The price, lowered to the largest one (in kopecks) that keeps `qty x price` within SUM_MAX. */
+export const clampPrice = (price: number, qty: number): number =>
+  qty > 0 ? Math.min(price, Math.floor(Math.round(SUM_MAX * 100) / qty) / 100) : price;
+
 export const parseQty = (text: string): number | null => {
   const t = text.trim();
   return t !== '' && QTY_MATCH.test(t) ? Number(t) : null;

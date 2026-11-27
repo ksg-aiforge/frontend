@@ -126,11 +126,6 @@ describe('ProposalEditor', () => {
   it('quantity takes up to three digits, the price up to 9 999 999,99 with comma decimals', async () => {
     const user = userEvent.setup();
     renderUi(<Harness tender={tender()} />);
-    await user.click(cells('Кол-во')[0]);
-    await user.clear(field('Кол-во'));
-    await user.type(field('Кол-во'), '12345');
-    expect(field('Кол-во').value).toBe('123');
-    await user.keyboard('{Enter}');
     await user.click(cells('Цена, руб.')[0]);
     await user.clear(field('Цена, руб.'));
     await user.type(field('Цена, руб.'), '12345678');
@@ -142,6 +137,20 @@ describe('ProposalEditor', () => {
     expect(field('Цена, руб.').value).toBe('9999999,99');
     await user.keyboard('{Enter}');
     expect(cells('Цена, руб.')[0]).toHaveTextContent('9 999 999,99');
+    await user.click(cells('Кол-во')[1]);
+    await user.clear(field('Кол-во'));
+    await user.type(field('Кол-во'), '12345');
+    expect(field('Кол-во').value).toBe('123');
+    await user.keyboard('{Enter}');
+  });
+
+  it('keeps a row sum within 99 999 999,99: the value being typed is lowered to what fits', async () => {
+    const user = userEvent.setup();
+    renderUi(<Harness tender={tender()} />);
+    await edit(user, 'Цена, руб.', 0, '9999999,99');
+    await edit(user, 'Кол-во', 0, '999');
+    expect(cells('Кол-во')[0]).toHaveTextContent('10');
+    expect(screen.getAllByText('99 999 999,90').length).toBeGreaterThan(0);
   });
 
   it('name, sum and VAT are not editable', async () => {
