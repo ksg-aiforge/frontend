@@ -24,10 +24,10 @@ export function StatusSelect({ tenderId, status, hasQuote = true }: { tenderId: 
   };
 
   return (
-    <div onClick={(e) => e.stopPropagation()} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+    <div onClick={(e) => e.stopPropagation()}>
       <Select
         aria-label={cardText.status}
-        size="sm"
+        size="xs"
         w={170}
         data={options.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
         value={shown}
@@ -35,7 +35,6 @@ export function StatusSelect({ tenderId, status, hasQuote = true }: { tenderId: 
         onChange={onChange}
         disabled={readOnly || saving}
         withErrorText={false}
-        styles={{ input: { height: 36, minHeight: 36, fontSize: 13.5, paddingInlineEnd: 28 } }}
       />
     </div>
   );

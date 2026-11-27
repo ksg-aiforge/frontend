@@ -31,7 +31,7 @@ export function DeadlineCell({ deadlineAt, verified, mayExtend, now }: Props) {
   return (
     <Tooltip {...CELL_TOOLTIP_PROPS} label={mayExtend ? `${full}. ${ru.list.mayExtend}` : full}>
       <span className={cellClasses.dateCell} data-testid="deadline-cell" data-urgency={level}>
-        <span className={cellClasses.deadlineDate} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span className={cellClasses.deadlineDate}>
           {date}
         </span>
         <span className={cellClasses.dateDay} data-tone={tone}>

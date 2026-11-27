@@ -204,7 +204,7 @@ export function TendersPage() {
         }
         actions={
           <>
-            <Button kind="secondary" disabled={!data} loading={exporting} onClick={exportAll} leftSection={<IconDownload width={14} height={14} />}>
+            <Button kind="secondary" disabled={!data} loading={exporting} onClick={exportAll} leftSection={<IconDownload width={14} height={14} stroke={2} />}>
               {ru.list.export}
             </Button>
             <Button leftSection={<IconPlus size={14} stroke={2} />} onClick={() => setAddOpen(true)}>

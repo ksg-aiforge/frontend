@@ -19,7 +19,6 @@ export function CardTitle({ tender }: { tender: TenderDetail }) {
         original ? (
           <TextLink
             component="a"
-            size="s"
             href={original.url}
             target="_blank"
             rel="noopener noreferrer"
