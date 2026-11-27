@@ -350,6 +350,25 @@ describe('hybrid list', () => {
     return ['a', 'b', 'c'].map((s) => ({ ...base, id: `srv-${s}`, comments: [] as TenderDetail['comments'], commentsCount: 0 }));
   };
 
+  it('accepts B2B-Center tenders and source status from the live API', async () => {
+    const base = (await mockApi.getTender('tnd-12'))!;
+    handler = () => json(200, {
+      items: [{
+        ...toSummary(base),
+        id: 'b2b-1',
+        listings: [{ source: 'b2bcenter', number: 'B2B-1', url: 'https://example.test/b2bcenter/B2B-1' }],
+      }],
+      total: 1,
+      updatedAt: '2026-12-02T06:00:00Z',
+      sources: [{ source: 'b2bcenter', ok: true }],
+    });
+
+    const result = await hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 50 });
+
+    expect(result.items[0].listings[0].source).toBe('b2bcenter');
+    expect(result.sources).toEqual([{ source: 'b2bcenter', ok: true }]);
+  });
+
   it('passes the query through (repeated values, sort key:dir) and returns the server page as is', async () => {
     const r = await rows();
     handler = () => json(200, {

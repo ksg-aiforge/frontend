@@ -1,4 +1,4 @@
-import { TenderDetailSchema, TenderSchema, SOURCES } from '@/model/tender';
+import { TenderDetailSchema, TenderSchema } from '@/model/tender';
 import { urgencyOf } from '@/domain/urgency';
 import { DEFAULT_NOW } from '@/api/clock';
 import { enrichDetail, type RawTender } from '@/api/mock/enrich';
@@ -10,6 +10,7 @@ const ACTIVE = ['processing', 'new', 'quote_ready'];
 const isBurning = (t: (typeof details)[number], now: Date) =>
   ACTIVE.includes(t.status) && urgencyOf(t.deadlineAt, now).level === 'burning';
 const count = (p: (t: (typeof details)[number]) => boolean) => details.filter(p).length;
+const FIXTURE_SOURCES = ['tektorg', 'click', 'bidzaar', 'rts', 'mosreg', 'sber', 'roseltorg', 'fabrikant'];
 
 describe('fixtures', () => {
   it('every record passes the schemas and ids are unique', () => {
@@ -38,9 +39,10 @@ describe('fixtures', () => {
     expect(count((t) => t.lotNumber !== null)).toBeGreaterThanOrEqual(1);
   });
 
-  it('covers every source, payment kind and quotePrep value', () => {
+  it('covers every fixture-backed source, payment kind and quotePrep value', () => {
     const sources = new Set(details.flatMap((t) => t.listings.map((l) => l.source)));
-    for (const s of SOURCES) expect(sources).toContain(s);
+    for (const s of FIXTURE_SOURCES) expect(sources).toContain(s);
+    expect(sources).not.toContain('b2bcenter');
     expect(new Set(details.map((t) => t.payment.kind))).toEqual(
       new Set(['prepay', 'postpay', 'mixed', 'unknown']),
     );

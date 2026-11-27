@@ -261,6 +261,7 @@ export const SOURCE_LABEL: Record<Source, string> = {
   sber: 'Сбербанк-АСТ',
   roseltorg: 'Росэлторг',
   fabrikant: 'Фабрикант',
+  b2bcenter: 'B2B-Center',
 };
 
 /** Short names for the narrow «Площадка» column (the full name stays in the tooltip). */

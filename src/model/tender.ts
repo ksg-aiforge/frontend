@@ -9,6 +9,7 @@ export const SOURCES = [
   'sber',
   'roseltorg',
   'fabrikant',
+  'b2bcenter',
 ] as const;
 export const SourceSchema = z.enum(SOURCES);
 export type Source = z.infer<typeof SourceSchema>;
