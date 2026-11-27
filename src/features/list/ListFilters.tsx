@@ -5,6 +5,7 @@ import { ru, SOURCE_LABEL, STATUS_LABEL, VENDOR_LABEL } from '@/i18n/ru';
 import { SOURCES, STATUSES, VENDORS, type Source, type TenderStatus, type Vendor } from '@/model/tender';
 import { IconCalendar, IconSearch } from '@/ui/assets/icons';
 import { DatePickerInput } from '@/ui/date-picker-input';
+import { Checkbox } from '@/ui/checkbox';
 import { Input } from '@/ui/input';
 import { MultiSelectCheckbox, type IOption } from '@/ui/multi-select-checkbox';
 import classes from './list-filters.module.css';
@@ -14,10 +15,6 @@ const f = ru.list.filters;
 const options = <K extends string>(keys: readonly K[], labels: Record<K, string>): IOption[] =>
   keys.map((k) => ({ value: k, label: labels[k] }));
 
-const ADMISSION_OPTIONS: IOption[] = (['admitted', 'review', 'excluded'] as const).map((k) => ({
-  value: k,
-  label: ru.list.admissionOptions[k],
-}));
 const SCORE_OPTIONS: IOption[] = [
   ...[5, 4, 3, 2, 1, 0].map((n) => ({ value: String(n), label: String(n) })),
   { value: 'none', label: ru.list.scoreNoneOption },
@@ -135,17 +132,10 @@ export function ListFilters({ value, onChange }: Props) {
         <MultiSelectCheckbox
           size="xs"
           labelVariant="filter"
-          label={f.admission}
-          data={ADMISSION_OPTIONS}
-          value={value.admission ?? []}
-          onOptionSubmit={(v) => set({ admission: list<NonNullable<Filters['admission']>[number]>(v) })}
-        />
-      </div>
-      <div className={classes.field}>
-        <MultiSelectCheckbox
-          size="xs"
-          labelVariant="filter"
           label={f.vendor}
+          searchable
+          searchPlaceholder={f.vendorSearch}
+          nothingFoundMessage={f.vendorNothing}
           data={options(VENDORS, VENDOR_LABEL)}
           value={value.vendor ?? []}
           onOptionSubmit={(v) => set({ vendor: list<Vendor>(v) })}
@@ -196,6 +186,14 @@ export function ListFilters({ value, onChange }: Props) {
           withErrorText={false}
           value={value.nmcMax === undefined ? '' : String(value.nmcMax)}
           onChange={(v) => set({ nmcMax: amount(v) })}
+        />
+      </div>
+      <div className={classes.archive}>
+        <Checkbox
+          size="sm"
+          label={f.archive}
+          checked={!!value.includeArchived}
+          onChange={(e) => set({ includeArchived: e.currentTarget.checked ? true : undefined })}
         />
       </div>
       {searchOpen && (

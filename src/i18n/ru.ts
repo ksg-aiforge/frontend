@@ -47,7 +47,6 @@ export const ru = {
       vendorSearch: 'Найти вендора',
       vendorNothing: 'Ничего не найдено',
       archive: 'Архив',
-      archiveHint: 'Показывать заявки, у которых прошло 30 дней после срока подачи',
       deadline: 'Срок подачи',
       deadlinePlaceholder: 'Выберите период',
       nmcMin: 'НМЦ от',

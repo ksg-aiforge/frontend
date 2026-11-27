@@ -1,8 +1,9 @@
-import { isTerminalStatus, statusOptions } from '@/domain/status';
+import { isStatusEditable, statusOptions } from '@/domain/status';
 import { ru, STATUS_LABEL } from '@/i18n/ru';
 import type { TenderStatus, TenderSummary } from '@/model/tender';
 import { CommentsButton } from '@/ui/comments-drawer';
 import { Select } from '@/ui/select';
+import { TruncatedText } from '@/ui/truncated-text';
 import classes from './list.module.css';
 
 type Props = {
@@ -14,16 +15,17 @@ type Props = {
   onToggleComments: (id: string) => void;
 };
 
-/** «Статус»: a status dropdown (read-only for final statuses) and the comments button with the count. */
+/** «Статус»: a status dropdown (read-only for final and system-set statuses) and the comments button with the count. */
 export function StatusCell({ tender, status, commentsOpen, onStatusChange, onToggleComments }: Props) {
   const label = ru.list.statusAria(tender.title);
   return (
     // The Select dropdown is a portal, but React still bubbles its events through this wrapper: none reach the row.
     <div className={classes.statusCell} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-      {isTerminalStatus(status) ? (
-        <span className={classes.statusText} data-testid="status-readonly">
+      {!isStatusEditable(status) ? (
+        // Final (won, lost) and system-set (processing) statuses are read-only.
+        <TruncatedText className={classes.statusText} data-testid="status-readonly">
           {STATUS_LABEL[status]}
-        </span>
+        </TruncatedText>
       ) : (
         <Select
           className={classes.statusSelect}

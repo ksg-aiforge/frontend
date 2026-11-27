@@ -37,7 +37,7 @@ table[data-density='compact'] .cell {
 
 /* AI-Forge (round 3): row actions column; the button (32px) sits at the right with the end-of-row space. */
 .cell.actionsCell {
-  padding: 0 10px 0 0;
+  padding: 0 8px 0 0;
 }
 
 /* Режим ресайза (детали спецификаций) отмечен на самой таблице (table.tsx,

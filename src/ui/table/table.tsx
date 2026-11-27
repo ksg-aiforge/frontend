@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import cx from 'clsx';
 import {
   ColumnDef,
@@ -35,6 +35,11 @@ export interface TableColumnMeta {
   align?: 'center';
   /** Tooltip of the header label. */
   headerTooltip?: string;
+  /**
+   * Share (0-1) of the room the container has beyond `minWidth` that this column takes on top of its `width`
+   * (`growWidth`). The columns without `width` split what is left; with no `minWidth` nothing grows.
+   */
+  grow?: number;
   /** Row actions column (shown on row hover): not a data column, so it takes none of the edge insets. */
   actions?: boolean;
 }
@@ -66,6 +71,10 @@ export const moveTarget = (from: number, target: number, position: 'before' | 'a
   position === 'before'
     ? from < target ? target - 1 : target
     : from < target ? target : target + 1;
+
+/** Width of a column that takes `grow` of the `extra` px the container has beyond the table's minimum. */
+export const growWidth = (base: number, grow: number | undefined, extra: number): number =>
+  base + (grow ? Math.floor(Math.max(0, extra) * grow) : 0);
 
 const metaOf = (def: ColumnDef<any, any>) => (def.meta ?? {}) as TableColumnMeta;
 
@@ -150,8 +159,20 @@ export function Table<T>({
   const headers = table.getFlatHeaders();
   const labelColspan = totalsRow?.labelColspan ?? 1;
 
+  // The room beyond `minWidth` goes to the columns that `grow`, so a wide window does not leave them truncated.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(0);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || !minWidth || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => setContainerWidth(Math.round(entry.contentRect.width)));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [minWidth]);
+  const extra = minWidth ? containerWidth - minWidth : 0;
+
   const content = (
-    <div className={classes.ScrollContainer}>
+    <div ref={rootRef} className={classes.ScrollContainer}>
       <ScrollArea h="100%">
         <MantineTable
           layout="fixed"
@@ -181,6 +202,7 @@ export function Table<T>({
                       c="var(--mantine-color-ink-3)"
                       style={{
                         display: 'inline',
+                        whiteSpace: 'nowrap',
                         fontSize: '11.5px',
                         textTransform: 'uppercase',
                         letterSpacing: '0.04em',
@@ -198,7 +220,7 @@ export function Table<T>({
                       [headerClasses.lastDataColumn]: index === headers.length - 1 && !meta.actions,
                       [headerClasses.centered]: centered,
                     })}
-                    style={{ width: meta.width ? `${meta.width}px` : undefined }}
+                    style={{ width: meta.width ? `${growWidth(meta.width, meta.grow, extra)}px` : undefined }}
                     aria-sort={active ? (active === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
                     <Box

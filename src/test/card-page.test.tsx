@@ -94,16 +94,16 @@ describe('tender card page', () => {
     it('offers the current status and the allowed next ones, and applies a choice', async () => {
       open('tnd-12');
       const input = await statusInput();
-      expect(input).toHaveValue('На проверке');
+      expect(input).toHaveValue('Новая');
       const labels = Object.values(STATUS_LABEL);
       const options = screen
         .getAllByRole('option', { hidden: true })
         .map((o) => o.textContent)
         .filter((t) => labels.includes(t as string));
-      expect(options).toEqual(['На проверке', 'КП готово', 'Отклонена', 'В архиве']);
-      fireEvent.click(screen.getByRole('option', { name: 'В архиве', hidden: true }));
-      await waitFor(() => expect(input).toHaveValue('В архиве'));
-      await waitFor(async () => expect((await api.getTender('tnd-12', DEFAULT_NOW))!.status).toBe('archived'));
+      expect(options).toEqual(['Новая', 'КП готово', 'Исключена', 'Отклонена']);
+      fireEvent.click(screen.getByRole('option', { name: 'Исключена', hidden: true }));
+      await waitFor(() => expect(input).toHaveValue('Исключена'));
+      await waitFor(async () => expect((await api.getTender('tnd-12', DEFAULT_NOW))!.status).toBe('excluded'));
     });
 
     it('is read-only for a final status, as in the list', async () => {
@@ -122,7 +122,7 @@ describe('tender card page', () => {
       const input = await statusInput();
       fireEvent.click(screen.getByRole('option', { name: 'КП готово', hidden: true }));
       await waitFor(() => expect(mockNotify).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' })));
-      await waitFor(() => expect(input).toHaveValue('На проверке'));
+      await waitFor(() => expect(input).toHaveValue('Новая'));
       spy.mockRestore();
     });
   });
@@ -193,13 +193,13 @@ describe('tender card page', () => {
     };
 
     it('keeps the saved list state', async () => {
-      window.sessionStorage.setItem(KEY, 'admission=review&sort=score%3Adesc&page=2');
-      await waitFor(async () => expect(await backHref()).toBe('/tenders?admission=review&sort=score%3Adesc&page=2'));
+      window.sessionStorage.setItem(KEY, 'archive=1&status=processing&sort=score%3Adesc&page=2');
+      await waitFor(async () => expect(await backHref()).toBe('/tenders?archive=1&status=processing&sort=score%3Adesc&page=2'));
     });
 
-    it('rewrites a legacy tab= link as admission=', async () => {
-      window.sessionStorage.setItem(KEY, 'tab=review&quick=burning');
-      expect(await backHref()).toBe('/tenders?admission=review');
+    it('drops the retired tab=, admission= and quick= params from a saved link', async () => {
+      window.sessionStorage.setItem(KEY, 'tab=review&admission=excluded&quick=burning');
+      expect(await backHref()).toBe('/tenders');
     });
 
     it.each([[null], [''], ['%%%garbage'], ['{"a":1}']])('is /tenders for saved value %p', async (v) => {

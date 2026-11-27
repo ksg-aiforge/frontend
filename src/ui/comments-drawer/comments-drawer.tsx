@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { IconClose } from '../assets/icons/icon-close';
+import { IconX } from '@tabler/icons-react';
 import { IconButton } from '../icon-button';
 import classes from './comments-drawer.module.css';
 
@@ -66,8 +66,9 @@ export function CommentsDrawer({ title, closeLabel, children, opened, onClose, i
     >
       <header className={classes.header}>
         <h2 className={classes.title}>{title}</h2>
-        <IconButton kind="grey" size="sm" aria-label={closeLabel} onClick={onClose}>
-          <IconClose width={20} height={20} />
+        {/* The cross of Dealmate's modal (ui/modal): grey round 32px button, IconX 14 / stroke 1.8. */}
+        <IconButton kind="grey" size="sm" aria-label={closeLabel} onClick={onClose} className={classes.close}>
+          <IconX size={14} stroke={1.8} />
         </IconButton>
       </header>
       {everOpened && children}

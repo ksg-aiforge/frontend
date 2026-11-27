@@ -28,7 +28,7 @@ export function CommentsButton({
         onClick();
       }}
     >
-      {active ? <IconCommentFilled width={20} height={20} /> : <IconComment width={20} height={20} />}
+      {active ? <IconCommentFilled width={15} height={15} /> : <IconComment width={15} height={15} />}
       <span>{count}</span>
     </button>
   );

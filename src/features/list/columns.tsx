@@ -1,18 +1,18 @@
 import Link from 'next/link';
 import { createContext, useContext } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { NmcCell } from './NmcCell';
 import { formatMskShort, formatRub } from '@/domain/format';
 import type { SortKey } from '@/domain/queue';
 import { ru, SOURCE_LABEL, SOURCE_SHORT, STATUS_LABEL, VENDOR_LABEL } from '@/i18n/ru';
 import type { TenderStatus, TenderSummary } from '@/model/tender';
-import type { TableColumnMeta } from '@/ui/table';
+import { RowActions, type TableColumnMeta } from '@/ui/table';
+import { Tooltip } from '@/ui/tooltip';
+import { CELL_TOOLTIP_PROPS, TruncatedText, useTruncated } from '@/ui/truncated-text';
 import { DeadlineCell } from './DeadlineCell';
+import { NmcCell } from './NmcCell';
 import { scoreText, ScoreTag } from './ScoreTag';
 import { StatusCell } from './StatusCell';
 import classes from './list.module.css';
-
-const MAX_VENDOR_TAGS = 2;
 
 export type ListColumnId =
   | 'score'
@@ -23,7 +23,8 @@ export type ListColumnId =
   | 'deadline'
   | 'nmc'
   | 'offer'
-  | 'status';
+  | 'status'
+  | 'actions';
 
 /** One column of the list: header, width, sort key and the plain text the export writes for it. */
 export type ListColumnSpec = {
@@ -32,6 +33,12 @@ export type ListColumnSpec = {
   width?: number;
   /** For the flexible column: it never gets narrower than this. */
   minWidth?: number;
+  /** Header and cells centred in the column. */
+  align?: 'center';
+  /** Share of the spare room of a wide window this column takes (see `TableColumnMeta.grow`). */
+  grow?: number;
+  /** Tooltip of the header label. */
+  headerTip?: string;
   sortKey?: SortKey;
   /** The value as the table shows it, as plain text (used by the xlsx export). */
   text: (t: TenderSummary) => string;
@@ -39,18 +46,26 @@ export type ListColumnSpec = {
 
 const c = ru.list.columns;
 
-/** The columns in table order (R5). Single source for the table header, the sort keys and the export. */
+/**
+ * The columns in table order (R5). Single source for the table header, the sort keys and the export.
+ * Widths (px) are tuned so that the table fits the container with no horizontal scroll at 1280 (sidebar expanded)
+ * and wider: «Номер и название» is the flexible column and takes what the rest leaves. Every sortable header
+ * (label + arrow) fits its column width.
+ */
 export const LIST_COLUMNS: ListColumnSpec[] = [
-  { id: 'score', header: c.score, width: 84, sortKey: 'score', text: (t) => scoreText(t.score) },
-  { id: 'title', header: c.title, minWidth: 220, sortKey: 'title', text: (t) => `${t.listings[0].number} ${t.title}` },
-  { id: 'vendors', header: c.vendors, width: 100, text: (t) => t.vendors.map((v) => VENDOR_LABEL[v]).join(', ') },
-  { id: 'customer', header: c.customer, width: 112, text: (t) => t.customer.name },
-  { id: 'source', header: c.source, width: 104, text: (t) => SOURCE_SHORT[t.listings[0].source] },
-  { id: 'deadline', header: c.deadline, width: 150, sortKey: 'deadline', text: (t) => formatMskShort(t.deadlineAt) },
-  { id: 'nmc', header: c.nmc, width: 96, sortKey: 'nmc', text: (t) => formatRub(t.nmc.amountRub, t.nmc.state) },
-  { id: 'offer', header: c.offer, width: 120, text: (t) => (t.offerRub === null ? '' : formatRub(t.offerRub, 'known')) },
-  { id: 'status', header: c.status, width: 200, sortKey: 'status', text: (t) => STATUS_LABEL[t.status] },
+  { id: 'score', header: c.score, width: 68, align: 'center', sortKey: 'score', text: (t) => scoreText(t.score) },
+  { id: 'title', header: c.title, minWidth: 162, sortKey: 'title', text: (t) => `${t.listings[0].number} ${t.title}` },
+  { id: 'vendors', header: c.vendors, width: 94, grow: 0.18, sortKey: 'vendor', text: (t) => t.vendors.map((v) => VENDOR_LABEL[v]).join(', ') },
+  { id: 'customer', header: c.customer, width: 99, grow: 0.22, sortKey: 'customer', text: (t) => t.customer.name },
+  { id: 'source', header: c.source, width: 108, grow: 0.1, sortKey: 'source', text: (t) => SOURCE_SHORT[t.listings[0].source] },
+  { id: 'deadline', header: c.deadline, width: 124, sortKey: 'deadline', text: (t) => formatMskShort(t.deadlineAt) },
+  { id: 'nmc', header: c.nmc, width: 88, sortKey: 'nmc', text: (t) => formatRub(t.nmc.amountRub, t.nmc.state) },
+  { id: 'offer', header: c.offer, width: 80, headerTip: ru.list.offerTip, text: (t) => (t.offerRub === null ? '' : formatRub(t.offerRub, 'known')) },
+  { id: 'status', header: c.status, width: 170, sortKey: 'status', text: (t) => STATUS_LABEL[t.status] },
 ];
+
+/** The trailing column: delete on row hover; the room at the end of the row, as in Dealmate. Not exported to xlsx. */
+const ACTIONS_WIDTH = 40;
 
 export const SORT_KEY_BY_COLUMN: Partial<Record<string, SortKey>> = Object.fromEntries(
   LIST_COLUMNS.filter((col) => col.sortKey).map((col) => [col.id, col.sortKey]),
@@ -63,6 +78,8 @@ export type ColumnContext = {
   commentsOpenId: string | null;
   onStatusChange: (id: string, status: TenderStatus) => void;
   onToggleComments: (id: string) => void;
+  /** Asks the page to delete the tender (it confirms first). */
+  onDelete: (tender: TenderSummary) => void;
 };
 
 /**
@@ -75,6 +92,7 @@ export const ListColumnContext = createContext<ColumnContext>({
   commentsOpenId: null,
   onStatusChange: () => undefined,
   onToggleComments: () => undefined,
+  onDelete: () => undefined,
 });
 
 function DeadlineConnected({ t }: { t: TenderSummary }) {
@@ -95,54 +113,74 @@ function StatusConnected({ t }: { t: TenderSummary }) {
   );
 }
 
-const CELLS: Record<ListColumnId, (t: TenderSummary) => React.ReactNode> = {
+function VendorsCell({ vendors }: { vendors: TenderSummary['vendors'] }) {
+  const { ref, truncated, measure } = useTruncated<HTMLSpanElement>();
+  if (vendors.length === 0) return null;
+  const names = vendors.map((v) => VENDOR_LABEL[v]);
+  const more = names.length - 1;
+  return (
+    // One element: the first vendor (truncated) and «+N» in the same tag. The tooltip lists all vendors, one per line.
+    <Tooltip
+      {...CELL_TOOLTIP_PROPS}
+      label={
+        <div data-testid="vendors-tip">
+          {names.map((n) => (
+            <div key={n}>{n}</div>
+          ))}
+        </div>
+      }
+      disabled={more === 0 && !truncated}
+    >
+      <span className={classes.vendorTag} data-testid="vendors-cell" onMouseEnter={measure} onFocus={measure} tabIndex={more > 0 ? 0 : undefined}>
+        <span ref={ref} className={classes.vendorName}>
+          {names[0]}
+        </span>
+        {more > 0 && <span className={classes.vendorMore}>{ru.list.vendorMore(more)}</span>}
+      </span>
+    </Tooltip>
+  );
+}
+
+function ActionsConnected({ t }: { t: TenderSummary }) {
+  const { onDelete } = useContext(ListColumnContext);
+  return <RowActions deleteLabel={ru.list.delete.action} onDelete={() => onDelete(t)} />;
+}
+
+const CELLS: Record<Exclude<ListColumnId, 'actions'>, (t: TenderSummary) => React.ReactNode> = {
   score: (t) => <ScoreTag score={t.score} conditions={t.scoreConditions} explanation={t.scoreExplanation} />,
   title: (t) => (
     <div className={classes.titleCell}>
-      <span className={classes.number}>{t.listings[0].number}</span>
-      <Link href={`/tenders/${t.id}`} className={classes.titleLink} title={t.title} onClick={(e) => e.stopPropagation()}>
+      <TruncatedText className={classes.number}>{t.listings[0].number}</TruncatedText>
+      <TruncatedText as={Link} href={`/tenders/${t.id}`} className={classes.titleLink} onClick={(e: React.MouseEvent) => e.stopPropagation()}>
         {t.title}
-      </Link>
+      </TruncatedText>
     </div>
   ),
-  vendors: (t) => (
-    <div className={classes.vendors} data-testid="vendors-cell">
-      {t.vendors.slice(0, MAX_VENDOR_TAGS).map((v) => (
-        <span key={v} className={classes.tag} title={VENDOR_LABEL[v]}>
-          {VENDOR_LABEL[v]}
-        </span>
-      ))}
-      {t.vendors.length > MAX_VENDOR_TAGS && (
-        <span className={classes.tag} data-more title={t.vendors.slice(MAX_VENDOR_TAGS).map((v) => VENDOR_LABEL[v]).join(', ')}>
-          {ru.list.vendorMore(t.vendors.length - MAX_VENDOR_TAGS)}
-        </span>
-      )}
-    </div>
-  ),
-  customer: (t) => (
-    <div className={classes.truncate} title={t.customer.name}>
-      {t.customer.name}
-    </div>
-  ),
-  source: (t) => <div className={classes.truncate} title={SOURCE_LABEL[t.listings[0].source]}>
-      {SOURCE_SHORT[t.listings[0].source]}
-    </div>,
+  vendors: (t) => <VendorsCell vendors={t.vendors} />,
+  customer: (t) => <TruncatedText>{t.customer.name}</TruncatedText>,
+  source: (t) => <TruncatedText label={SOURCE_LABEL[t.listings[0].source]}>{SOURCE_SHORT[t.listings[0].source]}</TruncatedText>,
   deadline: (t) => <DeadlineConnected t={t} />,
   nmc: (t) => <NmcCell nmc={t.nmc} />,
   offer: (t) => (t.offerRub === null ? null : <span data-testid="offer-cell">{formatRub(t.offerRub, 'known')}</span>),
   status: (t) => <StatusConnected t={t} />,
 };
 
-/** TanStack column definitions for the list table, in LIST_COLUMNS order. */
+/** TanStack column definitions for the list table: the data columns in LIST_COLUMNS order, then the actions column. */
 export function buildTableColumns(): ColumnDef<TenderSummary, unknown>[] {
-  return LIST_COLUMNS.map((spec) => ({
+  const data: ColumnDef<TenderSummary, unknown>[] = LIST_COLUMNS.map((spec) => ({
     id: spec.id,
     header: spec.header,
-    meta: { width: spec.width, sortable: !!spec.sortKey } satisfies TableColumnMeta,
-    cell: ({ row }) => CELLS[spec.id](row.original),
+    meta: { width: spec.width, sortable: !!spec.sortKey, align: spec.align, grow: spec.grow, headerTooltip: spec.headerTip } satisfies TableColumnMeta,
+    cell: ({ row }) => CELLS[spec.id as Exclude<ListColumnId, 'actions'>](row.original),
   }));
+  data.push({
+    id: 'actions',
+    header: '',
+    meta: { width: ACTIONS_WIDTH, actions: true } satisfies TableColumnMeta,
+    cell: ({ row }) => <ActionsConnected t={row.original} />,
+  });
+  return data;
 }
 
-
 /** The table never gets narrower than its fixed columns plus the minimum of the flexible one. */
-export const LIST_MIN_WIDTH = LIST_COLUMNS.reduce((sum, c) => sum + (c.width ?? c.minWidth ?? 0), 0);
+export const LIST_MIN_WIDTH = LIST_COLUMNS.reduce((sum, c) => sum + (c.width ?? c.minWidth ?? 0), ACTIONS_WIDTH);
