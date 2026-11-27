@@ -15,11 +15,11 @@ describe('КП table layout', () => {
     // Text widths in px measured in the browser (Onest 13.5 px); the cell adds 8 px of padding on each side.
     const cell = (text: number) => text + 16;
     expect(COLUMN_WIDTH.sku).toBeGreaterThanOrEqual(cell(93)); // KL4863RAPFS
-    expect(COLUMN_WIDTH.qty).toBeGreaterThanOrEqual(cell(50)); // the header «КОЛ-ВО» is wider than «999» (25)
+    expect(COLUMN_WIDTH.qty).toBeGreaterThanOrEqual(cell(54)); // the header «КОЛ-ВО» is wider than «999» (25)
     expect(COLUMN_WIDTH.price).toBeGreaterThanOrEqual(cell(86)); // 9 999 999,99
     expect(COLUMN_WIDTH.sum).toBeGreaterThanOrEqual(cell(94)); // 99 999 999,99
     expect(COLUMN_WIDTH.vat).toBeGreaterThanOrEqual(cell(89)); // 18 032 786,88, the VAT of 99 999 999,99
-    expect(COLUMN_WIDTH.nameMin).toBeGreaterThanOrEqual(cell(104)); // the header «НАИМЕНОВАНИЕ»
+    expect(COLUMN_WIDTH.nameMin).toBeGreaterThanOrEqual(cell(108)); // the header «НАИМЕНОВАНИЕ»
   });
 
   it('the table minimum is the grip, the fixed columns and the name minimum', () => {

@@ -7,11 +7,11 @@ export const COLUMN_WIDTH = {
   grip: 22,
   /** An article of 11 characters (KL4863RAPFS): 93 px of text in Onest 13.5 px, measured in the browser. */
   sku: 112,
-  /** Flexible: the minimum is the width of the header «НАИМЕНОВАНИЕ» (104 px of text); the preferred width shows most names. */
-  nameMin: 120,
+  /** Flexible: the minimum is the width of the header «НАИМЕНОВАНИЕ» (104 px of text, 124 with the cell padding and the ellipsis room); the preferred width shows most names. */
+  nameMin: 124,
   namePreferred: 180,
   /** Three digits; the header «КОЛ-ВО» (about 50 px with its letter spacing) is the widest text. */
-  qty: 66,
+  qty: 70,
   /** 9 999 999,99: 86 px of text. */
   price: 102,
   /** 99 999 999,99: 94 px of text. */
