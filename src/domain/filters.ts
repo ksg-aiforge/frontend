@@ -12,6 +12,8 @@ export type Filters = {
   vendor?: Vendor[];
   /** Show archived tenders too (`archived` = true); by default they are hidden. */
   includeArchived?: boolean;
+  includeUnmatchedProducts?: boolean;
+  includeUnconfirmedSoftware?: boolean;
   /** Scores to keep; `'none'` keeps tenders without a score (not admitted). */
   score?: (0 | 1 | 2 | 3 | 4 | 5 | 'none')[];
 };
@@ -41,6 +43,7 @@ export function applyFilters(ts: TenderSummary[], f: Filters): TenderSummary[] {
     if (hasItems(f.source) && !t.listings.some((l) => f.source!.includes(l.source))) return false;
     if (hasItems(f.status) && !f.status.includes(t.status)) return false;
     if (t.archived && !f.includeArchived) return false;
+    if (t.productState === 'not_found' && !f.includeUnmatchedProducts) return false;
     if (f.deadlineFrom && time(t.deadlineAt) < boundMs(f.deadlineFrom, 'from')) return false;
     if (f.deadlineTo && time(t.deadlineAt) > boundMs(f.deadlineTo, 'to')) return false;
     if (f.nmcMin !== undefined && (t.nmc.amountRub === null || t.nmc.amountRub < f.nmcMin)) {

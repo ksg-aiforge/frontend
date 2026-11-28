@@ -12,6 +12,8 @@
 
 /* Заголовок и ссылка «Сбросить фильтры» — на одной базовой линии; группа центрирована в шапке. */
 .titleGroup {
+  /* AI-Forge (round 5): the title group never shrinks, the notice does. */
+  flex: none;
   display: flex;
   align-items: baseline;
   gap: 12px;
@@ -32,4 +34,28 @@
 
 .spacer {
   flex: 1;
+}
+
+/* AI-Forge (round 5): the slot between the title group and the actions; the notice in it is centred and shrinks first.
+   An empty slot (the notice is dismissed or there is nothing to say) is just the spacer. */
+.notice {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+/* AI-Forge (round 5): the header has less than NOTICE_MIN_WIDTH for the notice (list-header.tsx measures it, the sidebar
+   changes the width): a thin row under the header (about 28 px of height more), only while a notice is shown. */
+.listHeader[data-compact]:has(.notice:not(:empty)) {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: var(--dealmate-topbar-height);
+  row-gap: 0;
+}
+.listHeader[data-compact] .notice:not(:empty) {
+  order: 3;
+  flex: 0 0 100%;
+  justify-content: flex-start;
+  padding-bottom: 4px;
 }

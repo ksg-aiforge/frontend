@@ -390,6 +390,7 @@ describe('hybrid list', () => {
     expect(u.searchParams.getAll('score')).toEqual(['5', 'none']);
     expect(u.searchParams.get('q')).toBe('kaspersky');
     expect(u.searchParams.get('includeArchived')).toBe('true');
+    expect(u.searchParams.get('hideUnmatchedProducts')).toBe('true');
     expect([u.searchParams.get('sort'), u.searchParams.get('page'), u.searchParams.get('pageSize'), u.searchParams.get('pageToken')])
       .toEqual([null, null, null, null]);
   });
@@ -418,6 +419,16 @@ describe('hybrid list', () => {
     expect(result).not.toHaveProperty('total');
   });
 
+  it('sends the unconfirmed software option to the page and the count', async () => {
+    handler = (url) => url.pathname.endsWith('/count')
+      ? json(200, { total: 0 })
+      : json(200, { items: [], updatedAt: '2026-12-02T06:00:00Z', sources: [] });
+    const filters = { includeUnconfirmedSoftware: true };
+    await hybridApi.listTenders({ filters, sort: null, page: 1, pageSize: 50 });
+    await hybridApi.countTenders(filters);
+    expect(calls.map(({ url }) => url.searchParams.get('includeUnconfirmedSoftware'))).toEqual(['true', 'true']);
+  });
+
   it('passes the query through (repeated values, sort key:dir) and returns the server page as is', async () => {
     const r = await rows();
     handler = () => json(200, {
@@ -438,6 +449,7 @@ describe('hybrid list', () => {
     expect(u.searchParams.get('q')).toBe('kaspersky');
     expect(u.searchParams.get('sort')).toBe('offer:desc');
     expect(u.searchParams.get('includeArchived')).toBe('true');
+    expect(u.searchParams.get('hideUnmatchedProducts')).toBe('true');
     expect(u.searchParams.get('pageToken')).toBe('current-cursor');
     expect([u.searchParams.get('page'), u.searchParams.get('pageSize'), u.searchParams.get('nmcMin'), u.searchParams.get('deadlineTo')]).toEqual(['2', '50', '1000', '2026-12-31']);
     // The server filtered: rows that do not match the filters are not removed here.

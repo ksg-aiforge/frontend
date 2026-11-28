@@ -14,9 +14,16 @@ const draw = (rows: TenderSummary[], extra: Partial<React.ComponentProps<typeof 
     </ThemeProvider>,
   );
 
+describe('list column budget', () => {
+  it('the grow shares leave room for the title and the table fits the 1280 container (1040 px, sidebar expanded)', () => {
+    expect(LIST_COLUMNS.reduce((sum, c) => sum + (c.grow ?? 0), 0)).toBeLessThanOrEqual(1);
+    expect(LIST_MIN_WIDTH).toBeLessThanOrEqual(1040);
+  });
+});
+
 describe('list columns', () => {
   it('names the score «Балл», the price «ЦКП» with a tooltip, and the deadline without «МСК»', () => {
-    expect(LIST_COLUMNS.map((c) => c.header)).toEqual(['Балл', 'Номер и название', 'Вендор', 'Заказчик', 'Площадка', 'Срок подачи', 'НМЦ', 'ЦКП', 'Статус']);
+    expect(LIST_COLUMNS.map((c) => c.header)).toEqual(['Балл', 'Номер и название', 'Вендор', 'Заказчик', 'Площадка', 'Срок подачи', 'НМЦ', 'ЦКП', 'Статус', 'Товары']);
     expect(LIST_COLUMNS.find((c) => c.id === 'offer')?.headerTip).toBe('Цена из КП');
   });
 
@@ -38,6 +45,17 @@ describe('list columns', () => {
 
   it('fits a 1280 px window with the sidebar open (1040 px of content, 2 px of border)', () => {
     expect(LIST_MIN_WIDTH).toBeLessThanOrEqual(1038);
+  });
+
+  it('shows product status and keeps a neutral value for older API responses', () => {
+    draw([
+      makeTender({ id: 'found', productState: 'found' }),
+      makeTender({ id: 'review', productState: 'review' }),
+      makeTender({ id: 'legacy' }),
+    ]);
+    expect(screen.getByText('Найдены')).toBeInTheDocument();
+    expect(screen.getByText('Проверка')).toBeInTheDocument();
+    expect(screen.getByText('Не рассчитан')).toBeInTheDocument();
   });
 
   it('shows the B2B-Center source name', () => {

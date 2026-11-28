@@ -5,9 +5,17 @@ import type {
   ScoreCondition,
   Source,
   TenderStatus,
+  TenderProductState,
   Tender,
   Vendor,
 } from '@/model/tender';
+
+export const PRODUCT_STATE_LABEL: Record<TenderProductState, string> = {
+  found: 'Найдены',
+  not_found: 'Не найдены',
+  review: 'Проверка',
+  not_calculated: 'Не рассчитан',
+};
 
 export const ru = {
   demo: {
@@ -20,6 +28,8 @@ export const ru = {
     empty: 'Ничего не найдено',
     updatedAt: 'Обновлено',
     sourcesFailed: (names: string) => `Не удалось обновить площадки: ${names}. Список может быть неполным`,
+    sourcesFailedShort: (names: string) => `Не обновились: ${names}`,
+    sourcesFailedClose: 'Закрыть уведомление',
     loading: 'Загрузка…',
     error: 'Не удалось загрузить заявки',
     retry: 'Повторить',
@@ -46,6 +56,8 @@ export const ru = {
       vendorSearch: 'Найти вендора',
       vendorNothing: 'Ничего не найдено',
       archive: 'Архив',
+      includeUnmatchedProducts: 'Показывать закупки без найденных товаров',
+      includeUnconfirmedSoftware: 'Показывать закупки, где ПО не подтверждено',
       deadline: 'Срок подачи',
       deadlinePlaceholder: 'Выберите период',
       nmcMin: 'НМЦ от',
@@ -61,6 +73,7 @@ export const ru = {
       nmc: 'НМЦ',
       offer: 'ЦКП',
       status: 'Статус',
+      products: 'Товары',
     },
     offerTip: 'Цена из КП',
     delete: {

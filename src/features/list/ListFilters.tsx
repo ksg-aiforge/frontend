@@ -191,6 +191,22 @@ export function ListFilters({ value, onChange }: Props) {
       <div className={classes.archive}>
         <Checkbox
           size="sm"
+          label={f.includeUnmatchedProducts}
+          checked={!!value.includeUnmatchedProducts}
+          onChange={(e) => set({ includeUnmatchedProducts: e.currentTarget.checked ? true : undefined })}
+        />
+      </div>
+      <div className={classes.archive}>
+        <Checkbox
+          size="sm"
+          label={f.includeUnconfirmedSoftware}
+          checked={!!value.includeUnconfirmedSoftware}
+          onChange={(e) => set({ includeUnconfirmedSoftware: e.currentTarget.checked ? true : undefined })}
+        />
+      </div>
+      <div className={classes.archive}>
+        <Checkbox
+          size="sm"
           label={f.archive}
           checked={!!value.includeArchived}
           onChange={(e) => set({ includeArchived: e.currentTarget.checked ? true : undefined })}

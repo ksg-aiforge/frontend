@@ -11,13 +11,14 @@ import type { SortKey } from '@/domain/queue';
 import { AddRequestModal } from '@/features/list/AddRequestModal';
 import { buildTableColumns, LIST_COLUMNS, LIST_MIN_WIDTH, ListColumnContext, SORT_KEY_BY_COLUMN } from '@/features/list/columns';
 import { ListFilters } from '@/features/list/ListFilters';
+import { SourcesFailedNotice } from '@/features/list/SourcesFailedNotice';
 import { DEFAULT_LIST_STATE, mergeQuery, parseListState, saveListQuery, serializeListState, type ListState } from '@/features/list/urlState';
 import { exportFileName, exportTendersXlsx } from '@/features/export/xlsx';
 import { useNow } from '@/hooks/useNow';
 import { useStatusChangeDialog } from '@/features/status/useStatusChangeDialog';
 import { useDeleteTender, useResetDemo } from '@/hooks/useTender';
 import { flattenTenderPages, useTenderCount, useTenders } from '@/hooks/useTenders';
-import { ru, SOURCE_LABEL } from '@/i18n/ru';
+import { ru } from '@/i18n/ru';
 import type { TenderStatus, TenderSummary } from '@/model/tender';
 import { IconDownload } from '@/ui/assets/icons';
 import { Button } from '@/ui/button';
@@ -253,7 +254,12 @@ export function TendersPage() {
     }
   };
 
-  const failedSources = latestPage?.sources.filter((s) => !s.ok) ?? [];
+  // The failed sources of every loaded page together: a later page with another answer must not make the notice flicker.
+  const failedSources = useMemo(
+    () => [...new Set(pages.flatMap((p) => p.sources.filter((x) => !x.ok).map((x) => x.source)))],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data],
+  );
   return (
     <CommonLayout bleed>
       <ListHeader
@@ -270,6 +276,7 @@ export function TendersPage() {
             <ResetFiltersButton visible={hasActiveFilters(filters)} label={ru.list.resetFilters} onReset={resetFilters} />
           </>
         }
+        notice={<SourcesFailedNotice failed={failedSources} onDismiss={() => tableWrapRef.current?.focus()} />}
         actions={
           <>
             <Button kind="secondary" disabled={!data} loading={exporting} onClick={exportAll} leftSection={<IconDownload width={14} height={14} stroke={2} />}>
@@ -282,11 +289,6 @@ export function TendersPage() {
         }
       />
       <ListFilters value={filters} onChange={changeFilters} />
-      {failedSources.length > 0 && (
-        <div role="alert" className={classes.alert}>
-          {ru.list.sourcesFailed(failedSources.map((s) => SOURCE_LABEL[s.source]).join(', '))}
-        </div>
-      )}
       {isError && !data ? (
         <div className={classes.stateBox}>
           <div>{ru.list.error}</div>

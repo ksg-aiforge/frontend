@@ -7,13 +7,13 @@ export type ListSort = { key: SortKey; dir: 'asc' | 'desc' } | null;
 /** Everything the list page keeps between visits. */
 export type ListState = { filters: Filters; sort: ListSort };
 
-/** The default list has no filters: it holds what the system admitted; archived tenders are hidden by the `archived` rule. */
+/** The URL omits default visibility settings. */
 export const DEFAULT_LIST_STATE: ListState = { filters: {}, sort: null };
 
 const SCORES: readonly string[] = ['0', '1', '2', '3', '4', '5', 'none'];
 const SORT_KEYS: readonly SortKey[] = ['score', 'deadline', 'nmc', 'offer', 'published', 'title', 'vendor', 'customer', 'source', 'status'];
 /** Query keys owned by the list state; any other key in the URL is left alone. `tab`, `admission` and `quick` are retired and dropped. */
-const KEYS = ['tab', 'admission', 'archive', 'score', 'q', 'source', 'status', 'vendor', 'from', 'to', 'min', 'max', 'quick', 'sort', 'page'];
+const KEYS = ['tab', 'admission', 'archive', 'unmatched', 'unconfirmed', 'score', 'q', 'source', 'status', 'vendor', 'from', 'to', 'min', 'max', 'quick', 'sort', 'page'];
 
 const first = (v: string | string[] | undefined): string | undefined => (Array.isArray(v) ? v[0] : v);
 
@@ -64,6 +64,8 @@ export function parseListState(query: ParsedUrlQuery): ListState {
   set('nmcMin', amountOf(get('min')));
   set('nmcMax', amountOf(get('max')));
   set('includeArchived', get('archive') === '1' ? true : undefined);
+  set('includeUnmatchedProducts', get('unmatched') === '1' ? true : undefined);
+  set('includeUnconfirmedSoftware', get('unconfirmed') === '1' ? true : undefined);
   set('score', scoreOf(get('score')));
 
   const [sortKey, sortDir] = (get('sort') ?? '').split(':');
@@ -80,6 +82,8 @@ export function serializeListState(s: ListState): Record<string, string> {
   const q: Record<string, string> = {};
   const f = s.filters;
   if (f.includeArchived) q.archive = '1';
+  if (f.includeUnmatchedProducts) q.unmatched = '1';
+  if (f.includeUnconfirmedSoftware) q.unconfirmed = '1';
   if (f.score?.length) q.score = f.score.join(',');
   if (f.text) q.q = f.text;
   if (f.source?.length) q.source = f.source.join(',');

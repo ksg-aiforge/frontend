@@ -9,6 +9,8 @@ describe('list URL state', () => {
     const state: ListState = {
       filters: {
         includeArchived: true,
+        includeUnmatchedProducts: true,
+        includeUnconfirmedSoftware: true,
         score: [5, 0, 'none'],
         text: 'касперский, 10',
         source: ['tektorg', 'click'],
@@ -59,7 +61,7 @@ describe('list URL state', () => {
     expect(parseListState({ q: '' }).filters).toEqual({});
   });
 
-  it('has no default filter: no admission filter exists, the list opens unfiltered', () => {
+  it('keeps implicit visibility defaults out of the URL', () => {
     expect(DEFAULT_LIST_STATE.filters).toEqual({});
     expect(serializeListState(DEFAULT_LIST_STATE)).toEqual({});
   });
