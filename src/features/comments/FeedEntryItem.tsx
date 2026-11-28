@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { modals } from '@mantine/modals';
+import { isMockApi } from '@/api';
 import { CURRENT_USER } from '@/domain/author';
 import { formatMsk } from '@/domain/format';
 import { useDeleteComment, useUpdateComment } from '@/hooks/useTender';
@@ -23,7 +24,7 @@ export function FeedEntryItem({ tenderId, entry }: { tenderId: string; entry: Fe
   const showMutationError = useMutationError();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(entry.text);
-  const own = entry.authorName === CURRENT_USER;
+  const canEdit = entry.authorName === CURRENT_USER && (isMockApi || entry.kind === 'status_change');
   const isStatus = entry.kind === 'status_change' && entry.fromStatus && entry.toStatus;
   // A comment cannot be emptied (delete it instead); the comment of a status change can.
   const canSave = entry.kind === 'status_change' || draft.trim().length > 0;
@@ -71,7 +72,7 @@ export function FeedEntryItem({ tenderId, entry }: { tenderId: string; entry: Fe
           <span className={classes.author}>{entry.authorName}</span>
           {entry.editedAt && <span className={classes.edited}>{c.edited}</span>}
         </div>
-        {own && !editing && (
+        {canEdit && !editing && (
           <div className={classes.links}>
             <TextLink component="button" type="button" onClick={startEdit}>
               {c.edit}
