@@ -91,14 +91,64 @@ async function listed(filters: object, sort: { key: 'nmc'; dir: 'asc' | 'desc' }
 }
 
 describe('list header', () => {
-  it('has the title without a count, the update time on the header level, and the two buttons', async () => {
+  it('shows the exact filtered total, the update time on the header level, and the two buttons', async () => {
+    const expected = await api.countTenders({}, DEFAULT_NOW);
     renderPage();
     const h1 = await screen.findByRole('heading', { level: 1 });
-    expect(h1).toHaveTextContent(/^Заявки$/);
-    expect(h1).not.toHaveTextContent(/\d/);
+    await waitFor(() => expect(h1).toHaveTextContent(String(expected)));
     expect(await screen.findByText('Обновлено 02.12.2026, 09:00 МСК')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Экспорт данных' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Добавить заявку' })).toBeInTheDocument();
+  });
+
+  it('keeps the exact total while loaded rows grow and the sort changes', async () => {
+    const real = await listed({});
+    const items = Array.from({ length: 60 }, (_, i) => ({ ...real.items[i % real.items.length], id: `count-${i}` }));
+    const list = jest.spyOn(api, 'listTenders').mockImplementation(async (request) => ({
+      ...real,
+      items: request.pageToken ? items.slice(50) : items.slice(0, 50),
+      nextPageToken: request.pageToken ? undefined : 'page-2-token',
+    }));
+    const count = jest.spyOn(api, 'countTenders').mockResolvedValue(137);
+    renderPage();
+
+    await waitFor(() => expect(rowsOf()).toHaveLength(50));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('137'));
+    scrollTableTo(399);
+    await waitFor(() => expect(rowsOf()).toHaveLength(60));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('137');
+
+    const deadlineHeader = screen.getByRole('columnheader', { name: /Срок подачи/ });
+    await userEvent.click(within(deadlineHeader).getByRole('button'));
+    await waitFor(() => expect(list).toHaveBeenCalledWith(expect.objectContaining({ sort: { key: 'deadline', dir: 'asc' } })));
+    expect(count).toHaveBeenCalledTimes(1);
+    count.mockRestore();
+    list.mockRestore();
+  });
+
+  it('drops the previous total for new filters and renders zero when the new count arrives', async () => {
+    let resolveArchived!: (total: number) => void;
+    const archived = new Promise<number>((resolve) => { resolveArchived = resolve; });
+    const count = jest.spyOn(api, 'countTenders').mockImplementation((filters) =>
+      filters.includeArchived ? archived : Promise.resolve(137));
+    renderPage();
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('137'));
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Архив' }));
+    await waitFor(() => expect(count).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Заявки$/);
+    await act(async () => resolveArchived(0));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('0'));
+    count.mockRestore();
+  });
+
+  it('renders the first rows without a fake count when the count read fails', async () => {
+    const count = jest.spyOn(api, 'countTenders').mockRejectedValue(new Error('count failed'));
+    renderPage();
+    await waitRows();
+    await waitFor(() => expect(count).toHaveBeenCalled());
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Заявки$/);
+    count.mockRestore();
   });
 
   it('has no demo banner, demo labels, counters, tabs, demo-reset button or CSV export', async () => {
@@ -250,7 +300,8 @@ describe('list table', () => {
       await client.invalidateQueries({ queryKey: ['tenders'] });
     });
     await waitFor(() =>
-      expect(client.getQueryCache().findAll({ queryKey: ['tenders'] })[0]?.state.error)
+      expect(client.getQueryCache().findAll({ queryKey: ['tenders'] })
+        .find((query) => query.queryKey[1] !== 'count')?.state.error)
         .toEqual(expect.any(Error)),
     );
 

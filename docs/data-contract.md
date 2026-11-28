@@ -25,6 +25,7 @@
 | Операция | Что делает | Вход | Выход |
 | --- | --- | --- | --- |
 | `listTenders` | Страница списка | `ListQuery`: `filters`, `sort`, `page`, `pageSize`, необязательный `pageToken` | `{ items: Tender[], updatedAt, sources, nextPageToken? }`; старый `total` принимается, но не используется |
+| `countTenders` | Точное число заявок в заголовке | те же `filters`, что у списка; без сортировки и пагинации | HTTP `{ total: int >= 0 }`; адаптер отдаёт число |
 | `getTender` | Карточка | `id` | `TenderDetail` или 404 |
 | `setDecision` | Решение менеджера | `id`, `value` (`go`/`no`/`later`), `reason` | обновлённый `TenderDetail` |
 | `setStatus` | Смена статуса; сервер создаёт запись ленты `status_change` | `id`, `status`, необязательные `comment` (может быть пустым) и `author` | обновлённый `TenderDetail` |
@@ -110,11 +111,12 @@
 
 ### 2.3. Гибридный клиент: что делает фронт при `NEXT_PUBLIC_API_URL`
 
-Пусто — весь мок, как раньше. Задано (origin бэкенда; `/api/v1` добавляется, если его нет) — `listTenders`, `getTender` и `listComments` всегда читают реальный REST. Их `501`, сетевая ошибка, таймаут 3 с, неверный JSON или ответ, не прошедший схему, показываются как ошибка с повтором чтения; fixtures их не подменяют. Успешно загруженные данные остаются видимыми при ошибке повторного чтения. `getTender` сохраняет отдельный штатный случай: 404 → «заявка не найдена». Остальные ещё не реализованные методы сохраняют согласованный локальный fallback, а мутация выполняется локально только после явного `501` (`src/api/hybrid/*`). Любой другой ответ сервера (400, 403, 404, 409, 5xx кроме 501) показывается как ошибка, мок не подменяет его. Заголовок `X-User-Name` — `encodeURIComponent('Менеджер')` (константа `CURRENT_USER`), имя в теле не шлётся.
+Пусто — весь мок, как раньше. Задано (origin бэкенда; `/api/v1` добавляется, если его нет) — `listTenders`, `countTenders`, `getTender` и `listComments` всегда читают реальный REST. Их `501`, сетевая ошибка, таймаут 3 с, неверный JSON или ответ, не прошедший схему, не подменяются fixtures. Ошибка счётчика не мешает первой странице: заголовок остаётся без числа. Успешно загруженные данные остаются видимыми при ошибке повторного чтения. `getTender` сохраняет отдельный штатный случай: 404 → «заявка не найдена». Остальные ещё не реализованные методы сохраняют согласованный локальный fallback, а мутация выполняется локально только после явного `501` (`src/api/hybrid/*`). Любой другой ответ сервера (400, 403, 404, 409, 5xx кроме 501) показывается как ошибка, мок не подменяет его. Заголовок `X-User-Name` — `encodeURIComponent('Менеджер')` (константа `CURRENT_USER`), имя в теле не шлётся.
 
 | Метод `TenderApi` | Запрос | Примечание |
 | --- | --- | --- |
 | `listTenders` | `GET /tenders?q&source&status&score&vendor` (повтор параметра) `&deadlineFrom&deadlineTo&nmcMin&nmcMax&includeArchived&sort=key:dir&page&pageSize&pageToken` | фильтры, сортировка и страницы — серверные: страница не фильтруется заново; валидный `pageToken` приоритетнее `page` |
+| `countTenders` | `GET /tenders/count?q&source&status&score&vendor` (повтор параметра) `&deadlineFrom&deadlineTo&nmcMin&nmcMax&includeArchived` | точное число по текущим фильтрам; без `sort`, `page`, `pageSize`, `pageToken` |
 | `getTender` | `GET /tenders/{id}` | 404 → `null` |
 | `setStatus` | `POST /tenders/{id}/status {status, comment, expectedStatus}` | `expectedStatus` — статус, который видел пользователь |
 | `addComment` | `POST /tenders/{id}/comments {text}` | автор — из заголовка |
