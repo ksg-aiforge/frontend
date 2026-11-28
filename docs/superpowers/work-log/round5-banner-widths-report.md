@@ -24,3 +24,21 @@ Node 18 production build, mock mode with a temporary override (failed source, lo
 
 ## Tests
 tsc clean; list-page suite 63/63; src/features/list + src/ui suites 12/12 suites, 78 tests passed.
+
+## Fix wave (critic + architect reviews)
+- Dismissal lives in `SourcesFailedNotice` (always mounted, renders null while hidden); it resets only for a different non-empty
+  failed set (ref), so a refetch after a sort/filter change (empty set in between) keeps it hidden. Page effect removed.
+- Failed sources are the union over all loaded pages (memo on `data`), so a later page with `sources: []` does not drop the notice.
+- `role="status"`; the announced text is the full sentence (visually hidden), the visible text is the short «Не обновились: names»
+  (names first, ellipsis), the full sentence is the tooltip. The close label is outside the status text.
+- Wrap is keyed to the header's real width: `ListHeader` measures (ResizeObserver) and sets `data-compact` when less than
+  `NOTICE_MIN_WIDTH` (220 px) is left for the notice; no wrap rule while the slot is empty. Checked 1440 (tag 206 px, inline),
+  1280 (inline), 1000 (thin row).
+- ЦКП uses `TruncatedText` (ellipsis + tooltip) like НМЦ. Widths unchanged. At 1280 long amounts (>= 99 999 999,99 ₽ in НМЦ and
+  billions in ЦКП) are cut with an ellipsis and a tooltip; options for the owner: drop the kopecks in the list, take width from
+  `status`/`source`, or accept a horizontal scroll below about 1300.
+- Focus moves to the table wrapper after the cross is used. The false header comment is corrected.
+- Close button: `IconButton kind="glassy"` (no hard-coded hover colour). PORTED.md has the round-5 list-header entry.
+- Tests: weak storage/DOM-depth tests replaced; added sort-change, two-page, focus, structural placement; columns test for
+  grow sum <= 1 and LIST_MIN_WIDTH <= 1040. tsc clean; list-page 66/66 (one expectation fixed after the full run: sorted names),
+  features/list + ui 79/79.

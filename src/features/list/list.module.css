@@ -83,7 +83,7 @@
   composes: state from '../../ui/text/roles.module.css';
 }
 .notice.notice {
-  /* The warn tag (cellClasses.priority, medium) in the header: one line, shrinks with an ellipsis, the cross at the end. */
+  /* AI-Forge (round 5): the warn tag (cellClasses.priority, medium) in the list header: one line, the names first, the cross at the end. */
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -93,16 +93,21 @@
   box-sizing: border-box;
 }
 .noticeText {
+  display: block;
   min-width: 0;
 }
+.noticeShort {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .noticeClose.noticeClose {
+  /* `kind="glassy"` is transparent without a border: only the size resets and the colour of the tag. */
   flex: none;
   min-height: unset;
   min-width: unset;
-  background: transparent;
-  border: 0;
   color: inherit;
-  &:hover { background: rgba(0, 0, 0, 0.08); }
 }
 .modalGrid {
   display: grid;

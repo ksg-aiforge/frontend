@@ -53,8 +53,9 @@ const c = ru.list.columns;
  * Widths (px) are tuned so that the table fits the container with no horizontal scroll at 1280 (sidebar expanded)
  * and wider: «Номер и название» is the flexible column and takes what the rest leaves. «Срок подачи» is sized for
  * «ДД.ММ.ГГГГ ЧЧ:ММ» (113 px of text + 16 px of cell padding); «НМЦ» and «ЦКП» take part of the spare room (`grow`) so that
- * «99 999 999,99 ₽» and «9 989 999 990,01 ₽» fit whole from 1440 on, and are cut with a tooltip only at 1280. Every sortable header
- * (label + arrow) fits its column width.
+ * «99 999 999,99 ₽» and «9 989 999 990,01 ₽» fit whole from 1440 on; at 1280 a long amount is cut with an ellipsis and a tooltip
+ * (НМЦ and ЦКП alike), never in the middle of the digits. Every sortable header fits its column width except «Номер и название»
+ * (the flexible column: its header is cut with an ellipsis when the column is at its floor, 1280 with the sidebar expanded).
  */
 export const LIST_COLUMNS: ListColumnSpec[] = [
   { id: 'score', header: c.score, width: 68, align: 'center', sortKey: 'score', text: (t) => scoreText(t.score) },
@@ -183,7 +184,7 @@ const CELLS: Record<Exclude<ListColumnId, 'actions'>, (t: TenderSummary) => Reac
   source: (t) => <TruncatedText label={SOURCE_LABEL[t.listings[0].source]}>{SOURCE_SHORT[t.listings[0].source]}</TruncatedText>,
   deadline: (t) => <DeadlineConnected t={t} />,
   nmc: (t) => <NmcCell nmc={t.nmc} />,
-  offer: (t) => (t.offerRub === null ? null : <span data-testid="offer-cell" className={classes.offer}>{formatRub(t.offerRub, 'known')}</span>),
+  offer: (t) => (t.offerRub === null ? null : <TruncatedText data-testid="offer-cell" className={classes.offer}>{formatRub(t.offerRub, 'known')}</TruncatedText>),
   status: (t) => <StatusConnected t={t} />,
 };
 

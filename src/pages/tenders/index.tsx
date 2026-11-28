@@ -18,7 +18,7 @@ import { useNow } from '@/hooks/useNow';
 import { useStatusChangeDialog } from '@/features/status/useStatusChangeDialog';
 import { useDeleteTender, useResetDemo } from '@/hooks/useTender';
 import { flattenTenderPages, useTenderCount, useTenders } from '@/hooks/useTenders';
-import { ru, SOURCE_LABEL } from '@/i18n/ru';
+import { ru } from '@/i18n/ru';
 import type { TenderStatus, TenderSummary } from '@/model/tender';
 import { IconDownload } from '@/ui/assets/icons';
 import { Button } from '@/ui/button';
@@ -254,12 +254,12 @@ export function TendersPage() {
     }
   };
 
-  const failedSources = latestPage?.sources.filter((s) => !s.ok) ?? [];
-  const failedKey = failedSources.map((s) => s.source).sort().join(',');
-  // Plain component state: the notice comes back on a reload, and when the set of failed sources changes.
-  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
-  useEffect(() => setDismissedKey(null), [failedKey]);
-  const noticeText = ru.list.sourcesFailed(failedSources.map((s) => SOURCE_LABEL[s.source]).join(', '));
+  // The failed sources of every loaded page together: a later page with another answer must not make the notice flicker.
+  const failedSources = useMemo(
+    () => [...new Set(pages.flatMap((p) => p.sources.filter((x) => !x.ok).map((x) => x.source)))],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data],
+  );
   return (
     <CommonLayout bleed>
       <ListHeader
@@ -276,11 +276,7 @@ export function TendersPage() {
             <ResetFiltersButton visible={hasActiveFilters(filters)} label={ru.list.resetFilters} onReset={resetFilters} />
           </>
         }
-        notice={
-          failedKey && dismissedKey !== failedKey ? (
-            <SourcesFailedNotice text={noticeText} onClose={() => setDismissedKey(failedKey)} />
-          ) : undefined
-        }
+        notice={<SourcesFailedNotice failed={failedSources} onDismiss={() => tableWrapRef.current?.focus()} />}
         actions={
           <>
             <Button kind="secondary" disabled={!data} loading={exporting} onClick={exportAll} leftSection={<IconDownload width={14} height={14} stroke={2} />}>

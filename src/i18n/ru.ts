@@ -20,6 +20,7 @@ export const ru = {
     empty: 'Ничего не найдено',
     updatedAt: 'Обновлено',
     sourcesFailed: (names: string) => `Не удалось обновить площадки: ${names}. Список может быть неполным`,
+    sourcesFailedShort: (names: string) => `Не обновились: ${names}`,
     sourcesFailedClose: 'Закрыть уведомление',
     loading: 'Загрузка…',
     error: 'Не удалось загрузить заявки',
