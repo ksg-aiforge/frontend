@@ -419,6 +419,16 @@ describe('hybrid list', () => {
     expect(result).not.toHaveProperty('total');
   });
 
+  it('sends the unconfirmed software option to the page and the count', async () => {
+    handler = (url) => url.pathname.endsWith('/count')
+      ? json(200, { total: 0 })
+      : json(200, { items: [], updatedAt: '2026-12-02T06:00:00Z', sources: [] });
+    const filters = { includeUnconfirmedSoftware: true };
+    await hybridApi.listTenders({ filters, sort: null, page: 1, pageSize: 50 });
+    await hybridApi.countTenders(filters);
+    expect(calls.map(({ url }) => url.searchParams.get('includeUnconfirmedSoftware'))).toEqual(['true', 'true']);
+  });
+
   it('passes the query through (repeated values, sort key:dir) and returns the server page as is', async () => {
     const r = await rows();
     handler = () => json(200, {

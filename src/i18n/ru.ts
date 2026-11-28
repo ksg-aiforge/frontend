@@ -57,6 +57,7 @@ export const ru = {
       vendorNothing: 'Ничего не найдено',
       archive: 'Архив',
       includeUnmatchedProducts: 'Показывать закупки без найденных товаров',
+      includeUnconfirmedSoftware: 'Показывать закупки, где ПО не подтверждено',
       deadline: 'Срок подачи',
       deadlinePlaceholder: 'Выберите период',
       nmcMin: 'НМЦ от',
