@@ -160,7 +160,7 @@ describe('list header', () => {
     expect(screen.queryByRole('button', { name: /CSV/ })).not.toBeInTheDocument();
   });
 
-  it('warns about failed sources and stays quiet when all are ok', async () => {
+  it('warns about failed sources in the header and stays quiet when all are ok', async () => {
     const real = await listed({});
     const spy = jest.spyOn(api, 'listTenders').mockResolvedValue({
       ...real,
@@ -170,7 +170,44 @@ describe('list header', () => {
       ],
     });
     renderPage();
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Не удалось обновить площадки: ТЭК-Торг/);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/Не удалось обновить площадки: ТЭК-Торг\. Список может быть неполным/);
+    // It sits in the header row (between the title group and the actions), not under the filters.
+    expect(screen.getByRole('heading', { level: 1 }).parentElement?.parentElement).toContainElement(alert);
+    spy.mockRestore();
+  });
+
+  it('hides the failed-sources notice with its cross and brings it back when the failed set changes', async () => {
+    const real = await listed({});
+    const failed = (...sources: Array<'tektorg' | 'click'>) =>
+      ({ ...real, sources: [{ source: 'tektorg' as const, ok: !sources.includes('tektorg') }, { source: 'click' as const, ok: !sources.includes('click') }] });
+    const spy = jest.spyOn(api, 'listTenders').mockResolvedValue(failed('tektorg'));
+    const { client } = renderPage();
+    await screen.findByRole('alert');
+    await userEvent.click(screen.getByRole('button', { name: 'Закрыть уведомление' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    // Dismissal is plain component state: nothing is persisted.
+    expect(window.localStorage.getItem('sourcesFailed')).toBeNull();
+    // A refetch with the same failed set keeps it hidden; a different set shows it again.
+    await act(async () => { await client.invalidateQueries(); });
+    await waitRows();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    spy.mockResolvedValue(failed('tektorg', 'click'));
+    await act(async () => { await client.invalidateQueries(); });
+    expect(await screen.findByRole('alert')).toHaveTextContent(/ТЭК-Торг, .*/);
+    spy.mockRestore();
+  });
+
+  it('shows the notice again after a reload (a new mount)', async () => {
+    const real = await listed({});
+    const spy = jest.spyOn(api, 'listTenders').mockResolvedValue({ ...real, sources: [{ source: 'tektorg', ok: false }] });
+    const first = renderPage();
+    await screen.findByRole('alert');
+    await userEvent.click(screen.getByRole('button', { name: 'Закрыть уведомление' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    first.unmount();
+    renderPage();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
     spy.mockRestore();
   });
 

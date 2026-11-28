@@ -12,6 +12,8 @@ export interface ListHeaderProps {
   countForms?: PluralForms;
   reset?: ReactNode;
   actions?: ReactNode;
+  /** Compact notice between the title group and the actions (it truncates; on a narrow window it drops into a thin row under the header). */
+  notice?: ReactNode;
 }
 
 /**
@@ -24,6 +26,7 @@ export const ListHeader: FC<ListHeaderProps> = ({
   countForms,
   reset,
   actions,
+  notice,
 }) => {
   const heading =
     countForms && count !== undefined ? (
@@ -37,7 +40,7 @@ export const ListHeader: FC<ListHeaderProps> = ({
         {heading !== undefined && <h1 className={classes.listTitle}>{heading}</h1>}
         {reset}
       </div>
-      <div className={classes.spacer} />
+      {notice ? <div className={classes.notice}>{notice}</div> : <div className={classes.spacer} />}
       {actions}
     </div>
   );

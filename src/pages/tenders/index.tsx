@@ -11,6 +11,7 @@ import type { SortKey } from '@/domain/queue';
 import { AddRequestModal } from '@/features/list/AddRequestModal';
 import { buildTableColumns, LIST_COLUMNS, LIST_MIN_WIDTH, ListColumnContext, SORT_KEY_BY_COLUMN } from '@/features/list/columns';
 import { ListFilters } from '@/features/list/ListFilters';
+import { SourcesFailedNotice } from '@/features/list/SourcesFailedNotice';
 import { DEFAULT_LIST_STATE, mergeQuery, parseListState, saveListQuery, serializeListState, type ListState } from '@/features/list/urlState';
 import { exportFileName, exportTendersXlsx } from '@/features/export/xlsx';
 import { useNow } from '@/hooks/useNow';
@@ -254,6 +255,11 @@ export function TendersPage() {
   };
 
   const failedSources = latestPage?.sources.filter((s) => !s.ok) ?? [];
+  const failedKey = failedSources.map((s) => s.source).sort().join(',');
+  // Plain component state: the notice comes back on a reload, and when the set of failed sources changes.
+  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  useEffect(() => setDismissedKey(null), [failedKey]);
+  const noticeText = ru.list.sourcesFailed(failedSources.map((s) => SOURCE_LABEL[s.source]).join(', '));
   return (
     <CommonLayout bleed>
       <ListHeader
@@ -270,6 +276,11 @@ export function TendersPage() {
             <ResetFiltersButton visible={hasActiveFilters(filters)} label={ru.list.resetFilters} onReset={resetFilters} />
           </>
         }
+        notice={
+          failedKey && dismissedKey !== failedKey ? (
+            <SourcesFailedNotice text={noticeText} onClose={() => setDismissedKey(failedKey)} />
+          ) : undefined
+        }
         actions={
           <>
             <Button kind="secondary" disabled={!data} loading={exporting} onClick={exportAll} leftSection={<IconDownload width={14} height={14} stroke={2} />}>
@@ -282,11 +293,6 @@ export function TendersPage() {
         }
       />
       <ListFilters value={filters} onChange={changeFilters} />
-      {failedSources.length > 0 && (
-        <div role="alert" className={classes.alert}>
-          {ru.list.sourcesFailed(failedSources.map((s) => SOURCE_LABEL[s.source]).join(', '))}
-        </div>
-      )}
       {isError && !data ? (
         <div className={classes.stateBox}>
           <div>{ru.list.error}</div>

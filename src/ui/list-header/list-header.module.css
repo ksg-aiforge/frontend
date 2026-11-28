@@ -12,6 +12,7 @@
 
 /* Заголовок и ссылка «Сбросить фильтры» — на одной базовой линии; группа центрирована в шапке. */
 .titleGroup {
+  flex: none;
   display: flex;
   align-items: baseline;
   gap: 12px;
@@ -32,4 +33,28 @@
 
 .spacer {
   flex: 1;
+}
+
+/* AI-Forge: the slot between the title group and the actions; the notice in it is centred and shrinks first. */
+.notice {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+/* Too narrow to sit between the title and the buttons: a thin row under the header (not more than ~28 px of height). */
+@media (max-width: 1199px) {
+  .listHeader {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--dealmate-topbar-height);
+    row-gap: 0;
+  }
+  .notice {
+    order: 3;
+    flex: 0 0 100%;
+    justify-content: flex-start;
+    padding-bottom: 4px;
+  }
 }

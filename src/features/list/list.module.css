@@ -82,15 +82,27 @@
 .stateBox {
   composes: state from '../../ui/text/roles.module.css';
 }
-.alert {
-  /* The warning strip of a failed source: the warn tag colours of Dealmate (the Mantine red Alert is not part of the product). */
-  margin: 8px 22px 0;
-  padding: 6px 12px;
-  border-radius: var(--mantine-radius-sm);
-  background: var(--dealmate-color-warn-bg);
-  color: var(--dealmate-color-warn-text);
-  font-size: var(--mantine-font-size-m);
-  line-height: 1.4;
+.notice.notice {
+  /* The warn tag (cellClasses.priority, medium) in the header: one line, shrinks with an ellipsis, the cross at the end. */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 1px 4px 1px 10px;
+  box-sizing: border-box;
+}
+.noticeText {
+  min-width: 0;
+}
+.noticeClose.noticeClose {
+  flex: none;
+  min-height: unset;
+  min-width: unset;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  &:hover { background: rgba(0, 0, 0, 0.08); }
 }
 .modalGrid {
   display: grid;

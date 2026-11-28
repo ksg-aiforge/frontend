@@ -51,18 +51,20 @@ const c = ru.list.columns;
 /**
  * The columns in table order (R5). Single source for the table header, the sort keys and the export.
  * Widths (px) are tuned so that the table fits the container with no horizontal scroll at 1280 (sidebar expanded)
- * and wider: «Номер и название» is the flexible column and takes what the rest leaves. Every sortable header
+ * and wider: «Номер и название» is the flexible column and takes what the rest leaves. «Срок подачи» is sized for
+ * «ДД.ММ.ГГГГ ЧЧ:ММ» (113 px of text + 16 px of cell padding); «НМЦ» and «ЦКП» take part of the spare room (`grow`) so that
+ * «99 999 999,99 ₽» and «9 989 999 990,01 ₽» fit whole from 1440 on, and are cut with a tooltip only at 1280. Every sortable header
  * (label + arrow) fits its column width.
  */
 export const LIST_COLUMNS: ListColumnSpec[] = [
   { id: 'score', header: c.score, width: 68, align: 'center', sortKey: 'score', text: (t) => scoreText(t.score) },
-  { id: 'title', header: c.title, minWidth: 120, sortKey: 'title', text: (t) => `${t.listings[0].number} ${t.title}` },
-  { id: 'vendors', header: c.vendors, width: 94, grow: 0.18, sortKey: 'vendor', text: (t) => t.vendors.map((v) => VENDOR_LABEL[v]).join(', ') },
-  { id: 'customer', header: c.customer, width: 99, grow: 0.22, sortKey: 'customer', text: (t) => t.customer.name },
-  { id: 'source', header: c.source, width: 108, grow: 0.1, sortKey: 'source', text: (t) => SOURCE_SHORT[t.listings[0].source] },
-  { id: 'deadline', header: c.deadline, width: 124, sortKey: 'deadline', text: (t) => formatMskShort(t.deadlineAt) },
-  { id: 'nmc', header: c.nmc, width: 88, sortKey: 'nmc', text: (t) => formatRub(t.nmc.amountRub, t.nmc.state) },
-  { id: 'offer', header: c.offer, width: 110, headerTip: ru.list.offerTip, sortKey: 'offer', text: (t) => (t.offerRub === null ? '' : formatRub(t.offerRub, 'known')) },
+  { id: 'title', header: c.title, minWidth: 100, sortKey: 'title', text: (t) => `${t.listings[0].number} ${t.title}` },
+  { id: 'vendors', header: c.vendors, width: 86, grow: 0.08, sortKey: 'vendor', text: (t) => t.vendors.map((v) => VENDOR_LABEL[v]).join(', ') },
+  { id: 'customer', header: c.customer, width: 99, grow: 0.08, sortKey: 'customer', text: (t) => t.customer.name },
+  { id: 'source', header: c.source, width: 108, grow: 0.03, sortKey: 'source', text: (t) => SOURCE_SHORT[t.listings[0].source] },
+  { id: 'deadline', header: c.deadline, width: 130, sortKey: 'deadline', text: (t) => formatMskShort(t.deadlineAt) },
+  { id: 'nmc', header: c.nmc, width: 110, grow: 0.22, sortKey: 'nmc', text: (t) => formatRub(t.nmc.amountRub, t.nmc.state) },
+  { id: 'offer', header: c.offer, width: 110, grow: 0.21, headerTip: ru.list.offerTip, sortKey: 'offer', text: (t) => (t.offerRub === null ? '' : formatRub(t.offerRub, 'known')) },
   { id: 'status', header: c.status, width: 170, sortKey: 'status', text: (t) => STATUS_LABEL[t.status] },
 ];
 
