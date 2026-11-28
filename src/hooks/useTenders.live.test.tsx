@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { api } from '@/api';
 import { useTender } from './useTender';
-import { flattenTenderPages, useTenders } from './useTenders';
+import { flattenTenderPages, useTenderCount, useTenders } from './useTenders';
 
 jest.mock('@/api', () => ({
   ...jest.requireActual('@/api'),
@@ -101,5 +101,18 @@ it('reuses cached pages on remount and refetches after explicit invalidation', a
   const invalidated = renderHook(() => useTenders(query), { wrapper });
   await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
   invalidated.unmount();
+  spy.mockRestore();
+});
+
+it('revalidates a cached live count when the same filters are mounted again', async () => {
+  const spy = jest.spyOn(api, 'countTenders').mockResolvedValue(137);
+  const { wrapper } = setup();
+  const first = renderHook(() => useTenderCount({}), { wrapper });
+  await waitFor(() => expect(first.result.current.data).toBe(137));
+  first.unmount();
+
+  const second = renderHook(() => useTenderCount({}), { wrapper });
+  await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+  second.unmount();
   spy.mockRestore();
 });

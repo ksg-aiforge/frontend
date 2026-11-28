@@ -220,6 +220,9 @@ export const ProposalRowSchema = z.object({
   /** Unit price in rubles, VAT included. */
   priceRub: z.number(),
   vatRate: VatRateSchema,
+  /** Read-only hints from the backend (absent from an old one): the customer's terms of this row were not checked against the catalogue. Never sent back on save. */
+  manualCheck: z.boolean().optional(),
+  manualCheckNote: z.string().nullable().optional(),
 });
 export type ProposalRow = z.infer<typeof ProposalRowSchema>;
 

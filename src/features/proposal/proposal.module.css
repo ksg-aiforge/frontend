@@ -40,6 +40,29 @@
   text-overflow: ellipsis;
 }
 
+.nameCell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.manualCheck {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: var(--mantine-font-size-xs);
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: default;
+  color: var(--dealmate-color-warn-text);
+  background-color: var(--dealmate-color-warn-bg);
+}
+
 .readonly {
   display: block;
   text-align: right;

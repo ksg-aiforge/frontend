@@ -1,4 +1,4 @@
-import { TenderSchema, normalizeNmc } from './tender';
+import { ProposalRowSchema, TenderSchema, normalizeNmc } from './tender';
 import { makeTender } from '@/test/factory';
 
 describe('TenderSchema', () => {
@@ -54,5 +54,17 @@ describe('normalizeNmc', () => {
     }));
   it('null amount is absent', () => {
     expect(normalizeNmc({ amountRub: null }).state).toBe('absent');
+  });
+});
+
+describe('ProposalRowSchema manual check fields', () => {
+  const row = { id: 'r1', sku: 'A', name: 'Альфа', qty: 1, priceRub: 10, vatRate: 22 as const };
+  it('accepts a row without the fields (old backend)', () => {
+    expect(ProposalRowSchema.parse(row)).toEqual(row);
+  });
+  it('keeps manualCheck and manualCheckNote when present', () => {
+    const withFlags = { ...row, manualCheck: true, manualCheckNote: 'Гарантия 5 лет' };
+    expect(ProposalRowSchema.parse(withFlags)).toEqual(withFlags);
+    expect(ProposalRowSchema.parse({ ...row, manualCheck: false, manualCheckNote: null })).toMatchObject({ manualCheck: false, manualCheckNote: null });
   });
 });

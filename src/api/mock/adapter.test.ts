@@ -1,4 +1,5 @@
 import { TenderDetailSchema, type TenderDetail } from '@/model/tender';
+import type { Filters } from '@/domain/filters';
 import { DEFAULT_NOW } from '../clock';
 import type { TenderApi } from '../types';
 import { DELETED_KEY, STORAGE_KEY, upgradeLegacyRecord } from './store';
@@ -22,6 +23,14 @@ async function pick(api: TenderApi, pred: (t: TenderDetail) => boolean) {
 }
 
 describe('mock adapter', () => {
+  it('counts the same filtered fixtures independently of list paging', async () => {
+    const api = freshApi();
+    const filters: Filters = { status: ['new'] };
+    const page = await api.listTenders({ ...all, filters });
+    expect(await api.countTenders(filters, DEFAULT_NOW)).toBe(page.items.length);
+    expect(await api.countTenders({ text: 'нет такой заявки' }, DEFAULT_NOW)).toBe(0);
+  });
+
   it('lists fixtures with cursor paging', async () => {
     const api = freshApi();
     const full = await api.listTenders(all);

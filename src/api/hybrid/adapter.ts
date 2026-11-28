@@ -52,6 +52,7 @@ const ListResultSchema = z.object({
   sources: z.array(z.object({ source: SourceSchema, ok: z.boolean(), error: z.string().optional() })),
   nextPageToken: z.string().optional(),
 });
+const CountResultSchema = z.object({ total: z.number().int().nonnegative() });
 
 /** Normalizes a malformed server answer to the same boundary error as invalid JSON. */
 function parseRead<T>(schema: z.ZodType<T>, json: unknown): T {
@@ -84,7 +85,7 @@ async function viaServer<T>(
   }
 }
 
-type TenderFilters = Pick<ListQuery, 'filters' | 'sort'>;
+type TenderFilters = Pick<ListQuery, 'filters'> & Partial<Pick<ListQuery, 'sort'>>;
 
 function tenderFilterQuery(q: TenderFilters): Query {
   const f: Filters = q.filters;
@@ -191,8 +192,17 @@ async function verifyUncertainMutation(
   return retry();
 }
 
-function sameProposal(saved: TenderDetail['proposal']['saved'], draft: ProposalDraft): boolean {
-  return saved !== null && JSON.stringify(saved.rows) === JSON.stringify(draft.rows) && saved.payment === draft.payment &&
+/** The save body: the rows without the read-only manual-check hints (an old backend rejects unknown JSON fields). */
+function proposalBody(draft: ProposalDraft): ProposalDraft {
+  return {
+    ...draft,
+    rows: draft.rows.map(({ manualCheck: _check, manualCheckNote: _note, ...row }) => row),
+  };
+}
+
+/** Both sides are compared without the read-only hints: the draft as it was sent, the saved rows however the server returns them. */
+export function sameProposal(saved: TenderDetail['proposal']['saved'], draft: ProposalDraft): boolean {
+  return saved !== null && JSON.stringify(proposalBody(saved).rows) === JSON.stringify(proposalBody(draft).rows) && saved.payment === draft.payment &&
     saved.deliveryDate === draft.deliveryDate && saved.validUntil === draft.validUntil;
 }
 
@@ -203,6 +213,11 @@ function sameProposal(saved: TenderDetail['proposal']['saved'], draft: ProposalD
  * Filtering, sorting and paging of the list are the server's: its pages are never re-filtered here.
  */
 export const hybridApi: TenderApi = {
+  async countTenders(filters) {
+    const json = await call('GET', '/tenders/count', { query: tenderFilterQuery({ filters }) });
+    return parseRead(CountResultSchema, json).total;
+  },
+
   async listTenders(q) {
     const json = await call('GET', '/tenders', { query: listQuery(q) });
     const r = parseRead(ListResultSchema, json);
@@ -311,7 +326,7 @@ export const hybridApi: TenderApi = {
     viaServer<Proposal>(
       'saveProposal',
       async () => {
-        const proposal = ProposalSchema.parse(await call('PUT', `${path(id)}/proposal`, { body: draft, mutation: true }));
+        const proposal = ProposalSchema.parse(await call('PUT', `${path(id)}/proposal`, { body: proposalBody(draft), mutation: true }));
         // The server may also have moved the status and written the system entry: its work layer is the truth again.
         dropOverlay(id, ['proposal', 'status', 'comments']);
         return proposal;

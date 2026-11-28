@@ -36,6 +36,10 @@ function commit(next: TenderDetail): TenderDetail {
 }
 
 export const mockApi: TenderApi = {
+  async countTenders(filters, now = DEFAULT_NOW) {
+    return applyFilters(allDetails(now).map(toSummary), filters).length;
+  },
+
   async listTenders(q: ListQuery): Promise<ListResult> {
     const now = q.now ?? DEFAULT_NOW;
     const all = allDetails(now).map(toSummary);

@@ -2,7 +2,7 @@ import type { FeedEntry, TenderDetail } from '@/model/tender';
 import { DEFAULT_NOW, resetServerClock, serverNow } from '../clock';
 import { mockApi } from '../mock/adapter';
 import { getAspects } from '../mock/store';
-import { hybridApi, lastFallbacks } from './adapter';
+import { hybridApi, lastFallbacks, sameProposal } from './adapter';
 import { ApiError, MutationUncertainError, MutationUnconfirmedError } from './rest';
 
 type Handler = (url: URL, init: RequestInit) => Response | Promise<Response> | never;
@@ -299,6 +299,24 @@ describe('hybrid adapter', () => {
     expect((await hybridApi.setStatus('srv-1', 'submitted', {})).status).toBe('submitted');
   });
 
+  it('does not send manualCheck/manualCheckNote in the saveProposal body', async () => {
+    const rows = [{ id: 'r1', sku: 'A', name: 'Альфа', qty: 1, priceRub: 10, vatRate: 22 as const, manualCheck: true, manualCheckNote: 'проверить' }];
+    const draft = { ...server.proposal.system, rows, payment: 'prepay' as const, deliveryDate: '2026-12-20', validUntil: '2026-12-31' };
+    const base = handler;
+    handler = (url, init) => {
+      if (url.pathname === '/api/v1/tenders/srv-1/proposal' && init.method === 'PUT') {
+        return json(200, { system: draft, saved: { ...draft, savedAt: DEFAULT_NOW.toISOString() } });
+      }
+      return base(url, init);
+    };
+    await hybridApi.saveProposal('srv-1', draft, DEFAULT_NOW);
+    const put = calls.find((c) => c.method === 'PUT');
+    expect(put).toBeDefined();
+    const body = JSON.parse(String(put!.init.body));
+    expect(body.rows).toEqual([{ id: 'r1', sku: 'A', name: 'Альфа', qty: 1, priceRub: 10, vatRate: 22 }]);
+    expect(JSON.stringify(body)).not.toContain('manualCheck');
+  });
+
   it('edits a local status note and keeps its status change undeletable', async () => {
     const changed = await hybridApi.setStatus('srv-1', 'excluded', {});
     const [entry] = changed.comments;
@@ -349,6 +367,37 @@ describe('hybrid list', () => {
     const base = (await mockApi.getTender('tnd-12'))!;
     return ['a', 'b', 'c'].map((s) => ({ ...base, id: `srv-${s}`, comments: [] as TenderDetail['comments'], commentsCount: 0 }));
   };
+
+  it('counts the current filters without list paging or sorting parameters', async () => {
+    handler = () => json(200, { total: 137 });
+
+    await expect(hybridApi.countTenders({
+      text: ' kaspersky ',
+      status: ['new', 'excluded'],
+      source: ['tektorg'],
+      score: [5, 'none'],
+      vendor: ['kaspersky'],
+      deadlineFrom: '2026-12-01',
+      deadlineTo: '2026-12-31',
+      nmcMin: 1000,
+      nmcMax: 9000,
+      includeArchived: true,
+    })).resolves.toBe(137);
+
+    const u = calls[0].url;
+    expect(u.pathname).toBe('/api/v1/tenders/count');
+    expect(u.searchParams.getAll('status')).toEqual(['new', 'excluded']);
+    expect(u.searchParams.getAll('score')).toEqual(['5', 'none']);
+    expect(u.searchParams.get('q')).toBe('kaspersky');
+    expect(u.searchParams.get('includeArchived')).toBe('true');
+    expect([u.searchParams.get('sort'), u.searchParams.get('page'), u.searchParams.get('pageSize'), u.searchParams.get('pageToken')])
+      .toEqual([null, null, null, null]);
+  });
+
+  it('rejects an invalid count instead of inventing a total', async () => {
+    handler = () => json(200, { total: -1 });
+    await expect(hybridApi.countTenders({})).rejects.toMatchObject({ reason: 'invalid' });
+  });
 
   it('accepts B2B-Center tenders and source status from the live API', async () => {
     const base = (await mockApi.getTender('tnd-12'))!;
@@ -446,5 +495,21 @@ describe('hybrid list', () => {
   it('the catalogue and reset stay on the mock', async () => {
     expect((await hybridApi.listCatalog()).length).toBeGreaterThan(0);
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe('sameProposal', () => {
+  it('confirms a saved proposal whose rows came back without the read-only manual-check hints', () => {
+    const rows = [{ id: 'r1', sku: 'A', name: 'Альфа', qty: 1, priceRub: 10, vatRate: 22 as const }];
+    const draft = { rows: [{ ...rows[0], manualCheck: true, manualCheckNote: 'проверить' }], payment: 'prepay' as const, deliveryDate: null, validUntil: null };
+    const saved = { rows, payment: 'prepay' as const, deliveryDate: null, validUntil: null, savedAt: '2026-12-01T00:00:00Z' };
+    expect(sameProposal(saved, draft)).toBe(true);
+    expect(sameProposal(saved, { ...draft, rows: [{ ...draft.rows[0], qty: 2 }] })).toBe(false);
+  });
+
+  it('also confirms rows that the server returns with the hints', () => {
+    const row = { id: 'r1', sku: 'A', name: 'Альфа', qty: 1, priceRub: 10, vatRate: 22 as const, manualCheck: true, manualCheckNote: 'проверить' };
+    const draft = { rows: [row], payment: null, deliveryDate: null, validUntil: null };
+    expect(sameProposal({ ...draft, savedAt: '2026-12-01T00:00:00Z' }, draft)).toBe(true);
   });
 });
