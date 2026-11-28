@@ -1,7 +1,7 @@
 # Round 4 / 4b: critic review
 
 Scope: `git diff main...HEAD` on `feat/ui-v4` (12 commits, e66e0d9..5205276), excluding lock file, `docs/contract`, `public`.
-Method: read the code, compared it with Dealmate (`/Users/gaidar/myai/Dealmate/application-ui-compact`), and ran
+Method: read the code, compared it with Dealmate (`the Dealmate source repository`), and ran
 `jest src/domain/proposal.test.ts src/features/comments/feed.test.tsx --maxWorkers=1` (29/29 green). No builds, no servers, no browser.
 Pixel claims (1280/1440) come from arithmetic on `layout.ts` and the CSS, not from a measurement.
 

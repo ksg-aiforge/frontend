@@ -1,6 +1,6 @@
 # Ported from Dealmate
 
-Source repo: `~/myai/Dealmate/application-ui-compact` (`libs/shared-components`, `libs/utilities`). Files are copied verbatim
+Source repo: `the Dealmate source repository` (`libs/shared-components`, `libs/utilities`). Files are copied verbatim
 unless a deviation is listed below. Tests and stories were not ported.
 
 ## Deviations

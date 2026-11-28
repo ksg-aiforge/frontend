@@ -11,7 +11,7 @@ After the hackathon this product is moved into Dealmate. Everything visual and s
 therefore be Dealmate's own: components, CSS modules, tokens, icons, buttons, layout. We do not
 invent a design. Where Dealmate has a component, we copy it into this repository unchanged in
 behaviour (adjusting only imports) and commit it separately with the prefix `ported from Dealmate:`.
-Source: `/Users/gaidar/myai/Dealmate/application-ui-compact`, shared components in
+Source: `the Dealmate source repository`, shared components in
 `libs/shared-components/src/lib`, app in `apps/dealmate`. A working inventory is in
 `docs/superpowers/work-log/dealmate-inventory.md`.
 

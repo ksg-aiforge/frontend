@@ -1,5 +1,5 @@
 # Dealmate inventory (read-only research)
-Root: `D=/Users/gaidar/myai/Dealmate/application-ui-compact`; `SC=$D/libs/shared-components/src/lib`; app `$D/apps/dealmate`.
+Root: `D=the Dealmate source repository`; `SC=$D/libs/shared-components/src/lib`; app `$D/apps/dealmate`.
 Stack: Next 13.4.1 pages router, React 18.2, Mantine ^8.3.9, CSS modules via `postcss-preset-mantine` (nested CSS, `&:hover`, `[data-collapsed] &`), `clsx`, `@tabler/icons-react` ^2.32.0. Emotion deps exist in package.json but are NOT used by styling.
 
 ## IMPORTANT gaps vs. the brief (not in Dealmate)
