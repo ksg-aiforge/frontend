@@ -22,14 +22,13 @@ async function pick(api: TenderApi, pred: (t: TenderDetail) => boolean) {
 }
 
 describe('mock adapter', () => {
-  it('lists fixtures with paging and total', async () => {
+  it('lists fixtures with cursor paging', async () => {
     const api = freshApi();
     const full = await api.listTenders(all);
-    expect(full.total).toBe(full.items.length);
-    expect(full.total).toBeGreaterThan(0);
+    expect(full.items.length).toBeGreaterThan(0);
     const page = await api.listTenders({ ...all, page: 2, pageSize: 2 });
-    expect(page.items).toHaveLength(Math.min(2, Math.max(0, full.total - 2)));
-    expect(page.total).toBe(full.total);
+    expect(page.items).toHaveLength(Math.min(2, Math.max(0, full.items.length - 2)));
+    expect(page.nextPageToken).toBe('mock:3');
   });
 
   it('reports updatedAt at the effective clock and every source as ok', async () => {
@@ -157,10 +156,10 @@ describe('mock adapter', () => {
   it('falls back to fixtures on corrupt storage', async () => {
     window.localStorage.setItem(STORAGE_KEY, '{not json');
     const api = freshApi();
-    const { total } = await api.listTenders(all);
-    expect(total).toBeGreaterThan(0);
+    const { items } = await api.listTenders(all);
+    expect(items.length).toBeGreaterThan(0);
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ x: 1 }));
-    expect((await freshApi().listTenders(all)).total).toBe(total);
+    expect((await freshApi().listTenders(all)).items).toHaveLength(items.length);
   });
 
   it('survives a throwing localStorage', async () => {
@@ -374,7 +373,7 @@ describe('archive and statuses of the fixtures', () => {
     expect(hidden.items.every((t) => !t.archived)).toBe(true);
     const extra = shown.items.filter((t) => t.archived);
     expect(extra.length).toBeGreaterThan(0);
-    expect(shown.total).toBe(hidden.total + extra.length);
+    expect(shown.items).toHaveLength(hidden.items.length + extra.length);
     // 30 days after the deadline at the demo clock (tnd-02: 19.10, tnd-03: 17.11 is only 15 days old).
     expect(extra.map((t) => t.id)).toContain('tnd-02');
     expect(hidden.items.map((t) => t.id)).toContain('tnd-03');
@@ -399,13 +398,13 @@ describe('archive and statuses of the fixtures', () => {
 });
 
 describe('deleteTender', () => {
-  it('removes the tender from the list and the card, and counts one less', async () => {
+  it('removes the tender from the list and the card', async () => {
     const api = freshApi();
     const before = await api.listTenders(all);
     const victim = before.items[0];
     await api.deleteTender(victim.id);
     const after = await api.listTenders(all);
-    expect(after.total).toBe(before.total - 1);
+    expect(after.items).toHaveLength(before.items.length - 1);
     expect(after.items.map((t) => t.id)).not.toContain(victim.id);
     expect(await api.getTender(victim.id)).toBeNull();
   });

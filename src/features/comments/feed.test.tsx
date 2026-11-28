@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { api } from '@/api';
 import { renderThemed } from '@/test/renderThemed';
 import { CommentThread } from './CommentThread';
-import { MutationUnconfirmedError } from '@/api/hybrid/rest';
+import { MutationUncertainError, MutationUnconfirmedError } from '@/api/hybrid/rest';
 
 const mockNotify = jest.fn();
 jest.mock('@/ui/notification', () => ({ useNotifications: () => ({ showNotification: mockNotify }) }));
@@ -132,6 +132,26 @@ describe('comment feed', () => {
     await waitFor(() => expect(mockNotify).toHaveBeenCalledWith(expect.objectContaining({ type: 'error' })));
     expect(screen.getByTestId('feed-entry')).toBeInTheDocument();
     spy.mockRestore();
+  });
+
+  it('keeps the draft and refreshes the feed when a comment response is lost', async () => {
+    const read = jest.spyOn(api, 'listComments');
+    const send = jest.spyOn(api, 'addComment').mockRejectedValue(new MutationUncertainError('network'));
+    renderThemed(<CommentThread tenderId={ID} />);
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+    const box = screen.getByRole('textbox', { name: 'Написать комментарий' });
+    await userEvent.type(box, 'важный текст');
+    await userEvent.click(screen.getByRole('button', { name: 'Отправить' }));
+
+    await waitFor(() => expect(mockNotify).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'error',
+      message: 'Отправка не подтверждена. Проверьте ленту перед повторной отправкой.',
+    })));
+    expect(box).toHaveValue('важный текст');
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenCalledTimes(1);
+    read.mockRestore();
+    send.mockRestore();
   });
 
   it('keeps an unsent comment and offers a read-only verification retry', async () => {

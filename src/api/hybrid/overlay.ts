@@ -9,6 +9,10 @@ import { dropStored, getAspects, getStored, isDeleted, saveDetail, setAspects, w
 
 export { isDeleted };
 
+export function localComments(id: string) {
+  return getAspects(id).includes('comments') ? getStored(id)?.comments ?? [] : [];
+}
+
 /** The server detail with the local overrides applied; derived fields (commentsCount, offerRub) follow the merged state. */
 export function overlayDetail(server: TenderDetail): TenderDetail {
   const aspects = getAspects(server.id);
@@ -16,13 +20,16 @@ export function overlayDetail(server: TenderDetail): TenderDetail {
   if (!aspects.length || !stored) return server;
   const next: TenderDetail = { ...server };
   if (aspects.includes('status')) next.status = stored.status;
-  if (aspects.includes('comments')) next.comments = stored.comments;
+  if (aspects.includes('comments')) {
+    next.comments = stored.comments;
+    next.commentsCount += stored.comments.length;
+  }
   if (aspects.includes('proposal')) next.proposal = { system: server.proposal.system, saved: stored.proposal.saved };
   if (aspects.includes('decision')) {
     next.decision = stored.decision;
     next.decisionHistory = stored.decisionHistory;
   }
-  return withDerived(next);
+  return { ...withDerived(next), commentsCount: next.commentsCount };
 }
 
 /** The same for a list row (status, comment count, offer). */
@@ -32,7 +39,7 @@ export function overlaySummary(row: TenderSummary): TenderSummary {
   if (!aspects.length || !stored) return row;
   const next = { ...row };
   if (aspects.includes('status')) next.status = stored.status;
-  if (aspects.includes('comments')) next.commentsCount = stored.comments.length;
+  if (aspects.includes('comments')) next.commentsCount += stored.comments.length;
   if (aspects.includes('proposal')) next.offerRub = stored.offerRub;
   if (aspects.includes('decision')) next.decision = stored.decision;
   return next;
@@ -42,7 +49,10 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /** Persists a mutation that ran on the mock: the next detail becomes the stored record and what it changed becomes local. */
 export function saveLocal(base: TenderDetail, next: TenderDetail): TenderDetail {
-  const d = withDerived(next);
+  const d = {
+    ...withDerived(next),
+    commentsCount: base.commentsCount + next.comments.length - base.comments.length,
+  };
   const changed: OverlayAspect[] = [];
   if (base.status !== d.status) changed.push('status');
   if (!same(base.comments, d.comments)) changed.push('comments');

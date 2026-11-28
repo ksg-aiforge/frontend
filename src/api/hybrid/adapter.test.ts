@@ -1,9 +1,9 @@
-import type { TenderDetail } from '@/model/tender';
+import type { FeedEntry, TenderDetail } from '@/model/tender';
 import { DEFAULT_NOW, resetServerClock, serverNow } from '../clock';
 import { mockApi } from '../mock/adapter';
 import { getAspects } from '../mock/store';
 import { hybridApi, lastFallbacks } from './adapter';
-import { ApiError, MutationUnconfirmedError } from './rest';
+import { ApiError, MutationUncertainError, MutationUnconfirmedError } from './rest';
 
 type Handler = (url: URL, init: RequestInit) => Response | Promise<Response> | never;
 const json = (status: number, body?: unknown) => ({ status, ok: status >= 200 && status < 300, json: async () => body }) as unknown as Response;
@@ -30,7 +30,8 @@ beforeEach(async () => {
   markerCalls.length = 0;
   const base = (await mockApi.getTender('tnd-12'))!;
   server = { ...base, id: 'srv-1', comments: [], commentsCount: 0 };
-  handler = (url) => {
+  handler = (url, init) => {
+    if (url.pathname === '/api/v1/tenders/srv-1/comments' && init.method === 'GET') return json(200, { items: [] });
     if (url.pathname === '/api/v1/tenders/srv-1') return json(200, server);
     return json(501, { code: 'not_implemented', message: 'later' });
   };
@@ -90,6 +91,23 @@ describe('hybrid adapter: server clock (F-7)', () => {
 });
 
 describe('hybrid adapter', () => {
+  it('reads comments without requesting the tender detail', async () => {
+    const entry = {
+      id: 'comment-1', kind: 'comment', authorName: 'Менеджер', createdAt: '2026-12-02T06:00:00Z', text: 'Проверить лицензию',
+    };
+    handler = (url) => url.pathname === '/api/v1/tenders/srv-1/comments'
+      ? json(200, { items: [entry] })
+      : json(404, {});
+    await expect(hybridApi.listComments('srv-1')).resolves.toEqual([entry]);
+    expect(calls.map((c) => c.url.pathname)).toEqual(['/api/v1/tenders/srv-1/comments']);
+  });
+
+  it('does not save a comment locally when the live endpoint is unavailable', async () => {
+    await expect(hybridApi.addComment('srv-1', 'Проверить лицензию', 'Менеджер'))
+      .rejects.toMatchObject({ reason: 'not_implemented' });
+    expect(getAspects('srv-1')).toEqual([]);
+  });
+
   it('reads from the server and sends the author in X-User-Name (URL-encoded)', async () => {
     const d = await hybridApi.getTender('srv-1');
     expect(d?.id).toBe('srv-1');
@@ -124,12 +142,12 @@ describe('hybrid adapter', () => {
     expect(await hybridApi.listComments('srv-1')).toHaveLength(1);
   });
 
-  it('a network error on a mutation verifies the server without a local overlay', async () => {
+  it('reports a lost comment response without a local overlay', async () => {
     handler = (url, init) => {
       if (init.method === 'POST') throw new TypeError('Failed to fetch');
       return json(200, server);
     };
-    await expect(hybridApi.addComment('srv-1', 'привет', 'Менеджер')).rejects.toThrow('Не удалось подтвердить');
+    await expect(hybridApi.addComment('srv-1', 'привет', 'Менеджер')).rejects.toMatchObject({ reason: 'network' });
     expect(lastFallbacks().at(-1)?.method).not.toBe('addComment');
     expect(getAspects('srv-1')).toEqual([]);
   });
@@ -184,53 +202,28 @@ describe('hybrid adapter', () => {
     expect(calls.map((c) => c.method)).toEqual(['GET', 'POST', 'GET']);
   });
 
-  it('lost response after commit confirms a newly created comment without replaying POST', async () => {
-    let postCount = 0;
-    handler = (_url, init) => {
+  it('does not confirm a lost POST based on an identical comment from another browser', async () => {
+    const items: FeedEntry[] = [];
+    handler = (url, init) => {
       if (init.method === 'POST') {
-        postCount += 1;
-        server = {
-          ...server,
-          comments: [{ id: 'new-comment', kind: 'comment', authorName: 'Менеджер', createdAt: '2026-12-02T06:00:00Z', text: 'одинаковый' }],
-          commentsCount: 1,
-        };
+        items.push({ id: 'other-browser', kind: 'comment', authorName: 'Менеджер', createdAt: '2026-12-02T06:00:00Z', text: 'одинаковый' });
+        server = { ...server, commentsCount: 1 };
         throw new TypeError('connection lost');
       }
-      return json(200, server);
+      return url.pathname.endsWith('/comments') ? json(200, { items }) : json(200, server);
     };
-    await expect(hybridApi.addComment('srv-1', 'одинаковый', 'Менеджер')).resolves.toMatchObject({ commentsCount: 1 });
-    expect(postCount).toBe(1);
+
+    await expect(hybridApi.addComment('srv-1', 'одинаковый', 'Менеджер')).rejects.toBeInstanceOf(MutationUncertainError);
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);
     expect(getAspects('srv-1')).toEqual([]);
   });
 
-  it('an old same-named comment cannot confirm a new command; retry performs reads only', async () => {
-    server = {
-      ...server,
-      comments: [{ id: 'old-comment', kind: 'comment', authorName: 'Менеджер', createdAt: '2026-12-01T06:00:00Z', text: 'одинаковый' }],
-      commentsCount: 1,
-    };
-    let postCount = 0;
-    handler = (_url, init) => {
-      if (init.method === 'POST') {
-        postCount += 1;
-        throw new TypeError('connection lost');
-      }
-      return json(200, server);
-    };
-    let error: MutationUnconfirmedError | undefined;
-    try {
-      await hybridApi.addComment('srv-1', 'одинаковый', 'Менеджер');
-    } catch (caught) {
-      error = caught as MutationUnconfirmedError;
-    }
-    expect(error).toBeInstanceOf(MutationUnconfirmedError);
-    server = {
-      ...server,
-      comments: [...server.comments, { id: 'new-comment', kind: 'comment', authorName: 'Менеджер', createdAt: '2026-12-02T06:00:00Z', text: 'одинаковый' }],
-      commentsCount: 2,
-    };
-    await expect(error!.retry()).resolves.toMatchObject({ commentsCount: 2 });
-    expect(postCount).toBe(1);
+  it('treats an invalid success response as an uncertain comment write', async () => {
+    handler = () => json(200, { unexpected: true });
+    await expect(hybridApi.addComment('srv-1', 'комментарий', 'Менеджер'))
+      .rejects.toMatchObject({ reason: 'invalid' });
+    expect(calls.map((c) => `${c.method} ${c.url.pathname}`)).toEqual(['POST /api/v1/tenders/srv-1/comments']);
+    expect(getAspects('srv-1')).toEqual([]);
   });
 
   it('a pre-existing target status cannot confirm a new command after its response is lost', async () => {
@@ -243,14 +236,14 @@ describe('hybrid adapter', () => {
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);
   });
 
-  it('a timeout (3 s) on a mutation verifies by direct server read', async () => {
+  it('reports an uncertain comment write when the POST times out', async () => {
     jest.useFakeTimers();
     handler = (url, init) => {
       if (init.method !== 'POST') return json(200, server);
       return new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))) as never;
     };
     const p = hybridApi.addComment('srv-1', 'медленно', 'Менеджер');
-    const rejected = expect(p).rejects.toThrow('Не удалось подтвердить');
+    const rejected = expect(p).rejects.toMatchObject({ reason: 'timeout' });
     await jest.advanceTimersByTimeAsync(3100);
     await rejected;
     expect(lastFallbacks().at(-1)?.method).not.toBe('addComment');
@@ -276,14 +269,22 @@ describe('hybrid adapter', () => {
     expect(status(await hybridApi.getTender('srv-1'))).toBe('declined');
   });
 
-  it('a comment written on the server drops only the feed overlay; the status override stays', async () => {
-    await hybridApi.setStatus('srv-1', 'excluded', {});
-    const withComment: TenderDetail = { ...server, comments: [{ id: 's2', kind: 'comment', authorName: 'Менеджер', createdAt: '2026-12-02T06:00:00Z', text: 'x' }], commentsCount: 1 };
-    handler = (url, init) => (init.method === 'POST' ? json(200, withComment) : json(200, server));
-    const d = await hybridApi.addComment('srv-1', 'x', 'Менеджер');
-    expect(d.comments.map((c) => c.id)).toEqual(['s2']);
-    expect(d.status).toBe('excluded');
-    expect(getAspects('srv-1')).toEqual(['status']);
+  it('keeps local status changes alongside comments saved on the server', async () => {
+    const status = await hybridApi.setStatus('srv-1', 'excluded', {});
+    const statusId = status.comments[0].id;
+    const items: FeedEntry[] = [];
+    handler = (url, init) => {
+      if (init.method === 'POST' && url.pathname.endsWith('/comments')) {
+        items.push({ id: 's2', kind: 'comment', authorName: 'Менеджер', createdAt: '2026-12-03T06:00:00Z', text: 'x' });
+        server = { ...server, commentsCount: 1 };
+        return json(200, server);
+      }
+      return url.pathname.endsWith('/comments') ? json(200, { items }) : json(200, server);
+    };
+    await expect(hybridApi.addComment('srv-1', 'x', 'Менеджер')).resolves.toMatchObject({ status: 'excluded', commentsCount: 2 });
+    await expect(hybridApi.getTender('srv-1')).resolves.toMatchObject({ status: 'excluded', commentsCount: 2 });
+    expect((await hybridApi.listComments('srv-1')).map((entry) => entry.id)).toEqual([statusId, 's2']);
+    expect(getAspects('srv-1').sort()).toEqual(['comments', 'status']);
   });
 
   it('saveProposal and the feed rules work on a server tender through the overlay', async () => {
@@ -298,14 +299,13 @@ describe('hybrid adapter', () => {
     expect((await hybridApi.setStatus('srv-1', 'submitted', {})).status).toBe('submitted');
   });
 
-  it('edit and delete of local entries; a status change cannot be deleted', async () => {
-    await hybridApi.addComment('srv-1', 'один', 'Менеджер');
-    const s = (await hybridApi.setStatus('srv-1', 'excluded', {})).comments;
-    const [c, st] = s;
-    expect((await hybridApi.updateComment('srv-1', c.id, 'правка')).comments[0]).toMatchObject({ text: 'правка' });
-    await expect(hybridApi.deleteComment('srv-1', st.id)).rejects.toThrow();
-    const d = await hybridApi.deleteComment('srv-1', c.id);
-    expect(d.commentsCount).toBe(1);
+  it('edits a local status note and keeps its status change undeletable', async () => {
+    const changed = await hybridApi.setStatus('srv-1', 'excluded', {});
+    const [entry] = changed.comments;
+    const edited = await hybridApi.updateComment('srv-1', entry.id, 'правка');
+    expect(edited.comments[0]).toMatchObject({ text: 'правка' });
+    await expect(hybridApi.deleteComment('srv-1', entry.id)).rejects.toThrow();
+    expect((await hybridApi.getTender('srv-1'))?.commentsCount).toBe(1);
   });
 
   it('getTender: 404 is null; a malformed live answer is an error; a deleted tender stays null', async () => {
@@ -358,7 +358,6 @@ describe('hybrid list', () => {
         id: 'b2b-1',
         listings: [{ source: 'b2bcenter', number: 'B2B-1', url: 'https://example.test/b2bcenter/B2B-1' }],
       }],
-      total: 1,
       updatedAt: '2026-12-02T06:00:00Z',
       sources: [{ source: 'b2bcenter', ok: true }],
     });
@@ -367,6 +366,7 @@ describe('hybrid list', () => {
 
     expect(result.items[0].listings[0].source).toBe('b2bcenter');
     expect(result.sources).toEqual([{ source: 'b2bcenter', ok: true }]);
+    expect(result).not.toHaveProperty('total');
   });
 
   it('passes the query through (repeated values, sort key:dir) and returns the server page as is', async () => {
@@ -397,22 +397,24 @@ describe('hybrid list', () => {
     expect(res.nextPageToken).toBe('next-cursor');
   });
 
-  it('merges the overlay over the server rows: status, count and offer are local, deleted rows are gone', async () => {
+  it('adds the local status entry to the server count when the list has no total', async () => {
     const r = await rows();
+    r[1].commentsCount = 1;
     handler = (url, init) => {
-      if (url.pathname === '/api/v1/tenders' && init.method === 'GET') return list(...r);
+      if (url.pathname === '/api/v1/tenders' && init.method === 'GET') {
+        return json(200, { items: r.map(toSummary), updatedAt: '2026-12-02T06:00:00Z', sources: [] });
+      }
       const m = /tenders\/(srv-[abc])$/.exec(url.pathname);
       return m && init.method === 'GET' ? json(200, r.find((x) => x.id === m[1])) : json(501, {});
     };
     await hybridApi.setStatus('srv-b', 'excluded', {});
-    await hybridApi.addComment('srv-b', 'x', 'Менеджер');
     await hybridApi.deleteTender('srv-c');
     const res = await hybridApi.listTenders({ filters: {}, sort: null, page: 1, pageSize: 50 });
     expect(res.items.map((t) => [t.id, t.status, t.commentsCount])).toEqual([
       ['srv-a', 'new', 0],
       ['srv-b', 'excluded', 2],
     ]);
-    expect(res.total).toBe(2);
+    expect(res.total).toBeUndefined();
   });
 
   it.each([

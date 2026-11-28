@@ -82,11 +82,6 @@
 .stateBox {
   composes: state from '../../ui/text/roles.module.css';
 }
-.pagination {
-  display: flex;
-  justify-content: center;
-  padding: 12px 22px;
-}
 .alert {
   /* The warning strip of a failed source: the warn tag colours of Dealmate (the Mantine red Alert is not part of the product). */
   margin: 8px 22px 0;

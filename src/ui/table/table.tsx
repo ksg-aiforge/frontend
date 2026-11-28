@@ -91,6 +91,10 @@ export interface TableProps<T> {
   minWidth?: number;
   /** Full-width dashed «add a row» bar (Dealmate's `Button kind="dashed"`) under the last row, above the totals. */
   addRow?: { label: string; onClick: () => void; disabled?: boolean };
+  /** Loads the next page when the existing scroll viewport reaches its bottom while moving down. */
+  fetchMore?: () => void;
+  initialScrollTop?: number;
+  onScrollPositionChange?: (position: { x: number; y: number }) => void;
 }
 
 /** Index the dragged row ends up at when dropped before/after `target`. */
@@ -181,6 +185,9 @@ export function Table<T>({
   onSort,
   minWidth,
   addRow,
+  fetchMore,
+  initialScrollTop = 0,
+  onScrollPositionChange,
 }: TableProps<T>) {
   const table = useReactTable({ columns, data, getRowId, getCoreRowModel: getCoreRowModel() });
   const rows = table.getRowModel().rows;
@@ -189,6 +196,7 @@ export function Table<T>({
 
   // The room beyond `minWidth` goes to the columns that `grow`, so a wide window does not leave them truncated.
   const rootRef = useRef<HTMLDivElement>(null);
+  const previousScroll = useRef({ x: 0, y: 0 });
   const [containerWidth, setContainerWidth] = useState(0);
   useEffect(() => {
     const el = rootRef.current;
@@ -198,6 +206,29 @@ export function Table<T>({
     return () => observer.disconnect();
   }, [minWidth]);
   const extra = minWidth ? containerWidth - minWidth : 0;
+  const handleScroll = useCallback((position: { x: number; y: number }) => {
+    onScrollPositionChange?.(position);
+    const previous = previousScroll.current;
+    previousScroll.current = position;
+    if (position.x !== previous.x || position.y <= previous.y) return;
+    const viewport = rootRef.current?.querySelector('.mantine-ScrollArea-viewport');
+    if (!viewport) return;
+    if (viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 2) fetchMore?.();
+  }, [fetchMore, onScrollPositionChange]);
+  const scrollRestored = useRef(false);
+  useEffect(() => {
+    if (scrollRestored.current || (loading && data.length === 0)) return;
+    const viewport = rootRef.current?.querySelector<HTMLElement>('.mantine-ScrollArea-viewport');
+    if (!viewport) return;
+    viewport.scrollTop = initialScrollTop;
+    previousScroll.current = { x: viewport.scrollLeft, y: initialScrollTop };
+    scrollRestored.current = true;
+  }, [data.length, initialScrollTop, loading]);
+  useEffect(() => {
+    if (!fetchMore) return;
+    const viewport = rootRef.current?.querySelector('.mantine-ScrollArea-viewport');
+    if (viewport && viewport.clientHeight > 0 && viewport.scrollHeight <= viewport.clientHeight) fetchMore();
+  }, [data.length, fetchMore]);
 
   // In-place editing: one cell at a time. The ref keeps commit/cancel from running twice (Enter, then the blur).
   const [editing, setEditingState] = useState<{ rowId: string; colId: string; text: string; typed?: boolean } | null>(null);
@@ -216,7 +247,7 @@ export function Table<T>({
 
   const content = (
     <div ref={rootRef} className={classes.ScrollContainer}>
-      <ScrollArea h="100%">
+      <ScrollArea h="100%" onScrollPositionChange={handleScroll}>
         <MantineTable
           layout="fixed"
           withRowBorders={false}

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, isMockApi } from '@/api';
+import { MutationUncertainError } from '@/api/hybrid/rest';
 import type { DecisionValue, TenderStatus } from '@/model/tender';
 import { useNow } from './useNow';
 
@@ -48,6 +49,9 @@ export function useAddComment() {
     mutationFn: (v: { id: string; text: string; author: string }) =>
       api.addComment(v.id, v.text, v.author, now),
     onSuccess: (_d, v) => invalidate(v.id),
+    onError: (error, v) => {
+      if (error instanceof MutationUncertainError) return invalidate(v.id);
+    },
   });
 }
 

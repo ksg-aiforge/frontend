@@ -81,6 +81,8 @@ export type ColumnContext = {
   /** `from` is the status shown in the row when the new one was chosen. */
   onStatusChange: (id: string, status: TenderStatus, from: TenderStatus) => void;
   onToggleComments: (id: string) => void;
+  /** Saves the current list position before navigation to a card. */
+  onBeforeOpenTender: () => void;
   /** Asks the page to delete the tender (it confirms first). */
   onDelete: (tender: TenderSummary) => void;
 };
@@ -95,6 +97,7 @@ export const ListColumnContext = createContext<ColumnContext>({
   commentsOpenId: null,
   onStatusChange: () => undefined,
   onToggleComments: () => undefined,
+  onBeforeOpenTender: () => undefined,
   onDelete: () => undefined,
 });
 
@@ -150,16 +153,29 @@ function ActionsConnected({ t }: { t: TenderSummary }) {
   return <RowActions deleteLabel={ru.list.delete.action(t.listings[0].number)} onDelete={() => onDelete(t)} />;
 }
 
-const CELLS: Record<Exclude<ListColumnId, 'actions'>, (t: TenderSummary) => React.ReactNode> = {
-  score: (t) => <ScoreTag score={t.score} conditions={t.scoreConditions} explanation={t.scoreExplanation} />,
-  title: (t) => (
+function TitleConnected({ t }: { t: TenderSummary }) {
+  const { onBeforeOpenTender } = useContext(ListColumnContext);
+  return (
     <div className={classes.titleCell}>
       <TruncatedText className={classes.number}>{t.listings[0].number}</TruncatedText>
-      <TruncatedText as={Link} href={`/tenders/${t.id}`} className={classes.titleLink} onClick={(e: React.MouseEvent) => e.stopPropagation()}>
+      <TruncatedText
+        as={Link}
+        href={`/tenders/${t.id}`}
+        className={classes.titleLink}
+        onClick={(event: React.MouseEvent) => {
+          event.stopPropagation();
+          onBeforeOpenTender();
+        }}
+      >
         {t.title}
       </TruncatedText>
     </div>
-  ),
+  );
+}
+
+const CELLS: Record<Exclude<ListColumnId, 'actions'>, (t: TenderSummary) => React.ReactNode> = {
+  score: (t) => <ScoreTag score={t.score} conditions={t.scoreConditions} explanation={t.scoreExplanation} />,
+  title: (t) => <TitleConnected t={t} />,
   vendors: (t) => <VendorsCell vendors={t.vendors} />,
   customer: (t) => <TruncatedText>{t.customer.name}</TruncatedText>,
   source: (t) => <TruncatedText label={SOURCE_LABEL[t.listings[0].source]}>{SOURCE_SHORT[t.listings[0].source]}</TruncatedText>,

@@ -46,7 +46,7 @@ async function main() {
   const sample = list.items.slice(0, 8);
   const offered = list.items.find((t) => t.id === withRows.id)!;
   if (!sample.includes(offered)) sample[sample.length - 1] = offered;
-  writeFileSync(join(fixturesDir, 'list-response.json'), json({ ...list, items: sample, total: list.total }));
+  writeFileSync(join(fixturesDir, 'list-response.json'), json({ ...list, items: sample }));
 
   const raws = FIXTURES.items as unknown as { id: string; _synthetic?: string[] }[];
   const loaded = await Promise.all(list.items.map((t) => mockApi.getTender(t.id, DEFAULT_NOW)));
@@ -103,7 +103,7 @@ async function main() {
     next = next.replace(re, `$1\n${body}\n$2`);
   }
   writeFileSync(docPath, next);
-  console.log(`contract: ${all.length} fields, ${list.total} tenders, ${chosen.length} detail fixtures`);
+  console.log(`contract: ${all.length} fields, ${list.items.length} tenders, ${chosen.length} detail fixtures`);
 }
 
 main().catch((e) => {

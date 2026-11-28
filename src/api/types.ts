@@ -29,7 +29,8 @@ export type SourceStatus = { source: Source; ok: boolean; error?: string };
 
 export type ListResult = {
   items: TenderSummary[];
-  total: number;
+  /** Deprecated compatibility field from older servers; live UI does not use it. */
+  total?: number;
   /** When the data was last refreshed (ISO 8601, any offset). */
   updatedAt: string;
   sources: SourceStatus[];

@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
@@ -8,6 +8,12 @@ import { UI_MODALS } from '@/ui/modals';
 import { api, DEFAULT_NOW } from '@/api';
 import { ThemeProvider } from '@/ui/theme-provider';
 import { TendersPage } from '@/pages/tenders';
+
+let mockIsMockApi = true;
+jest.mock('@/api', () => ({
+  ...jest.requireActual('@/api'),
+  get isMockApi() { return mockIsMockApi; },
+}));
 
 const writeFile = jest.fn().mockResolvedValue(undefined);
 const writeExcelFile = jest.fn((_data: unknown, _opts: unknown) => ({ toFile: writeFile }));
@@ -30,8 +36,10 @@ jest.mock('next/router', () => ({ useRouter: () => mockRouter }));
 jest.setTimeout(30000);
 const base = { sort: null, page: 1, pageSize: 1000, now: DEFAULT_NOW };
 
-function renderPage(ui: ReactElement = <TendersPage />) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderPage(
+  ui: ReactElement = <TendersPage />,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   return {
     client,
     ...render(
@@ -55,10 +63,18 @@ beforeEach(async () => {
   await api.resetDemo();
 });
 
-const rowsOf = () => screen.queryAllByRole('row').slice(1);
+const rowsOf = () => screen.queryAllByRole('row').slice(1).filter((row) => row.querySelectorAll('td').length > 1);
 const cellsOf = (row: HTMLElement) => within(row).getAllByRole('cell');
 const numberOf = (row: HTMLElement) => cellsOf(row)[1].querySelector('span')!.textContent;
 const waitRows = () => waitFor(() => expect(rowsOf().length).toBeGreaterThan(0));
+const scrollTableTo = (scrollTop: number) => {
+  const viewport = screen.getByRole('table').closest('.mantine-ScrollArea-viewport') as HTMLElement;
+  Object.defineProperties(viewport, {
+    scrollHeight: { configurable: true, value: 500 },
+    clientHeight: { configurable: true, value: 100 },
+  });
+  fireEvent.scroll(viewport, { target: { scrollLeft: 0, scrollTop } });
+};
 /** The trigger button of a filter, found by its label. */
 const filterButton = (label: string) =>
   within(screen.getByText(label, { selector: 'span' }).parentElement!).getByRole('button');
@@ -75,12 +91,11 @@ async function listed(filters: object, sort: { key: 'nmc'; dir: 'asc' | 'desc' }
 }
 
 describe('list header', () => {
-  it('has the title with a count, the update time on the header level, and the two buttons', async () => {
+  it('has the title without a count, the update time on the header level, and the two buttons', async () => {
     renderPage();
-    const expected = await listed({});
     const h1 = await screen.findByRole('heading', { level: 1 });
-    await waitFor(() => expect(h1).toHaveTextContent(String(expected.total)));
-    expect(h1).toHaveTextContent(/Заяв/);
+    expect(h1).toHaveTextContent(/^Заявки$/);
+    expect(h1).not.toHaveTextContent(/\d/);
     expect(await screen.findByText('Обновлено 02.12.2026, 09:00 МСК')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Экспорт данных' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Добавить заявку' })).toBeInTheDocument();
@@ -144,7 +159,7 @@ describe('list table', () => {
     await waitRows();
     const everything = await listed({});
     const scored = everything.items.filter((t) => t.score !== null);
-    await waitFor(() => expect(rowsOf()).toHaveLength(everything.total));
+    await waitFor(() => expect(rowsOf()).toHaveLength(everything.items.length));
     for (const tag of screen.getAllByTestId('score-tag')) expect(tag.textContent).toMatch(/^[0-5]$/);
     expect(screen.getAllByTestId('score-tag')).toHaveLength(scored.length);
     expect(screen.getAllByTestId('score-none').length).toBeGreaterThan(0);
@@ -155,7 +170,7 @@ describe('list table', () => {
   it('opens the default list: everything not archived, in queue order, with no admission filter', async () => {
     renderPage();
     const expected = await listed({});
-    expect(expected.total).toBeGreaterThan(0);
+    expect(expected.items.length).toBeGreaterThan(0);
     await waitFor(() => expect(rowsOf()).toHaveLength(expected.items.length));
     expect(numberOf(rowsOf()[0])).toBe(expected.items[0].listings[0].number);
     expect(screen.queryByText('Допуск')).not.toBeInTheDocument();
@@ -204,7 +219,7 @@ describe('list table', () => {
     mockRouter.query = { sort: 'score:asc' };
     renderPage();
     await waitRows();
-    const total = (await listed({})).total;
+    const total = (await listed({})).items.length;
     await waitFor(() => expect(rowsOf()).toHaveLength(total));
     const lastAsc = cellsOf(rowsOf()[total - 1])[0];
     expect(within(lastAsc).getByTestId('score-none')).toBeInTheDocument();
@@ -260,7 +275,7 @@ describe('list filters and the URL', () => {
     for (const label of ['Площадка', 'Статус', 'Балл', 'Вендор']) {
       expect(within(filterButton(label).parentElement!).getByText('Все')).toBeInTheDocument();
     }
-    await waitFor(async () => expect(rowsOf()).toHaveLength((await listed({})).total));
+    await waitFor(async () => expect(rowsOf()).toHaveLength((await listed({})).items.length));
   });
 
   it('clearing a filter back to «Все» removes it from the list and from the URL', async () => {
@@ -271,7 +286,7 @@ describe('list filters and the URL', () => {
     await waitFor(() => expect(replace).toHaveBeenLastCalledWith({ pathname: '/tenders', query: { status: 'new' } }, undefined, { shallow: true }));
     await userEvent.click(filterButton('Статус').querySelector('svg')!);
     const all = await listed({});
-    await waitFor(() => expect(rowsOf()).toHaveLength(all.total));
+    await waitFor(() => expect(rowsOf()).toHaveLength(all.items.length));
     // The mocked router keeps its empty query, so «no params» shows as no further replace call.
     expect(within(filterButton('Статус').parentElement!).getByText('Все')).toBeInTheDocument();
     expect(replace).toHaveBeenCalledTimes(1);
@@ -291,7 +306,7 @@ describe('list filters and the URL', () => {
     await userEvent.click(filterButton(label));
     await userEvent.click(await filterOption(option));
     const expected = await listed(filters);
-    await waitFor(() => expect(rowsOf()).toHaveLength(expected.total));
+    await waitFor(() => expect(rowsOf()).toHaveLength(expected.items.length));
     const [k, v] = qs.split('=');
     await waitFor(() =>
       expect(replace).toHaveBeenLastCalledWith({ pathname: '/tenders', query: { [k]: v } }, undefined, { shallow: true }),
@@ -312,7 +327,7 @@ describe('list filters and the URL', () => {
     await waitRows();
     await userEvent.type(screen.getByLabelText('НМЦ от'), '1000000');
     const expected = await listed({ nmcMin: 1000000 });
-    await waitFor(() => expect(rowsOf()).toHaveLength(expected.total));
+    await waitFor(() => expect(rowsOf()).toHaveLength(expected.items.length));
     await waitFor(() =>
       expect(replace).toHaveBeenLastCalledWith({ pathname: '/tenders', query: { min: '1000000' } }, undefined, { shallow: true }),
     );
@@ -328,12 +343,12 @@ describe('list filters and the URL', () => {
     expect(await screen.findByText('Ничего не найдено')).toBeInTheDocument();
     await userEvent.click(screen.getByText('Сбросить фильтры'));
     const expected = await listed({});
-    await waitFor(() => expect(rowsOf()).toHaveLength(expected.total));
+    await waitFor(() => expect(rowsOf()).toHaveLength(expected.items.length));
     expect(screen.queryByText('Сбросить фильтры')).not.toBeInTheDocument();
   });
 
-  it('restores filters, sort and page from the URL query and drops the retired tab=, admission= and quick=', async () => {
-    mockRouter.query = { tab: 'review', admission: 'excluded', quick: 'burning', sort: 'title:asc' };
+  it('restores filters and sort, and drops retired tab=, admission=, quick= and page=', async () => {
+    mockRouter.query = { tab: 'review', admission: 'excluded', quick: 'burning', page: '9', sort: 'title:asc' };
     renderPage();
     const expected = await api.listTenders({ ...base, filters: {}, sort: { key: 'title', dir: 'asc' } });
     await waitFor(() => expect(rowsOf()).toHaveLength(expected.items.length));
@@ -365,104 +380,127 @@ describe('list filters and the URL', () => {
   });
 });
 
-describe('paging', () => {
-  it('goes to the last page when the current one is past the end', async () => {
-    mockRouter.query = { page: '9' };
-    renderPage();
-    await waitFor(() => {
-      expect(screen.queryByText('Ничего не найдено')).not.toBeInTheDocument();
-      expect(screen.queryAllByTestId('score-tag').length).toBeGreaterThan(0);
-    });
-  });
-
-  it('uses the current page cursor for the next page and keeps export numeric', async () => {
+describe('infinite list', () => {
+  it('loads one next page at the scroll bottom and removes duplicate rows', async () => {
     const real = await listed({});
     const items = Array.from({ length: 60 }, (_, i) => ({ ...real.items[i % real.items.length], id: `cursor-${i}` }));
-    const spy = jest.spyOn(api, 'listTenders').mockImplementation(async (request) => ({
-      ...real,
-      items: request.pageSize === 10000
-        ? items
-        : items.slice((request.page - 1) * request.pageSize, request.page * request.pageSize),
-      total: items.length,
-      nextPageToken: request.page === 1 ? 'page-2-token' : undefined,
-    }));
+    let resolveNext!: (value: typeof real) => void;
+    const next = new Promise<typeof real>((resolve) => { resolveNext = resolve; });
+    const spy = jest.spyOn(api, 'listTenders').mockImplementation((request) =>
+      request.pageToken === 'page-2-token'
+        ? next
+        : Promise.resolve({ ...real, items: items.slice(0, 50), nextPageToken: 'page-2-token' }),
+    );
     renderPage();
     await waitFor(() => expect(rowsOf()).toHaveLength(50));
 
-    await userEvent.click(screen.getByRole('button', { name: '2' }));
-    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({
-      page: 2, pageToken: 'page-2-token',
-    })));
-    await waitFor(() => expect(rowsOf()).toHaveLength(10));
+    scrollTableTo(399);
+    scrollTableTo(400);
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+    await act(async () => resolveNext({ ...real, items: [items[49], ...items.slice(50)], nextPageToken: undefined }));
 
-    await userEvent.click(screen.getByRole('button', { name: 'Экспорт данных' }));
-    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({
-      page: 1, pageSize: 10000, pageToken: undefined,
-    })));
+    await waitFor(() => expect(rowsOf()).toHaveLength(60));
+    expect(screen.queryByRole('button', { name: /^\d+$/ })).not.toBeInTheDocument();
     spy.mockRestore();
   });
 
-  it('keeps direct jumps numeric', async () => {
+  it('keeps loaded rows and offers Retry when the next page fails', async () => {
     const real = await listed({});
-    const items = Array.from({ length: 150 }, (_, i) => ({ ...real.items[i % real.items.length], id: `jump-${i}` }));
-    const spy = jest.spyOn(api, 'listTenders').mockImplementation(async (request) => ({
-      ...real,
-      items: items.slice((request.page - 1) * request.pageSize, request.page * request.pageSize),
-      total: items.length,
-      nextPageToken: request.page === 1 ? 'page-2-token' : undefined,
-    }));
+    const items = Array.from({ length: 60 }, (_, i) => ({ ...real.items[i % real.items.length], id: `retry-${i}` }));
+    let fail = true;
+    const spy = jest.spyOn(api, 'listTenders').mockImplementation(async (request) => {
+      if (!request.pageToken) return { ...real, items: items.slice(0, 50), nextPageToken: 'page-2-token' };
+      if (fail) throw new Error('next page failed');
+      return { ...real, items: items.slice(50), nextPageToken: undefined };
+    });
     renderPage();
     await waitFor(() => expect(rowsOf()).toHaveLength(50));
 
-    await userEvent.click(screen.getByRole('button', { name: '3' }));
-    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({ page: 3, pageToken: undefined })));
+    scrollTableTo(399);
+    expect(await screen.findByText('Не удалось загрузить заявки')).toBeInTheDocument();
+    expect(rowsOf()).toHaveLength(50);
+    expect(spy).toHaveBeenCalledTimes(2);
+    fail = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+
+    await waitFor(() => expect(rowsOf()).toHaveLength(60));
+    expect(screen.queryByText('Не удалось загрузить заявки')).not.toBeInTheDocument();
     spy.mockRestore();
   });
 
-  it('uses numeric navigation when an older backend omits the cursor', async () => {
+  it('continues from an empty page while its token is valid and content does not overflow', async () => {
     const real = await listed({});
-    const items = Array.from({ length: 60 }, (_, i) => ({ ...real.items[i % real.items.length], id: `old-${i}` }));
-    const spy = jest.spyOn(api, 'listTenders').mockImplementation(async (request) => ({
-      ...real,
-      items: items.slice((request.page - 1) * request.pageSize, request.page * request.pageSize),
-      total: items.length,
-    }));
-    renderPage();
-    await waitFor(() => expect(rowsOf()).toHaveLength(50));
+    const clientHeight = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+    const scrollHeight = jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(50);
+    const spy = jest.spyOn(api, 'listTenders').mockImplementation(async (request) =>
+      request.pageToken
+        ? { ...real, items: real.items.slice(0, 1), nextPageToken: undefined }
+        : { ...real, items: [], nextPageToken: 'non-empty-page' },
+    );
 
-    await userEvent.click(screen.getByRole('button', { name: '2' }));
-    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({ page: 2, pageToken: undefined })));
+    renderPage();
+
+    await waitFor(() => expect(rowsOf()).toHaveLength(1));
+    expect(spy).toHaveBeenCalledTimes(2);
+    clientHeight.mockRestore();
+    scrollHeight.mockRestore();
     spy.mockRestore();
   });
 
-  it('resets the cursor chain after sorting', async () => {
+  it('does not request another page after the last page', async () => {
     const real = await listed({});
-    const items = Array.from({ length: 100 }, (_, i) => ({ ...real.items[i % real.items.length], id: `sort-${i}` }));
+    const spy = jest.spyOn(api, 'listTenders').mockResolvedValue({ ...real, nextPageToken: undefined });
+    renderPage();
+    await waitRows();
+
+    scrollTableTo(399);
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+  });
+
+  it('restores loaded rows and scroll after opening a card from its title link', async () => {
+    const real = await listed({});
+    const items = Array.from({ length: 60 }, (_, i) => ({ ...real.items[i % real.items.length], id: `back-${i}` }));
     const spy = jest.spyOn(api, 'listTenders').mockImplementation(async (request) => ({
       ...real,
-      items: items.slice((request.page - 1) * request.pageSize, request.page * request.pageSize),
-      total: items.length,
-      nextPageToken: request.page === 1
-        ? request.sort?.key === 'deadline' ? 'sorted-page-2' : 'default-page-2'
-        : undefined,
+      items: request.pageToken ? items.slice(50) : items.slice(0, 50),
+      nextPageToken: request.pageToken ? undefined : 'page-2-token',
     }));
-    renderPage();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    mockRouter.query = { q: 'restore-scroll' };
+    const first = renderPage(<TendersPage />, client);
     await waitFor(() => expect(rowsOf()).toHaveLength(50));
+    scrollTableTo(399);
+    await waitFor(() => expect(rowsOf()).toHaveLength(60));
+    scrollTableTo(250);
+    const titleLink = within(rowsOf()[55]).getByRole('link', { name: items[55].title });
+    let preventedByLink = false;
+    const preventJsdomNavigation = (event: MouseEvent) => {
+      preventedByLink = event.defaultPrevented;
+      event.preventDefault();
+    };
+    document.addEventListener('click', preventJsdomNavigation);
+    fireEvent.click(titleLink);
+    document.removeEventListener('click', preventJsdomNavigation);
+    expect(preventedByLink).toBe(false);
+    expect(push).not.toHaveBeenCalled();
+    first.unmount();
 
-    await userEvent.click(screen.getByRole('button', { name: '2' }));
-    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({
-      page: 2, sort: null, pageToken: 'default-page-2',
-    })));
-
-    await userEvent.click(screen.getByRole('columnheader', { name: /Срок подачи/ }).querySelector('button')!);
-    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({
-      page: 1, sort: { key: 'deadline', dir: 'asc' }, pageToken: undefined,
-    })));
-    await userEvent.click(screen.getByRole('button', { name: '2' }));
-    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({
-      page: 2, sort: { key: 'deadline', dir: 'asc' }, pageToken: 'sorted-page-2',
-    })));
+    const second = renderPage(<TendersPage />, client);
+    await waitFor(() => expect(rowsOf()).toHaveLength(60));
+    const restored = screen.getByRole('table').closest('.mantine-ScrollArea-viewport') as HTMLElement;
+    await waitFor(() => expect(restored.scrollTop).toBe(250));
+    expect(spy).toHaveBeenCalledTimes(2);
+    second.unmount();
     spy.mockRestore();
+  });
+
+  it('opens a direct list entry at the top', async () => {
+    mockRouter.query = { q: 'direct-entry' };
+    renderPage();
+    const viewport = (await screen.findByRole('table')).closest('.mantine-ScrollArea-viewport') as HTMLElement;
+    await waitFor(() => expect(viewport.scrollTop).toBe(0));
   });
 });
 
@@ -472,18 +510,18 @@ describe('archive, vendor search and sorting on the page', () => {
     await waitRows();
     const hidden = await listed({});
     const shown = await listed({ includeArchived: true });
-    expect(shown.total).toBeGreaterThan(hidden.total);
-    await waitFor(() => expect(rowsOf()).toHaveLength(hidden.total));
+    expect(shown.items.length).toBeGreaterThan(hidden.items.length);
+    await waitFor(() => expect(rowsOf()).toHaveLength(hidden.items.length));
     const box = screen.getByRole('checkbox', { name: 'Архив' });
     expect(box).not.toBeChecked();
     // Last in the filter row.
     const checkboxes = screen.getAllByRole('checkbox');
     expect(checkboxes[checkboxes.length - 1]).toBe(box);
     await userEvent.click(box);
-    await waitFor(() => expect(rowsOf()).toHaveLength(shown.total));
+    await waitFor(() => expect(rowsOf()).toHaveLength(shown.items.length));
     await waitFor(() => expect(replace).toHaveBeenLastCalledWith({ pathname: '/tenders', query: { archive: '1' } }, undefined, { shallow: true }));
     await userEvent.click(box);
-    await waitFor(() => expect(rowsOf()).toHaveLength(hidden.total));
+    await waitFor(() => expect(rowsOf()).toHaveLength(hidden.items.length));
   });
 
   it('opens with archive=1 from the URL and counts it as an active filter', async () => {
@@ -505,7 +543,7 @@ describe('archive, vendor search and sorting on the page', () => {
     expect((await screen.findAllByRole('option', { hidden: true })).filter((o) => !o.className.includes('mantine-Select-option')).map((o) => o.textContent)).toEqual(['Kaspersky']);
     await userEvent.click(await filterOption('Kaspersky'));
     const expected = await listed({ vendor: ['kaspersky'] });
-    await waitFor(() => expect(rowsOf()).toHaveLength(expected.total));
+    await waitFor(() => expect(rowsOf()).toHaveLength(expected.items.length));
     await waitFor(() => expect(replace).toHaveBeenLastCalledWith({ pathname: '/tenders', query: { vendor: 'kaspersky' } }, undefined, { shallow: true }));
   });
 
@@ -527,7 +565,7 @@ describe('archive, vendor search and sorting on the page', () => {
     renderPage();
     await waitRows();
     const expected = await api.listTenders({ ...base, filters: {}, sort: { key: 'customer', dir: 'asc' } });
-    await waitFor(() => expect(rowsOf()).toHaveLength(expected.total));
+    await waitFor(() => expect(rowsOf()).toHaveLength(expected.items.length));
     expect(rowsOf().map((r) => numberOf(r))).toEqual(expected.items.map((t) => t.listings[0].number));
     const names = expected.items.map((t) => t.customer.name.toLowerCase());
     expect(names).toEqual([...names].sort(new Intl.Collator('ru', { sensitivity: 'base', numeric: true }).compare));
@@ -673,12 +711,72 @@ describe('status and comments cells', () => {
 });
 
 describe('export', () => {
+  it('downloads the live workbook for the active filters and sort without another list read', async () => {
+    const fixtures = await listed({});
+    const list = jest.spyOn(api, 'listTenders').mockImplementation(async () => ({
+      ...fixtures, items: fixtures.items.slice(0, 1), nextPageToken: undefined,
+    }));
+    const originalFetch = global.fetch;
+    const originalURL = process.env.NEXT_PUBLIC_API_URL;
+    const createUrl = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+    const revokeUrl = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+    const anchorClick = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.download).toBe('zayavki-2026-11-28.xlsx');
+    });
+    const objectUrl = jest.fn(() => 'blob:export-test');
+    const revokeObjectUrl = jest.fn();
+    const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const blob = new Blob(['xlsx'], { type: mime });
+    const fetchMock = jest.fn(async () => ({
+      ok: true,
+      headers: new Headers({ 'Content-Type': mime, 'Content-Disposition': 'attachment; filename=zayavki-2026-11-28.xlsx' }),
+      blob: async () => blob,
+    }));
+
+    Object.defineProperty(URL, 'createObjectURL', { value: objectUrl, configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: revokeObjectUrl, configurable: true });
+    mockIsMockApi = false;
+    global.fetch = fetchMock as unknown as typeof fetch;
+    process.env.NEXT_PUBLIC_API_URL = 'https://api.example.test';
+    mockRouter.query = { source: 'tektorg', archive: '1', sort: 'title:desc' };
+    try {
+      renderPage();
+      await waitRows();
+      expect(list).toHaveBeenCalledWith(expect.objectContaining({ page: 1, pageSize: 50 }));
+      const listCalls = list.mock.calls.length;
+      await userEvent.click(screen.getByRole('button', { name: 'Экспорт данных' }));
+      await waitFor(() => expect(anchorClick).toHaveBeenCalledTimes(1));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const url = new URL((fetchMock as jest.Mock).mock.calls[0][0]);
+      expect(url.pathname).toBe('/api/v1/tenders/export.xlsx');
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        source: 'tektorg', includeArchived: 'true', sort: 'title:desc',
+        columns: 'score,title,vendors,customer,source,deadline,nmc,offer,status',
+      });
+      expect(list).toHaveBeenCalledTimes(listCalls);
+      expect(objectUrl).toHaveBeenCalledWith(blob);
+      expect(writeFile).not.toHaveBeenCalled();
+      await waitFor(() => expect(revokeObjectUrl).toHaveBeenCalledWith('blob:export-test'), { timeout: 2000 });
+    } finally {
+      mockIsMockApi = true;
+      global.fetch = originalFetch;
+      if (originalURL === undefined) delete process.env.NEXT_PUBLIC_API_URL;
+      else process.env.NEXT_PUBLIC_API_URL = originalURL;
+      if (createUrl) Object.defineProperty(URL, 'createObjectURL', createUrl);
+      else Reflect.deleteProperty(URL, 'createObjectURL');
+      if (revokeUrl) Object.defineProperty(URL, 'revokeObjectURL', revokeUrl);
+      else Reflect.deleteProperty(URL, 'revokeObjectURL');
+      list.mockRestore();
+      anchorClick.mockRestore();
+    }
+  });
+
   it('writes exactly the rows the table shows (filter and sort), all columns in order, to a dated file', async () => {
     mockRouter.query = { vendor: 'kaspersky', sort: 'nmc:asc' };
     renderPage();
     await waitRows();
     const expected = await listed({ vendor: ['kaspersky'] }, { key: 'nmc', dir: 'asc' });
-    await waitFor(() => expect(rowsOf()).toHaveLength(expected.total));
+    await waitFor(() => expect(rowsOf()).toHaveLength(expected.items.length));
     const shown = rowsOf().map((r) => ({ number: numberOf(r), cells: cellsOf(r) }));
 
     await userEvent.click(screen.getByRole('button', { name: 'Экспорт данных' }));
@@ -703,19 +801,25 @@ describe('export', () => {
 
   it('exports every page, not only the visible one', async () => {
     const real = await listed({});
-    const items = Array.from({ length: 60 }, (_, i) => ({ ...real.items[i % real.items.length], id: `x${i}` }));
-    const spy = jest.spyOn(api, 'listTenders').mockImplementation(async (q) => ({
-      ...real,
-      items: items.slice(0, q.pageSize),
-      total: items.length,
-    }));
+    const items = Array.from({ length: 450 }, (_, i) => ({ ...real.items[i % real.items.length], id: `x${i}` }));
+    const spy = jest.spyOn(api, 'listTenders').mockImplementation(async (q) => {
+      const exportPage = q.pageToken ? Number(q.pageToken.replace('export-', '')) : 0;
+      const start = q.pageSize === 200 ? exportPage * q.pageSize : 0;
+      const end = Math.min(start + q.pageSize, items.length);
+      return {
+        ...real,
+        items: items.slice(start, end),
+        nextPageToken: end < items.length ? `export-${exportPage + 1}` : undefined,
+      };
+    });
     mockRouter.query = {};
     renderPage();
-    await waitRows();
-    expect(rowsOf()).toHaveLength(50);
+    await waitFor(() => expect(rowsOf()).toHaveLength(50));
     await userEvent.click(screen.getByRole('button', { name: 'Экспорт данных' }));
     await waitFor(() => expect(writeFile).toHaveBeenCalled());
-    expect((writeExcelFile.mock.calls[0][0] as unknown[]).length).toBe(61);
+    const exportCalls = spy.mock.calls.filter(([q]) => q.pageSize === 200).map(([q]) => q.pageToken);
+    expect(exportCalls).toEqual([undefined, 'export-1', 'export-2']);
+    expect((writeExcelFile.mock.calls[0][0] as unknown[]).length).toBe(451);
     spy.mockRestore();
   });
 });

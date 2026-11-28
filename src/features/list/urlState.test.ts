@@ -20,13 +20,12 @@ describe('list URL state', () => {
         nmcMax: 500000.5,
       },
       sort: { key: 'nmc', dir: 'desc' },
-      page: 3,
     };
     expect(parseListState(serializeListState(state))).toEqual(state);
   });
 
   it('survives a trip through a URL query string', () => {
-    const state: ListState = { ...DEFAULT_LIST_STATE, filters: { includeArchived: true, text: 'a&b=c #1' }, page: 2 };
+    const state: ListState = { ...DEFAULT_LIST_STATE, filters: { includeArchived: true, text: 'a&b=c #1' } };
     const qs = new URLSearchParams(serializeListState(state)).toString();
     expect(parseListState(Object.fromEntries(new URLSearchParams(qs)))).toEqual(state);
   });
@@ -50,8 +49,7 @@ describe('list URL state', () => {
       ...DEFAULT_LIST_STATE,
       filters: { source: ['tektorg', 'click'] },
     });
-    expect(parseListState({ page: '2.5' }).page).toBe(1);
-    expect(parseListState({ page: '7' }).page).toBe(7);
+    expect(parseListState({ page: '7' })).toEqual(DEFAULT_LIST_STATE);
     expect(parseListState({ sort: 'title:asc' }).sort).toEqual({ key: 'title', dir: 'asc' });
   });
 
@@ -66,8 +64,8 @@ describe('list URL state', () => {
     expect(serializeListState(DEFAULT_LIST_STATE)).toEqual({});
   });
 
-  it('drops the retired tab=, admission= and quick= params for good', () => {
-    const parsed = parseListState({ tab: 'review', admission: 'excluded', quick: 'burning' });
+  it('drops the retired tab=, admission=, quick= and page= params for good', () => {
+    const parsed = parseListState({ tab: 'review', admission: 'excluded', quick: 'burning', page: '7' });
     expect(parsed.filters).toEqual({});
     expect(mergeQuery({ tab: 'review', admission: 'all', quick: 'burning', now: 'x' }, parsed)).toEqual({ now: 'x' });
   });
@@ -89,8 +87,8 @@ describe('list URL state', () => {
   });
 
   it('merges list params into the current query without dropping foreign ones', () => {
-    const merged = mergeQuery({ now: '2026-12-03T00:00:00Z', archive: '1', page: '4' }, { ...DEFAULT_LIST_STATE, page: 2 });
-    expect(merged).toEqual({ now: '2026-12-03T00:00:00Z', page: '2' });
+    const merged = mergeQuery({ now: '2026-12-03T00:00:00Z', archive: '1', page: '4' }, DEFAULT_LIST_STATE);
+    expect(merged).toEqual({ now: '2026-12-03T00:00:00Z' });
   });
 });
 
