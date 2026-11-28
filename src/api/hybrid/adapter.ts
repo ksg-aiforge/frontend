@@ -52,6 +52,7 @@ const ListResultSchema = z.object({
   sources: z.array(z.object({ source: SourceSchema, ok: z.boolean(), error: z.string().optional() })),
   nextPageToken: z.string().optional(),
 });
+const CountResultSchema = z.object({ total: z.number().int().nonnegative() });
 
 /** Normalizes a malformed server answer to the same boundary error as invalid JSON. */
 function parseRead<T>(schema: z.ZodType<T>, json: unknown): T {
@@ -84,7 +85,7 @@ async function viaServer<T>(
   }
 }
 
-type TenderFilters = Pick<ListQuery, 'filters' | 'sort'>;
+type TenderFilters = Pick<ListQuery, 'filters'> & Partial<Pick<ListQuery, 'sort'>>;
 
 function tenderFilterQuery(q: TenderFilters): Query {
   const f: Filters = q.filters;
@@ -212,6 +213,11 @@ export function sameProposal(saved: TenderDetail['proposal']['saved'], draft: Pr
  * Filtering, sorting and paging of the list are the server's: its pages are never re-filtered here.
  */
 export const hybridApi: TenderApi = {
+  async countTenders(filters) {
+    const json = await call('GET', '/tenders/count', { query: tenderFilterQuery({ filters }) });
+    return parseRead(CountResultSchema, json).total;
+  },
+
   async listTenders(q) {
     const json = await call('GET', '/tenders', { query: listQuery(q) });
     const r = parseRead(ListResultSchema, json);
