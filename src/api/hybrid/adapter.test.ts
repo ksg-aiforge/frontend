@@ -350,6 +350,37 @@ describe('hybrid list', () => {
     return ['a', 'b', 'c'].map((s) => ({ ...base, id: `srv-${s}`, comments: [] as TenderDetail['comments'], commentsCount: 0 }));
   };
 
+  it('counts the current filters without list paging or sorting parameters', async () => {
+    handler = () => json(200, { total: 137 });
+
+    await expect(hybridApi.countTenders({
+      text: ' kaspersky ',
+      status: ['new', 'excluded'],
+      source: ['tektorg'],
+      score: [5, 'none'],
+      vendor: ['kaspersky'],
+      deadlineFrom: '2026-12-01',
+      deadlineTo: '2026-12-31',
+      nmcMin: 1000,
+      nmcMax: 9000,
+      includeArchived: true,
+    })).resolves.toBe(137);
+
+    const u = calls[0].url;
+    expect(u.pathname).toBe('/api/v1/tenders/count');
+    expect(u.searchParams.getAll('status')).toEqual(['new', 'excluded']);
+    expect(u.searchParams.getAll('score')).toEqual(['5', 'none']);
+    expect(u.searchParams.get('q')).toBe('kaspersky');
+    expect(u.searchParams.get('includeArchived')).toBe('true');
+    expect([u.searchParams.get('sort'), u.searchParams.get('page'), u.searchParams.get('pageSize'), u.searchParams.get('pageToken')])
+      .toEqual([null, null, null, null]);
+  });
+
+  it('rejects an invalid count instead of inventing a total', async () => {
+    handler = () => json(200, { total: -1 });
+    await expect(hybridApi.countTenders({})).rejects.toMatchObject({ reason: 'invalid' });
+  });
+
   it('accepts B2B-Center tenders and source status from the live API', async () => {
     const base = (await mockApi.getTender('tnd-12'))!;
     handler = () => json(200, {

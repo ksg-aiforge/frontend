@@ -1,5 +1,6 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api, isMockApi, type ListQuery, type ListResult } from '@/api';
+import type { Filters } from '@/domain/filters';
 import type { TenderSummary } from '@/model/tender';
 import { useNow } from './useNow';
 
@@ -11,6 +12,17 @@ export function flattenTenderPages(pages: ListResult[]): TenderSummary[] {
     }
   }
   return [...rows.values()];
+}
+
+export function useTenderCount(filters: Filters, enabled = true) {
+  const now = useNow();
+  return useQuery({
+    queryKey: ['tenders', 'count', filters, isMockApi ? now.getTime() : 'live'],
+    queryFn: () => api.countTenders(filters, now),
+    refetchOnWindowFocus: false,
+    ...(isMockApi ? {} : { retry: false }),
+    enabled,
+  });
 }
 
 export function useTenders(q: ListQuery, enabled = true) {
