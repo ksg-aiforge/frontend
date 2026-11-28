@@ -16,7 +16,7 @@ import { exportFileName, exportTendersXlsx } from '@/features/export/xlsx';
 import { useNow } from '@/hooks/useNow';
 import { useStatusChangeDialog } from '@/features/status/useStatusChangeDialog';
 import { useDeleteTender, useResetDemo } from '@/hooks/useTender';
-import { flattenTenderPages, useTenders } from '@/hooks/useTenders';
+import { flattenTenderPages, useTenderCount, useTenders } from '@/hooks/useTenders';
 import { ru, SOURCE_LABEL } from '@/i18n/ru';
 import type { TenderStatus, TenderSummary } from '@/model/tender';
 import { IconDownload } from '@/ui/assets/icons';
@@ -97,6 +97,7 @@ export function TendersPage() {
   }, [hydrated, router.query.reset]);
 
   const query = { filters, sort, page: 1, pageSize: PAGE_SIZE };
+  const count = useTenderCount(filters, hydrated);
   const {
     data, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage,
   } = useTenders(query, hydrated);
@@ -257,6 +258,8 @@ export function TendersPage() {
     <CommonLayout bleed>
       <ListHeader
         title={ru.list.title}
+        count={count.data}
+        countForms={ru.list.titleForms}
         reset={
           <>
             {latestPage && (

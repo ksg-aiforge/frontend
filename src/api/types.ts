@@ -50,6 +50,7 @@ export type StatusChangeInput = {
 
 export interface TenderApi {
   listTenders(q: ListQuery): Promise<ListResult>;
+  countTenders(filters: Filters, now?: Date): Promise<number>;
   // `now` is the effective clock (defaults to DEFAULT_NOW); derived fields follow it.
   getTender(id: string, now?: Date): Promise<TenderDetail | null>;
   setDecision(id: string, value: DecisionValue, reason: string, now?: Date): Promise<TenderDetail>;
