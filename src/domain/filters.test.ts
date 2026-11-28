@@ -41,6 +41,16 @@ const all = [a, b, c];
 const ids = (ts: { id: string }[]) => ts.map((t) => t.id);
 
 describe('applyFilters', () => {
+  it('hides only positive no-match results by default', () => {
+    const rows = [
+      makeTender({ id: 'found', productState: 'found' }),
+      makeTender({ id: 'none', productState: 'not_found' }),
+      makeTender({ id: 'review', productState: 'review' }),
+      makeTender({ id: 'pending', productState: 'not_calculated' }),
+    ];
+    expect(ids(applyFilters(rows, {}))).toEqual(['found', 'review', 'pending']);
+    expect(ids(applyFilters(rows, { includeUnmatchedProducts: true }))).toEqual(['found', 'none', 'review', 'pending']);
+  });
   it('empty filters keep all', () => expect(ids(applyFilters(all, {}))).toEqual(['a', 'b', 'c']));
   it('text by title', () => expect(ids(applyFilters(all, { text: 'касперск' }))).toEqual(['a']));
   it('text by customer', () => expect(ids(applyFilters(all, { text: 'школа' }))).toEqual(['b']));

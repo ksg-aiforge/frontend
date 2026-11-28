@@ -195,6 +195,7 @@ describe('list table', () => {
       'НМЦ',
       'ЦКП',
       'Статус',
+      'Товары',
       // The trailing column of row actions has no title.
       '',
     ]);
@@ -801,8 +802,8 @@ describe('export', () => {
       const url = new URL((fetchMock as jest.Mock).mock.calls[0][0]);
       expect(url.pathname).toBe('/api/v1/tenders/export.xlsx');
       expect(Object.fromEntries(url.searchParams)).toEqual({
-        source: 'tektorg', includeArchived: 'true', sort: 'title:desc',
-        columns: 'score,title,vendors,customer,source,deadline,nmc,offer,status',
+        source: 'tektorg', includeArchived: 'true', hideUnmatchedProducts: 'true', sort: 'title:desc',
+        columns: 'score,title,vendors,customer,source,deadline,nmc,offer,status,products',
       });
       expect(list).toHaveBeenCalledTimes(listCalls);
       expect(objectUrl).toHaveBeenCalledWith(blob);

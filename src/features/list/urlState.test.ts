@@ -9,6 +9,7 @@ describe('list URL state', () => {
     const state: ListState = {
       filters: {
         includeArchived: true,
+        includeUnmatchedProducts: true,
         score: [5, 0, 'none'],
         text: 'касперский, 10',
         source: ['tektorg', 'click'],

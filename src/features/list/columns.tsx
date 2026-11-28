@@ -5,7 +5,7 @@ import { createContext, useContext } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { formatMskShort, formatRub } from '@/domain/format';
 import type { SortKey } from '@/domain/queue';
-import { ru, SOURCE_LABEL, SOURCE_SHORT, STATUS_LABEL, VENDOR_LABEL } from '@/i18n/ru';
+import { ru, PRODUCT_STATE_LABEL, SOURCE_LABEL, SOURCE_SHORT, STATUS_LABEL, VENDOR_LABEL } from '@/i18n/ru';
 import type { TenderStatus, TenderSummary } from '@/model/tender';
 import { RowActions, type TableColumnMeta } from '@/ui/table';
 import { Tooltip } from '@/ui/tooltip';
@@ -26,6 +26,7 @@ export type ListColumnId =
   | 'nmc'
   | 'offer'
   | 'status'
+  | 'products'
   | 'actions';
 
 /** One column of the list: header, width, sort key and the plain text the export writes for it. */
@@ -55,15 +56,16 @@ const c = ru.list.columns;
  * (label + arrow) fits its column width.
  */
 export const LIST_COLUMNS: ListColumnSpec[] = [
-  { id: 'score', header: c.score, width: 68, align: 'center', sortKey: 'score', text: (t) => scoreText(t.score) },
-  { id: 'title', header: c.title, minWidth: 120, sortKey: 'title', text: (t) => `${t.listings[0].number} ${t.title}` },
-  { id: 'vendors', header: c.vendors, width: 94, grow: 0.18, sortKey: 'vendor', text: (t) => t.vendors.map((v) => VENDOR_LABEL[v]).join(', ') },
-  { id: 'customer', header: c.customer, width: 99, grow: 0.22, sortKey: 'customer', text: (t) => t.customer.name },
-  { id: 'source', header: c.source, width: 108, grow: 0.1, sortKey: 'source', text: (t) => SOURCE_SHORT[t.listings[0].source] },
-  { id: 'deadline', header: c.deadline, width: 124, sortKey: 'deadline', text: (t) => formatMskShort(t.deadlineAt) },
-  { id: 'nmc', header: c.nmc, width: 88, sortKey: 'nmc', text: (t) => formatRub(t.nmc.amountRub, t.nmc.state) },
-  { id: 'offer', header: c.offer, width: 110, headerTip: ru.list.offerTip, sortKey: 'offer', text: (t) => (t.offerRub === null ? '' : formatRub(t.offerRub, 'known')) },
+  { id: 'score', header: c.score, width: 58, align: 'center', sortKey: 'score', text: (t) => scoreText(t.score) },
+  { id: 'title', header: c.title, minWidth: 104, sortKey: 'title', text: (t) => `${t.listings[0].number} ${t.title}` },
+  { id: 'vendors', header: c.vendors, width: 82, grow: 0.18, sortKey: 'vendor', text: (t) => t.vendors.map((v) => VENDOR_LABEL[v]).join(', ') },
+  { id: 'customer', header: c.customer, width: 84, grow: 0.22, sortKey: 'customer', text: (t) => t.customer.name },
+  { id: 'source', header: c.source, width: 90, grow: 0.1, sortKey: 'source', text: (t) => SOURCE_SHORT[t.listings[0].source] },
+  { id: 'deadline', header: c.deadline, width: 116, sortKey: 'deadline', text: (t) => formatMskShort(t.deadlineAt) },
+  { id: 'nmc', header: c.nmc, width: 80, sortKey: 'nmc', text: (t) => formatRub(t.nmc.amountRub, t.nmc.state) },
+  { id: 'offer', header: c.offer, width: 101, headerTip: ru.list.offerTip, sortKey: 'offer', text: (t) => (t.offerRub === null ? '' : formatRub(t.offerRub, 'known')) },
   { id: 'status', header: c.status, width: 170, sortKey: 'status', text: (t) => STATUS_LABEL[t.status] },
+  { id: 'products', header: c.products, width: 96, text: (t) => PRODUCT_STATE_LABEL[t.productState ?? 'not_calculated'] },
 ];
 
 /** The trailing column: delete on row hover; 32 px button + 24 px at the end: the 12 px scrollbar (2 px from the edge) and 10 px of air.  Not exported to xlsx. */
@@ -183,6 +185,7 @@ const CELLS: Record<Exclude<ListColumnId, 'actions'>, (t: TenderSummary) => Reac
   nmc: (t) => <NmcCell nmc={t.nmc} />,
   offer: (t) => (t.offerRub === null ? null : <span data-testid="offer-cell" className={classes.offer}>{formatRub(t.offerRub, 'known')}</span>),
   status: (t) => <StatusConnected t={t} />,
+  products: (t) => PRODUCT_STATE_LABEL[t.productState ?? 'not_calculated'],
 };
 
 /** TanStack column definitions for the list table: the data columns in LIST_COLUMNS order, then the actions column. */

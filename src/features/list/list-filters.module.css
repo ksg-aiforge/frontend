@@ -2,6 +2,7 @@
 .row {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 10px;
   padding: 12px 22px 10px;
@@ -22,7 +23,7 @@
   min-width: 140px;
 }
 
-/* «Архив»: последним справа, на одной линии с полями (их высота 36px). */
+/* Visibility checkboxes align with the filter fields. */
 .archive {
   flex: none;
   display: flex;

@@ -404,6 +404,15 @@
         "null"
       ]
     },
+    "productState": {
+      "type": "string",
+      "enum": [
+        "found",
+        "not_found",
+        "review",
+        "not_calculated"
+      ]
+    },
     "mock": {
       "type": "boolean"
     },
