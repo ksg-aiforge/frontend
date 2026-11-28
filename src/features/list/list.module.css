@@ -82,15 +82,32 @@
 .stateBox {
   composes: state from '../../ui/text/roles.module.css';
 }
-.alert {
-  /* The warning strip of a failed source: the warn tag colours of Dealmate (the Mantine red Alert is not part of the product). */
-  margin: 8px 22px 0;
-  padding: 6px 12px;
-  border-radius: var(--mantine-radius-sm);
-  background: var(--dealmate-color-warn-bg);
-  color: var(--dealmate-color-warn-text);
-  font-size: var(--mantine-font-size-m);
-  line-height: 1.4;
+.notice.notice {
+  /* AI-Forge (round 5): the warn tag (cellClasses.priority, medium) in the list header: one line, the names first, the cross at the end. */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 1px 4px 1px 10px;
+  box-sizing: border-box;
+}
+.noticeText {
+  display: block;
+  min-width: 0;
+}
+.noticeShort {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.noticeClose.noticeClose {
+  /* `kind="glassy"` is transparent without a border: only the size resets and the colour of the tag. */
+  flex: none;
+  min-height: unset;
+  min-width: unset;
+  color: inherit;
 }
 .modalGrid {
   display: grid;

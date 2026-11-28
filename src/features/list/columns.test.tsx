@@ -14,6 +14,13 @@ const draw = (rows: TenderSummary[], extra: Partial<React.ComponentProps<typeof 
     </ThemeProvider>,
   );
 
+describe('list column budget', () => {
+  it('the grow shares leave room for the title and the table fits the 1280 container (1040 px, sidebar expanded)', () => {
+    expect(LIST_COLUMNS.reduce((sum, c) => sum + (c.grow ?? 0), 0)).toBeLessThanOrEqual(1);
+    expect(LIST_MIN_WIDTH).toBeLessThanOrEqual(1040);
+  });
+});
+
 describe('list columns', () => {
   it('names the score «Балл», the price «ЦКП» with a tooltip, and the deadline without «МСК»', () => {
     expect(LIST_COLUMNS.map((c) => c.header)).toEqual(['Балл', 'Номер и название', 'Вендор', 'Заказчик', 'Площадка', 'Срок подачи', 'НМЦ', 'ЦКП', 'Статус', 'Товары']);
