@@ -32,6 +32,8 @@ export const cardText = {
   },
   docs: {
     empty: 'Документов нет',
+    preparing: 'PDF готовится',
+    unavailable: 'Предпросмотр недоступен',
     parsed: 'разобрано',
     replaced: (name: string) => `Выбран: ${name}`,
     replacedTitle: 'Файл выбран. Загрузка пока недоступна',

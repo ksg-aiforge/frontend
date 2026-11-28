@@ -27,7 +27,8 @@ import classes from './document-viewer.module.css';
 
 export interface DocumentViewerFile {
   label: string;
-  url: string;
+  url?: string;
+  value?: string;
 }
 
 export interface DocumentViewerProps {
@@ -130,9 +131,8 @@ export const DocumentViewer = ({
     return () => el?.removeEventListener('wheel', handleWheel);
   }, [handleWheel]);
 
-  // Только файлы с непустым url — пустой url даёт опцию без value, на чём
-  // Mantine Select падает ("Each option must have value property").
-  const validFiles = (files ?? []).filter((file) => !!file.url);
+  const validFiles = (files ?? []).map(({ label, value, url }) => ({ label, value: value ?? url ?? '' }))
+    .filter((file) => file.value !== '');
   const showSelect = validFiles.length > 0;
 
   // Ширина страницы PDF = ширина области просмотра − 32 (её паддинг 16×2), спека §4.3/§8.8.
@@ -219,7 +219,7 @@ export const DocumentViewer = ({
         {showSelect ? (
           <div className={classes.footerSelectWrap}>
             <Select
-              data={validFiles.map(({ label, url }) => ({ label, value: url }))}
+              data={validFiles}
               value={currentUrl}
               onChange={(value) => value && onChangeFile?.(value)}
               size="sm"

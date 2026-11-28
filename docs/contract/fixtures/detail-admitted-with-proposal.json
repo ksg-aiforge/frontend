@@ -116,7 +116,11 @@
     {
       "name": "Извещение.pdf",
       "url": "https://example.test/files/7/notice.pdf",
-      "sizeBytes": 187000
+      "sizeBytes": 187000,
+      "id": "mock-0",
+      "previewUrl": "/mock-docs/tnd-07-1.pdf",
+      "originalUrl": "/mock-docs/tnd-07-1.pdf",
+      "previewState": "ready"
     }
   ],
   "comments": [
@@ -149,10 +153,10 @@
       "text": "КП загрузила, жду подтверждения цены от Kaspersky по спецпредложению."
     },
     {
-      "id": "c-mwz07p5t-0",
+      "id": "c-mwznnxv6-0",
       "kind": "status_change",
       "authorName": "Система",
-      "createdAt": "2026-12-02T06:00:00.053Z",
+      "createdAt": "2026-12-02T06:00:00.045Z",
       "text": "",
       "fromStatus": "new",
       "toStatus": "quote_ready"

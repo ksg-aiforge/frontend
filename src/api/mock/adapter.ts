@@ -52,7 +52,15 @@ export const mockApi: TenderApi = {
   },
 
   async getTender(id: string, now: Date = DEFAULT_NOW) {
-    return getDetail(id, now);
+    const detail = getDetail(id, now);
+    if (!detail) return detail;
+    return {
+      ...detail,
+      files: detail.files.map((file, index) => {
+        const url = `/mock-docs/${id}-${index + 1}.pdf`;
+        return { ...file, id: `mock-${index}`, previewUrl: url, originalUrl: url, previewState: 'ready' };
+      }),
+    };
   },
 
   async setDecision(id: string, value: DecisionValue, reason: string, now: Date = DEFAULT_NOW) {

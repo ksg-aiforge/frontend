@@ -25,6 +25,15 @@ const nextConfig = {
   async redirects() {
     return [{ source: '/', destination: '/tenders', permanent: false }];
   },
+  async rewrites() {
+    const api = (process.env.NEXT_PUBLIC_API_URL ?? '').trim().replace(/\/+$/, '');
+    if (!/^https?:\/\//i.test(api)) return [];
+    const origin = api.endsWith('/api/v1') ? api.slice(0, -'/api/v1'.length) : api;
+    return ['preview.pdf', 'original'].map((file) => {
+      const source = `/api/v1/tenders/:id/files/:fileId/${file}`;
+      return { source, destination: origin + source };
+    });
+  },
   async headers() {
     return [
       {
