@@ -123,7 +123,7 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
                   label={note}
                   events={{ hover: true, focus: true, touch: true }}
                   target={
-                    <span className={classes.manualCheck} tabIndex={0} aria-label={`${p.manualCheck}: ${note}`}>
+                    <span className={classes.manualCheck} role="note" tabIndex={0} aria-label={`${p.manualCheck}: ${note}`}>
                       {p.manualCheck}
                     </span>
                   }

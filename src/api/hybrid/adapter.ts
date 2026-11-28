@@ -200,9 +200,9 @@ function proposalBody(draft: ProposalDraft): ProposalDraft {
   };
 }
 
-/** The saved rows come back without the read-only hints, so the draft is compared as it was sent. */
+/** Both sides are compared without the read-only hints: the draft as it was sent, the saved rows however the server returns them. */
 export function sameProposal(saved: TenderDetail['proposal']['saved'], draft: ProposalDraft): boolean {
-  return saved !== null && JSON.stringify(saved.rows) === JSON.stringify(proposalBody(draft).rows) && saved.payment === draft.payment &&
+  return saved !== null && JSON.stringify(proposalBody(saved).rows) === JSON.stringify(proposalBody(draft).rows) && saved.payment === draft.payment &&
     saved.deliveryDate === draft.deliveryDate && saved.validUntil === draft.validUntil;
 }
 

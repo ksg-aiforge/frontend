@@ -393,6 +393,7 @@ describe('ProposalToolbar', () => {
       renderUi(<Harness tender={tender({ system: flagged })} />);
       const mark = screen.getAllByText('Проверить вручную')[0];
       expect(mark).toHaveAttribute('tabindex', '0');
+      expect(screen.getAllByRole('note', { name: /Проверить вручную/ })).toHaveLength(2);
       expect(mark).toHaveAttribute('aria-label', expect.stringContaining('Гарантия 5 лет не проверена по каталогу'));
     });
 

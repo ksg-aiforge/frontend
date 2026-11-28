@@ -2,9 +2,8 @@ import type { FeedEntry, TenderDetail } from '@/model/tender';
 import { DEFAULT_NOW, resetServerClock, serverNow } from '../clock';
 import { mockApi } from '../mock/adapter';
 import { getAspects } from '../mock/store';
-import { hybridApi, lastFallbacks } from './adapter';
+import { hybridApi, lastFallbacks, sameProposal } from './adapter';
 import { ApiError, MutationUncertainError, MutationUnconfirmedError } from './rest';
-import { sameProposal } from './adapter';
 
 type Handler = (url: URL, init: RequestInit) => Response | Promise<Response> | never;
 const json = (status: number, body?: unknown) => ({ status, ok: status >= 200 && status < 300, json: async () => body }) as unknown as Response;
@@ -506,5 +505,11 @@ describe('sameProposal', () => {
     const saved = { rows, payment: 'prepay' as const, deliveryDate: null, validUntil: null, savedAt: '2026-12-01T00:00:00Z' };
     expect(sameProposal(saved, draft)).toBe(true);
     expect(sameProposal(saved, { ...draft, rows: [{ ...draft.rows[0], qty: 2 }] })).toBe(false);
+  });
+
+  it('also confirms rows that the server returns with the hints', () => {
+    const row = { id: 'r1', sku: 'A', name: 'Альфа', qty: 1, priceRub: 10, vatRate: 22 as const, manualCheck: true, manualCheckNote: 'проверить' };
+    const draft = { rows: [row], payment: null, deliveryDate: null, validUntil: null };
+    expect(sameProposal({ ...draft, savedAt: '2026-12-01T00:00:00Z' }, draft)).toBe(true);
   });
 });
