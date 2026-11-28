@@ -102,8 +102,10 @@ describe('tender card page', () => {
   it('shows the comment count in the Комментарии tab label and opens the thread', async () => {
     await api.addComment('tnd-12', 'Первый', 'Менеджер', DEFAULT_NOW);
     await api.addComment('tnd-12', 'Второй', 'Менеджер', DEFAULT_NOW);
-    open('tnd-12');
+    const readComments = jest.spyOn(api, 'listComments');
+    const first = open('tnd-12');
     const tab = await screen.findByRole('tab', { name: 'Комментарии 2' });
+    expect(readComments).not.toHaveBeenCalled();
     await userEvent.click(tab);
     expect(await screen.findByText('Первый')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Написать комментарий' })).toBeInTheDocument();
@@ -111,6 +113,11 @@ describe('tender card page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Отправить' }));
     expect(await screen.findByText('Третий')).toBeInTheDocument();
     expect(await screen.findByRole('tab', { name: 'Комментарии 3' })).toBeInTheDocument();
+    first.unmount();
+    open('tnd-12');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Комментарии 3' }));
+    expect(await screen.findByText('Третий')).toBeInTheDocument();
+    readComments.mockRestore();
   });
 
   describe('status select', () => {

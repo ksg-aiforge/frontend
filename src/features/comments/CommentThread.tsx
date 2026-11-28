@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { MutationUncertainError } from "@/api/hybrid/rest";
 import { CURRENT_USER } from "@/domain/author";
 import { useAddComment } from "@/hooks/useTender";
 import { ru } from "@/i18n/ru";
@@ -33,8 +34,12 @@ export function CommentThread({ tenderId }: { tenderId: string }) {
     add.mutate(
       { id: tenderId, text: trimmed, author: CURRENT_USER },
       {
-        onSuccess: () => setText(""),
-        onError: (error) => showMutationError(error, "Не удалось сохранить комментарий", tenderId),
+        onSuccess: () => setText((draft) => draft.trim() === trimmed ? "" : draft),
+        onError: (error) => showMutationError(
+          error,
+          error instanceof MutationUncertainError ? c.saveUnconfirmed : c.saveFailed,
+          tenderId,
+        ),
       },
     );
   };

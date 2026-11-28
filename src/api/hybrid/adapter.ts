@@ -1,6 +1,7 @@
 import { ZodError } from 'zod';
 import type { Filters } from '@/domain/filters';
 import {
+  FeedEntrySchema,
   ProposalSchema,
   TenderDetailSchema,
   TenderSchema,
@@ -16,7 +17,6 @@ import { DEFAULT_NOW, observeServerNowOf } from '../clock';
 import { markDeleted } from '../mock/store';
 import { mockApi } from '../mock/adapter';
 import {
-  applyAddComment,
   applyDeleteComment,
   applySaveProposal,
   applySetDecision,
@@ -24,7 +24,7 @@ import {
   applyUpdateComment,
 } from '../mock/ops';
 import type { ListQuery, StatusChangeInput, TenderApi } from '../types';
-import { dropOverlay, isDeleted, overlayDetail, overlaySummary, saveLocal } from './overlay';
+import { dropOverlay, isDeleted, localComments, overlayDetail, overlaySummary, saveLocal } from './overlay';
 import { ApiError, call, fetchBlob, FallbackSignal, MutationUncertainError, MutationUnconfirmedError, type Query } from './rest';
 import { assertCurrentMode } from './mode';
 import { withMutationVerification } from './verification';
@@ -63,7 +63,7 @@ function parseRead<T>(schema: z.ZodType<T>, json: unknown): T {
   }
 }
 
-/** Real call first; on 501, a network error or a timeout the same method runs on the mock (and is noted). */
+/** Real call first; methods with a local implementation can fall back for supported errors. */
 async function viaServer<T>(
   method: string,
   real: () => Promise<T>,
@@ -127,6 +127,12 @@ export async function fetchTendersXlsx(
 }
 
 const path = (id: string) => `/tenders/${encodeURIComponent(id)}`;
+const commentsPath = (id: string) => `${path(id)}/comments`;
+const CommentListSchema = z.object({ items: z.array(FeedEntrySchema) });
+
+async function readServerComments(id: string) {
+  return parseRead(CommentListSchema, await call('GET', commentsPath(id))).items;
+}
 
 /** The server detail with its local overlay. */
 async function mergedDetail(id: string, now: Date): Promise<TenderDetail | null> {
@@ -147,7 +153,7 @@ async function applyLocally(id: string, now: Date, op: (d: TenderDetail) => Tend
 function afterServer(id: string, json: unknown, drop: Parameters<typeof dropOverlay>[1]): TenderDetail {
   const server = TenderDetailSchema.parse(json);
   observeServerNowOf(json);
-  dropOverlay(id, drop);
+  if (drop.length) dropOverlay(id, drop);
   return overlayDetail(server);
 }
 
@@ -257,29 +263,15 @@ export const hybridApi: TenderApi = {
     );
   },
 
-  addComment: (id: string, text: string, author: string, now = DEFAULT_NOW) => {
-    let previousIds: Set<string> | null = null;
-    return viaServer(
-      'addComment',
-      // The author travels in X-User-Name; a name in the body would be ignored by the server.
-      async () => {
-        try {
-          const before = await verifyServerDetail(id);
-          previousIds = before ? new Set(before.comments.map((comment) => comment.id)) : null;
-        } catch {
-          previousIds = null;
-        }
-        return afterServer(id, await call('POST', `${path(id)}/comments`, { body: { text }, mutation: true }), ['comments']);
-      },
-      () => applyLocally(id, now, (d) => applyAddComment(d, text, author, now)),
-      (error) => verifyUncertainMutation(
-        id,
-        error,
-        (detail) => previousIds !== null && detail.comments.some((comment) =>
-          !previousIds!.has(comment.id) && comment.kind === 'comment' && comment.authorName === author && comment.text === text),
-        ['comments'],
-      ),
-    );
+  async addComment(id, text) {
+    await assertCurrentMode();
+    const json = await call('POST', commentsPath(id), { body: { text: text.trim() }, mutation: true });
+    try {
+      return afterServer(id, json, []);
+    } catch (error) {
+      if (error instanceof ZodError) throw new MutationUncertainError('invalid');
+      throw error;
+    }
   },
 
   updateComment: (id: string, commentId: string, text: string, now = DEFAULT_NOW) =>
@@ -298,13 +290,17 @@ export const hybridApi: TenderApi = {
       (error) => verifyUncertainMutation(id, error, (detail) => !detail.comments.some((comment) => comment.id === commentId), ['comments']),
     ),
 
-  // The feed and the КП come inside TenderDetail (ТЗ: no separate reads), so these two read the merged detail.
-  async listComments(id, now = DEFAULT_NOW) {
-    const d = await mergedDetail(id, now);
-    if (!d) throw new Error(`Tender not found: ${id}`);
-    return d.comments;
+  async listComments(id) {
+    if (isDeleted(id)) throw new ApiError(404, 'not_found', 'Tender not found');
+    const server = await readServerComments(id);
+    const local = localComments(id);
+    if (!local.length) return server;
+    const serverIds = new Set(server.map((comment) => comment.id));
+    return [...server, ...local.filter((comment) => !serverIds.has(comment.id))]
+      .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
   },
 
+  // The proposal comes inside TenderDetail.
   async getProposal(id, now = DEFAULT_NOW): Promise<Proposal> {
     const d = await mergedDetail(id, now);
     if (!d) throw new Error(`Tender not found: ${id}`);

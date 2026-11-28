@@ -1,7 +1,6 @@
 import type React from 'react';
 import { Tabs } from '@/ui/tabs';
 import { CommentThread } from '@/features/comments/CommentThread';
-import { useComments } from '@/features/comments/useComments';
 import { LEFT_MIN, panelHardMin, panelPreferred } from '@/features/proposal/layout';
 import { ProposalEditor } from '@/features/proposal/ProposalEditor';
 import { ProposalToolbar } from '@/features/proposal/ProposalToolbar';
@@ -23,8 +22,6 @@ const panelStyle = { paddingTop: 0, flex: 1, minHeight: 0, display: 'flex', flex
 /** Two halves, like Dealmate's request card: tabs on the left, the КП on the right; each has its own strip. */
 export function CardBody({ tender }: { tender: TenderDetail }) {
   const ctl = useProposalDraft(tender);
-  const comments = useComments(tender.id);
-  const commentsCount = comments.data?.length ?? tender.commentsCount;
   const t = cardText.tabs;
 
   return (
@@ -34,7 +31,7 @@ export function CardBody({ tender }: { tender: TenderDetail }) {
           <Tabs.List>
             <Tabs.Tab value="overview">{t.overview}</Tabs.Tab>
             <Tabs.Tab value="documents">{t.documents}</Tabs.Tab>
-            <Tabs.Tab value="comments">{`${t.comments} ${commentsCount}`}</Tabs.Tab>
+            <Tabs.Tab value="comments">{`${t.comments} ${tender.commentsCount}`}</Tabs.Tab>
           </Tabs.List>
         </div>
         <Tabs.Panel value="overview" style={panelStyle}>
