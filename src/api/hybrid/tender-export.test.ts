@@ -44,7 +44,7 @@ it('downloads a server XLSX with the active list query after the list timeout', 
   expect(parsed.origin + parsed.pathname).toBe(URL + '/api/v1/tenders/export.xlsx');
   expect(Array.from(parsed.searchParams)).toEqual([
     ['q', 'закупка +'], ['source', 'rts'], ['source', 'sber'], ['status', 'new'], ['nmcMin', '0'],
-    ['includeArchived', 'true'], ['sort', 'vendor:desc'], ['columns', COLS.join(',')],
+    ['includeArchived', 'true'], ['hideUnmatchedProducts', 'true'], ['sort', 'vendor:desc'], ['columns', COLS.join(',')],
   ]);
   expect(options.headers['X-User-Name']).toBeDefined();
 });

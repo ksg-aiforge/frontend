@@ -390,6 +390,7 @@ describe('hybrid list', () => {
     expect(u.searchParams.getAll('score')).toEqual(['5', 'none']);
     expect(u.searchParams.get('q')).toBe('kaspersky');
     expect(u.searchParams.get('includeArchived')).toBe('true');
+    expect(u.searchParams.get('hideUnmatchedProducts')).toBe('true');
     expect([u.searchParams.get('sort'), u.searchParams.get('page'), u.searchParams.get('pageSize'), u.searchParams.get('pageToken')])
       .toEqual([null, null, null, null]);
   });
@@ -438,6 +439,7 @@ describe('hybrid list', () => {
     expect(u.searchParams.get('q')).toBe('kaspersky');
     expect(u.searchParams.get('sort')).toBe('offer:desc');
     expect(u.searchParams.get('includeArchived')).toBe('true');
+    expect(u.searchParams.get('hideUnmatchedProducts')).toBe('true');
     expect(u.searchParams.get('pageToken')).toBe('current-cursor');
     expect([u.searchParams.get('page'), u.searchParams.get('pageSize'), u.searchParams.get('nmcMin'), u.searchParams.get('deadlineTo')]).toEqual(['2', '50', '1000', '2026-12-31']);
     // The server filtered: rows that do not match the filters are not removed here.

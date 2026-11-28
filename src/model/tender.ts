@@ -43,6 +43,9 @@ export const STATUSES = [
   'lost',
   'declined',
 ] as const;
+export const TenderProductStateSchema = z.enum(['found', 'not_found', 'review', 'not_calculated']);
+export type TenderProductState = z.infer<typeof TenderProductStateSchema>;
+
 export const TenderStatusSchema = z.enum(STATUSES);
 export type TenderStatus = z.infer<typeof TenderStatusSchema>;
 
@@ -150,6 +153,7 @@ export const TenderSchema = z.object({
   commentsCount: z.number().int().nonnegative(),
   /** Total of the saved КП in rubles with VAT; null while no КП has been saved. */
   offerRub: z.number().nullable(),
+  productState: TenderProductStateSchema.optional(),
   mock: z.boolean().optional(),
 });
 export type Tender = z.infer<typeof TenderSchema>;

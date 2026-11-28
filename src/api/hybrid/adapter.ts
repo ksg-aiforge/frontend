@@ -100,6 +100,7 @@ function tenderFilterQuery(q: TenderFilters): Query {
     nmcMin: f.nmcMin,
     nmcMax: f.nmcMax,
     includeArchived: f.includeArchived ? true : undefined,
+    hideUnmatchedProducts: f.includeUnmatchedProducts ? undefined : true,
     sort: q.sort ? `${q.sort.key}:${q.sort.dir}` : undefined,
   };
 }
