@@ -191,6 +191,14 @@ async function verifyUncertainMutation(
   return retry();
 }
 
+/** The save body: the rows without the read-only manual-check hints (an old backend rejects unknown JSON fields). */
+function proposalBody(draft: ProposalDraft): ProposalDraft {
+  return {
+    ...draft,
+    rows: draft.rows.map(({ manualCheck: _check, manualCheckNote: _note, ...row }) => row),
+  };
+}
+
 function sameProposal(saved: TenderDetail['proposal']['saved'], draft: ProposalDraft): boolean {
   return saved !== null && JSON.stringify(saved.rows) === JSON.stringify(draft.rows) && saved.payment === draft.payment &&
     saved.deliveryDate === draft.deliveryDate && saved.validUntil === draft.validUntil;
@@ -311,7 +319,7 @@ export const hybridApi: TenderApi = {
     viaServer<Proposal>(
       'saveProposal',
       async () => {
-        const proposal = ProposalSchema.parse(await call('PUT', `${path(id)}/proposal`, { body: draft, mutation: true }));
+        const proposal = ProposalSchema.parse(await call('PUT', `${path(id)}/proposal`, { body: proposalBody(draft), mutation: true }));
         // The server may also have moved the status and written the system entry: its work layer is the truth again.
         dropOverlay(id, ['proposal', 'status', 'comments']);
         return proposal;

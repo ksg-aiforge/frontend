@@ -603,6 +603,15 @@
                       0,
                       22
                     ]
+                  },
+                  "manualCheck": {
+                    "type": "boolean"
+                  },
+                  "manualCheckNote": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
@@ -681,6 +690,15 @@
                         "enum": [
                           0,
                           22
+                        ]
+                      },
+                      "manualCheck": {
+                        "type": "boolean"
+                      },
+                      "manualCheckNote": {
+                        "type": [
+                          "string",
+                          "null"
                         ]
                       }
                     },

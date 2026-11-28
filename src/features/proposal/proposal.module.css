@@ -40,6 +40,25 @@
   text-overflow: ellipsis;
 }
 
+.nameCell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.manualCheck {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: var(--mantine-font-size-xs);
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: default;
+  color: var(--mantine-color-orange-8);
+  background-color: var(--mantine-color-orange-0);
+}
+
 .readonly {
   display: block;
   text-align: right;

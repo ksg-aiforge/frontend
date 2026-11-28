@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { api } from '@/api';
+import { ru } from '@/i18n/ru';
 import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -363,5 +364,42 @@ describe('ProposalToolbar', () => {
     expect(cells('Кол-во')[0]).toHaveTextContent('2');
     expect(refresh()).not.toHaveAttribute('data-stale');
     expect(save).not.toHaveBeenCalled();
+  });
+  describe('manual check mark', () => {
+    // user-event hover does not open the floating tooltip inside this table in jsdom; dispatch the events directly.
+    const pointAt = (el: HTMLElement) => {
+      fireEvent.mouseEnter(el);
+      fireEvent.pointerEnter(el);
+    };
+
+    const flagged: ProposalDraft = {
+      ...system,
+      rows: [
+        { ...system.rows[0], manualCheck: true, manualCheckNote: 'Гарантия 5 лет не проверена по каталогу' },
+        { ...system.rows[1], manualCheck: false, manualCheckNote: null },
+        { id: 'r3', sku: 'KL-C', name: 'Гамма', qty: 1, priceRub: 100, vatRate: 22, manualCheck: true, manualCheckNote: null },
+      ],
+    };
+
+    it('marks a flagged row and shows the note in the hint', async () => {
+      renderUi(<Harness tender={tender({ system: flagged })} />);
+      const marks = screen.getAllByText('Проверить вручную');
+      expect(marks).toHaveLength(2);
+      pointAt(marks[0]);
+      expect(await screen.findByRole('tooltip', {}, { timeout: 4000 })).toHaveTextContent('Гарантия 5 лет не проверена по каталогу');
+    });
+
+    it('falls back to the default text when the note is empty', async () => {
+      renderUi(<Harness tender={tender({ system: flagged })} />);
+      pointAt(screen.getAllByText('Проверить вручную')[1]);
+      expect(await screen.findByRole('tooltip', {}, { timeout: 4000 })).toHaveTextContent(ru.proposal.manualCheckFallback);
+    });
+
+    it('shows no mark for rows without the fields or with manualCheck=false', () => {
+      renderUi(<Harness tender={tender()} />);
+      expect(screen.queryByText('Проверить вручную')).not.toBeInTheDocument();
+      renderUi(<Harness tender={tender({ system: { ...system, rows: system.rows.map((r) => ({ ...r, manualCheck: false })) } })} />);
+      expect(screen.queryByText('Проверить вручную')).not.toBeInTheDocument();
+    });
   });
 });

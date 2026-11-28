@@ -224,6 +224,8 @@ export const ru = {
     refresh: 'Обновить',
     downloadPdf: 'Скачать КП в pdf',
     downloadDocx: 'Скачать КП в docx',
+    manualCheck: 'Проверить вручную',
+    manualCheckFallback: 'Условия заказчика по этой позиции не проверены по каталогу. Проверьте вручную до отправки КП.',
     refreshTip: 'Вернуть предложение системы: позиции, цены и условия',
     columns: {
       sku: 'Артикул',

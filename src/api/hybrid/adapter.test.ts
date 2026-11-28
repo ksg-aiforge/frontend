@@ -299,6 +299,24 @@ describe('hybrid adapter', () => {
     expect((await hybridApi.setStatus('srv-1', 'submitted', {})).status).toBe('submitted');
   });
 
+  it('does not send manualCheck/manualCheckNote in the saveProposal body', async () => {
+    const rows = [{ id: 'r1', sku: 'A', name: 'Альфа', qty: 1, priceRub: 10, vatRate: 22 as const, manualCheck: true, manualCheckNote: 'проверить' }];
+    const draft = { ...server.proposal.system, rows, payment: 'prepay' as const, deliveryDate: '2026-12-20', validUntil: '2026-12-31' };
+    const base = handler;
+    handler = (url, init) => {
+      if (url.pathname === '/api/v1/tenders/srv-1/proposal' && init.method === 'PUT') {
+        return json(200, { system: draft, saved: { ...draft, savedAt: DEFAULT_NOW.toISOString() } });
+      }
+      return base(url, init);
+    };
+    await hybridApi.saveProposal('srv-1', draft, DEFAULT_NOW);
+    const put = calls.find((c) => c.method === 'PUT');
+    expect(put).toBeDefined();
+    const body = JSON.parse(String(put!.init.body));
+    expect(body.rows).toEqual([{ id: 'r1', sku: 'A', name: 'Альфа', qty: 1, priceRub: 10, vatRate: 22 }]);
+    expect(JSON.stringify(body)).not.toContain('manualCheck');
+  });
+
   it('edits a local status note and keeps its status change undeletable', async () => {
     const changed = await hybridApi.setStatus('srv-1', 'excluded', {});
     const [entry] = changed.comments;

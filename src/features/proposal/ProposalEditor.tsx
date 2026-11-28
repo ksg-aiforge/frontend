@@ -111,9 +111,21 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
       {
         id: 'name',
         header: p.columns.name,
-        cell: ({ row }) => (
-          <Plain text={row.original.name} />
-        ),
+        cell: ({ row }) => {
+          // The mark comes from the system row, not from the editable copy.
+          const sys = systemRows.get(row.original.id);
+          return (
+            <span className={classes.nameCell}>
+              <Plain text={row.original.name} />
+              {sys?.manualCheck === true && (
+                <Hint
+                  label={sys.manualCheckNote || p.manualCheckFallback}
+                  target={<span className={classes.manualCheck}>{p.manualCheck}</span>}
+                />
+              )}
+            </span>
+          );
+        },
       },
       {
         id: 'qty',
