@@ -13,6 +13,7 @@ export type Filters = {
   /** Show archived tenders too (`archived` = true); by default they are hidden. */
   includeArchived?: boolean;
   includeUnmatchedProducts?: boolean;
+  includeUnconfirmedSoftware?: boolean;
   /** Scores to keep; `'none'` keeps tenders without a score (not admitted). */
   score?: (0 | 1 | 2 | 3 | 4 | 5 | 'none')[];
 };
