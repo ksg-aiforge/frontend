@@ -48,15 +48,19 @@
 }
 
 .manualCheck {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 0 6px;
   border-radius: 4px;
   font-size: var(--mantine-font-size-xs);
   line-height: 18px;
   white-space: nowrap;
   cursor: default;
-  color: var(--mantine-color-orange-8);
-  background-color: var(--mantine-color-orange-0);
+  color: var(--dealmate-color-warn-text);
+  background-color: var(--dealmate-color-warn-bg);
 }
 
 .readonly {

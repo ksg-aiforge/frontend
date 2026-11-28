@@ -199,8 +199,9 @@ function proposalBody(draft: ProposalDraft): ProposalDraft {
   };
 }
 
-function sameProposal(saved: TenderDetail['proposal']['saved'], draft: ProposalDraft): boolean {
-  return saved !== null && JSON.stringify(saved.rows) === JSON.stringify(draft.rows) && saved.payment === draft.payment &&
+/** The saved rows come back without the read-only hints, so the draft is compared as it was sent. */
+export function sameProposal(saved: TenderDetail['proposal']['saved'], draft: ProposalDraft): boolean {
+  return saved !== null && JSON.stringify(saved.rows) === JSON.stringify(proposalBody(draft).rows) && saved.payment === draft.payment &&
     saved.deliveryDate === draft.deliveryDate && saved.validUntil === draft.validUntil;
 }
 

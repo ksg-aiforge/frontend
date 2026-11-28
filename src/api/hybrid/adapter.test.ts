@@ -4,6 +4,7 @@ import { mockApi } from '../mock/adapter';
 import { getAspects } from '../mock/store';
 import { hybridApi, lastFallbacks } from './adapter';
 import { ApiError, MutationUncertainError, MutationUnconfirmedError } from './rest';
+import { sameProposal } from './adapter';
 
 type Handler = (url: URL, init: RequestInit) => Response | Promise<Response> | never;
 const json = (status: number, body?: unknown) => ({ status, ok: status >= 200 && status < 300, json: async () => body }) as unknown as Response;
@@ -464,5 +465,15 @@ describe('hybrid list', () => {
   it('the catalogue and reset stay on the mock', async () => {
     expect((await hybridApi.listCatalog()).length).toBeGreaterThan(0);
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe('sameProposal', () => {
+  it('confirms a saved proposal whose rows came back without the read-only manual-check hints', () => {
+    const rows = [{ id: 'r1', sku: 'A', name: 'Альфа', qty: 1, priceRub: 10, vatRate: 22 as const }];
+    const draft = { rows: [{ ...rows[0], manualCheck: true, manualCheckNote: 'проверить' }], payment: 'prepay' as const, deliveryDate: null, validUntil: null };
+    const saved = { rows, payment: 'prepay' as const, deliveryDate: null, validUntil: null, savedAt: '2026-12-01T00:00:00Z' };
+    expect(sameProposal(saved, draft)).toBe(true);
+    expect(sameProposal(saved, { ...draft, rows: [{ ...draft.rows[0], qty: 2 }] })).toBe(false);
   });
 });

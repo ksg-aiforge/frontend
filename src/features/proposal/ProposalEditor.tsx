@@ -23,6 +23,7 @@ import { IconDelete } from '@/ui/assets/icons';
 import { Hint } from '@/ui/hint';
 import { IconButton } from '@/ui/icon-button';
 import { formatAmount } from './format';
+import { manualCheckText } from './manualCheck';
 import { COLUMN_WIDTH, tableMinWidth } from './layout';
 import type { ProposalController } from './useProposalDraft';
 import classes from './proposal.module.css';
@@ -113,14 +114,19 @@ export function ProposalEditor({ ctl }: { ctl: ProposalController }) {
         header: p.columns.name,
         cell: ({ row }) => {
           // The mark comes from the system row, not from the editable copy.
-          const sys = systemRows.get(row.original.id);
+          const note = manualCheckText(systemRows.get(row.original.id), row.original);
           return (
             <span className={classes.nameCell}>
               <Plain text={row.original.name} />
-              {sys?.manualCheck === true && (
+              {note !== null && (
                 <Hint
-                  label={sys.manualCheckNote || p.manualCheckFallback}
-                  target={<span className={classes.manualCheck}>{p.manualCheck}</span>}
+                  label={note}
+                  events={{ hover: true, focus: true, touch: true }}
+                  target={
+                    <span className={classes.manualCheck} tabIndex={0} aria-label={`${p.manualCheck}: ${note}`}>
+                      {p.manualCheck}
+                    </span>
+                  }
                 />
               )}
             </span>

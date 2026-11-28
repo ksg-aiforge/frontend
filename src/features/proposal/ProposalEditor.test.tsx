@@ -389,6 +389,13 @@ describe('ProposalToolbar', () => {
       expect(await screen.findByRole('tooltip', {}, { timeout: 4000 })).toHaveTextContent('Гарантия 5 лет не проверена по каталогу');
     });
 
+    it('lets the keyboard and screen readers reach the note', () => {
+      renderUi(<Harness tender={tender({ system: flagged })} />);
+      const mark = screen.getAllByText('Проверить вручную')[0];
+      expect(mark).toHaveAttribute('tabindex', '0');
+      expect(mark).toHaveAttribute('aria-label', expect.stringContaining('Гарантия 5 лет не проверена по каталогу'));
+    });
+
     it('falls back to the default text when the note is empty', async () => {
       renderUi(<Harness tender={tender({ system: flagged })} />);
       pointAt(screen.getAllByText('Проверить вручную')[1]);
