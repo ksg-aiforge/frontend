@@ -461,6 +461,23 @@
           "url": {
             "type": "string"
           },
+          "id": {
+            "type": "string"
+          },
+          "previewUrl": {
+            "type": "string"
+          },
+          "originalUrl": {
+            "type": "string"
+          },
+          "previewState": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ready",
+              "unavailable"
+            ]
+          },
           "sizeBytes": {
             "type": "number"
           },

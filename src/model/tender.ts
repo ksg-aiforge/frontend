@@ -170,6 +170,10 @@ export type Item = z.infer<typeof ItemSchema>;
 export const FileRefSchema = z.object({
   name: z.string(),
   url: z.string(),
+  id: z.string().optional(),
+  previewUrl: z.string().optional(),
+  originalUrl: z.string().optional(),
+  previewState: z.enum(['pending', 'ready', 'unavailable']).optional(),
   sizeBytes: z.number().optional(),
   // Set by the backend when the document text was extracted.
   parsed: z.boolean().optional(),

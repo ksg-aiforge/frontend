@@ -118,7 +118,11 @@
     {
       "name": "Извещение.pdf",
       "url": "https://example.test/files/27/notice.pdf",
-      "sizeBytes": 207000
+      "sizeBytes": 207000,
+      "id": "mock-0",
+      "previewUrl": "/mock-docs/tnd-27-1.pdf",
+      "originalUrl": "/mock-docs/tnd-27-1.pdf",
+      "previewState": "ready"
     }
   ],
   "comments": [],

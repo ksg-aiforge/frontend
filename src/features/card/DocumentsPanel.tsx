@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useQueryClient } from '@tanstack/react-query';
 import type { FileWithPath } from '@mantine/dropzone';
 import type { TenderDetail } from '@/model/tender';
 import { Loader } from '@/ui/loader';
@@ -23,10 +24,20 @@ const DocumentViewer = dynamic(() => import('@/ui/document-viewer').then((m) => 
 /** Документы: Dealmate's DocumentViewer with the bottom toolbar only (select, zoom, replace file, download). */
 export function DocumentsPanel({ tender }: { tender: TenderDetail }) {
   const files = documentFiles(tender);
-  const [current, setCurrent] = useState<string | undefined>(files[0]?.url);
+  const [current, setCurrent] = useState<string | undefined>(files[0]?.id);
   const [chosen, setChosen] = useState<string | null>(null);
+  const selected = files.find(({ id }) => id === current) ?? files[0];
+  const queryClient = useQueryClient();
 
-  if (files.length === 0) {
+  useEffect(() => {
+    if (selected?.state !== 'pending') return;
+    const timer = window.setInterval(() => {
+      void queryClient.refetchQueries({ queryKey: ['tender', tender.id, 'live'], exact: true }, { cancelRefetch: false });
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [queryClient, selected?.id, selected?.state, tender.id]);
+
+  if (!selected) {
     return (
       <div className={classes.docsEmpty} data-testid="documents-empty">
         <div className={stateClasses.state}>{cardText.docs.empty}</div>
@@ -34,17 +45,23 @@ export function DocumentsPanel({ tender }: { tender: TenderDetail }) {
     );
   }
 
-  const url = files.some((f) => f.url === current) ? current! : files[0].url;
   return (
     <div className={classes.docs}>
       <DocumentViewer
         scrollInside
         storageKey="aiforge-document"
-        renderUrl={url}
-        sourceFileUrl={url}
-        files={files}
-        currentUrl={url}
+        renderUrl={selected.previewUrl ?? ''}
+        sourceFileUrl={selected.originalUrl}
+        files={files.map(({ id, label }) => ({ label, value: id }))}
+        currentUrl={selected.id}
         onChangeFile={setCurrent}
+        emptyContent={
+          <div className={classes.docsEmpty}>
+            <div className={stateClasses.state}>
+              {selected.state === 'pending' ? cardText.docs.preparing : cardText.docs.unavailable}
+            </div>
+          </div>
+        }
         // Mock: the file is not uploaded, only its name is shown.
         onDrop={(dropped: FileWithPath[]) => setChosen(dropped[0]?.name ?? null)}
         footerActionsSlot={

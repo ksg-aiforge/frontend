@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { makeDetail } from '@/test/factory';
 import { renderThemed as renderUi } from '@/test/renderThemed';
@@ -184,17 +185,26 @@ describe('AnalysisBlock', () => {
 });
 
 describe('documentFiles', () => {
-  it('maps files to mock PDFs by tender id and position, marking parsed ones', () => {
+  it('keeps stored preview and original URLs separate and identifies a pending file', () => {
     const t = makeDetail({
       id: 'tnd-09',
       files: [
-        { name: 'Извещение.pdf', url: 'https://example.test/a', parsed: true },
-        { name: 'ТЗ.docx', url: 'https://example.test/b' },
+        { id: 'a', name: 'Извещение.pdf', url: 'https://example.test/a', parsed: true,
+          previewUrl: '/api/v1/preview.pdf?v=one', originalUrl: '/api/v1/original', previewState: 'ready' },
+        { id: 'b', name: 'ТЗ.docx', url: 'https://example.test/b', previewState: 'pending' },
       ],
     });
     expect(documentFiles(t)).toEqual([
-      { label: 'Извещение.pdf · разобрано', url: '/mock-docs/tnd-09-1.pdf' },
-      { label: 'ТЗ.docx', url: '/mock-docs/tnd-09-2.pdf' },
+      { id: 'a', label: 'Извещение.pdf · разобрано', previewUrl: '/api/v1/preview.pdf?v=one',
+        originalUrl: '/api/v1/original', state: 'ready' },
+      { id: 'b', label: 'ТЗ.docx', originalUrl: 'https://example.test/b', state: 'pending' },
+    ]);
+  });
+
+  it('offers a legacy document for download without choosing it as a PDF', () => {
+    const t = makeDetail({ id: 'tnd-09', files: [{ name: 'ТЗ.docx', url: 'https://example.test/file.docx' }] });
+    expect(documentFiles(t)).toEqual([
+      { id: 'legacy-0', label: 'ТЗ.docx', originalUrl: 'https://example.test/file.docx', state: 'unavailable' },
     ]);
   });
 });
@@ -203,5 +213,32 @@ describe('DocumentsPanel', () => {
   it('shows «Документов нет» for a tender without files', () => {
     renderUi(<DocumentsPanel tender={makeDetail({ files: [] })} />);
     expect(screen.getByText('Документов нет')).toBeInTheDocument();
+  });
+
+  it('refreshes the selected pending file until the panel is closed', () => {
+    const client = new QueryClient();
+    const refetch = jest.spyOn(client, 'refetchQueries').mockResolvedValue();
+    jest.useFakeTimers();
+    try {
+      const tender = makeDetail({
+        id: 'request',
+        files: [{ id: 'file', name: 'ТЗ.docx', url: '', previewState: 'pending' }],
+      });
+      const panel = renderUi(<DocumentsPanel tender={tender} />, client);
+      act(() => jest.advanceTimersByTime(4999));
+      expect(refetch).not.toHaveBeenCalled();
+      act(() => jest.advanceTimersByTime(1));
+      expect(refetch).toHaveBeenCalledWith(
+        { queryKey: ['tender', 'request', 'live'], exact: true },
+        { cancelRefetch: false },
+      );
+      panel.unmount();
+      act(() => jest.advanceTimersByTime(5000));
+      expect(refetch).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+      refetch.mockRestore();
+      client.clear();
+    }
   });
 });
